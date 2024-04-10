@@ -1,6 +1,5 @@
 bids_root_dir=/data/project/mb_monash/bids
 output_dir=/data/project/mb_monash/preproc
-work_dir=/data/project/mb_monash/tmp
 
 fs_license_file=/data/project/mb_monash/licenses/license.txt	
 
@@ -18,7 +17,6 @@ participant \
 --n_cpus=$n_cpus \
 --random-seed=$random_seed \
 --fs-no-reconall \
---work-dir=$work_dir \
 --write-graph
 
 done
