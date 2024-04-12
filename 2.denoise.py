@@ -18,6 +18,8 @@ from nipype.interfaces.afni import Bandpass
 
 from utils.functions import *
 
+from IPython.display import Image
+
 # %%
 res_dir = Path("/data/project/mb_monash/res/preproc")
 subject_list = [
@@ -66,11 +68,12 @@ glm.inputs.output_type = "NIFTI"
 glm.inputs.demean = False
 
 # Bandpass Filtering
-bpf = MapNode(Bandpass(), name="BPF", iterfield=["in_file"])
+bpf = MapNode(Bandpass(), name="bpf", iterfield=["in_file"])
 bpf.inputs.lowpass = 0.09
 bpf.inputs.highpass = 0.008
 bpf.inputs.tr = TR
-bpf.inputs.outputtype = "NIFTI"
+bpf.inputs.out_file = "bpf_filt"
+
 # %%
 den_workflow = Workflow(name="den_workflow")
 den_workflow.base_dir = str(res_dir)
@@ -84,12 +87,22 @@ den_workflow.connect(desmat, "confound_txt", glm, "design")
 
 den_workflow.connect(glm, "out_res", bpf, "in_file")
 
-
-den_workflow.connect(glm, "out_res", sink, "glm.@res")
-den_workflow.connect(glm, "out_file", sink, "glm.@betas")
-den_workflow.connect(bpf, "out_file", sink, "bpf.@final")
+den_workflow.connect(glm, "out_res", sink, "glm.@out_res")
+den_workflow.connect(glm, "out_file", sink, "glm.@out_file")
+den_workflow.connect(bpf, "out_file", sink, "bpf.@bpf_filt")
 
 # %%
-den_workflow.run()
+# den_workflow.write_graph(
+#     graph2use="colored", simple_form=True, dotfilename=res_dir / "denoise_pipeline.dot"
+# )
+# den_workflow.write_graph(
+#     graph2use="flat",
+#     simple_form=True,
+#     dotfilename=res_dir / "denoise_pipeline.png",
+# )
+
+# Image(filename=res_dir / "pipeline.dot")
+# %%
+den_workflow.run(plugin="MultiProc", plugin_args={"n_procs": 8})
 
 # %%
