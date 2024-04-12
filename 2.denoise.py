@@ -14,6 +14,7 @@ from nipype import (
     DataSink,
 )
 from nipype.interfaces.fsl import GLM
+from nipype.interfaces.afni import Bandpass
 
 from utils.functions import *
 
@@ -23,16 +24,23 @@ subject_list = [
     x.name for x in res_dir.glob("*") if x.name.startswith("sub") and x.is_dir()
 ]
 
+run_list = ["01", "02", "03", "04"]
+
+TR = 1.56
 # %%
 infosource = Node(IdentityInterface(fields=["subject_list"]), name="infosource")
 infosource.iterables = [("subject_list", subject_list)]
 
 templates = {
-    "func": "{subject_list}/func/{subject_list}_*_desc-smooth+preproc_bold.nii.gz",
-    "confounds": "{subject_list}/func/{subject_list}_*_desc-confounds_timeseries.tsv",
+    "anat_mask": "{subject_list}/anat/{subject_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
+    "func": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_*_desc-smooth+preproc_bold.nii.gz",
+    "confounds": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
 }
-selectfiles = Node(SelectFiles(templates), name="selectfiles")
+selectfiles = MapNode(
+    SelectFiles(templates), name="selectfiles", iterfield=["run_list"]
+)
 selectfiles.inputs.base_directory = res_dir
+selectfiles.inputs.run_list = run_list
 
 sink = Node(DataSink(), name="sink")
 sink.inputs.base_directory = str(res_dir)
@@ -51,11 +59,18 @@ desmat.inputs.res_dir = res_dir
 desmat.inputs.gs = False
 
 
-glm = MapNode(GLM(), name="glm", iterfield=["design", "in_file"])
+glm = MapNode(GLM(), name="glm", iterfield=["design", "in_file", "mask"])
+glm.inputs.out_res_name = "glm_residuals.nii"
+glm.inputs.out_file = "glm.nii"
 glm.inputs.output_type = "NIFTI"
 glm.inputs.demean = False
 
-
+# Bandpass Filtering
+bpf = MapNode(Bandpass(), name="BPF", iterfield=["in_file"])
+bpf.inputs.lowpass = 0.09
+bpf.inputs.highpass = 0.008
+bpf.inputs.tr = TR
+bpf.inputs.outputtype = "NIFTI"
 # %%
 den_workflow = Workflow(name="den_workflow")
 den_workflow.base_dir = str(res_dir)
@@ -64,11 +79,15 @@ den_workflow.connect(infosource, "subject_list", selectfiles, "subject_list")
 den_workflow.connect(selectfiles, "confounds", desmat, "confounds")
 
 den_workflow.connect(selectfiles, "func", glm, "in_file")
+den_workflow.connect(selectfiles, "anat_mask", glm, "mask")
 den_workflow.connect(desmat, "confound_txt", glm, "design")
+
+den_workflow.connect(glm, "out_res", bpf, "in_file")
 
 
 den_workflow.connect(glm, "out_res", sink, "glm.@res")
 den_workflow.connect(glm, "out_file", sink, "glm.@betas")
+den_workflow.connect(bpf, "out_file", sink, "bpf.@final")
 
 # %%
 den_workflow.run()

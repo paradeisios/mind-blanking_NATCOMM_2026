@@ -25,7 +25,7 @@ def filter_confound_file(confounds, res_dir, gs=False):
     name = "".join(random.choice(letters) for i in range(6))
     out_name = res_dir / "tmp" / name
     out_name.mkdir(exist_ok=True, parents=True)
-    np.savetxt(out_name / "desmat.txt", vars)
+    np.savetxt(out_name / f"{confounds.split('_')[3]}_desmat.txt", vars)
 
-    confound_txt = str(out_name / "desmat.txt")
+    confound_txt = str(out_name / f"{confounds.split('_')[3]}_desmat.txt")
     return confound_txt
