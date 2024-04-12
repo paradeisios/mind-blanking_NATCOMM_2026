@@ -32,7 +32,7 @@ infosource = Node(IdentityInterface(fields=["subject_list"]), name="infosource")
 infosource.iterables = [("subject_list", subject_list)]
 
 templates = {
-    "mask": "{subject_list}/anat/{subject_list}_task-gonogo_run-{run_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
+    "mask": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
     "func": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_*_desc-smooth+preproc_bold.nii.gz",
     "confounds": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
 }
