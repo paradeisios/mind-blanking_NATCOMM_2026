@@ -32,7 +32,7 @@ infosource = Node(IdentityInterface(fields=["subject_list"]), name="infosource")
 infosource.iterables = [("subject_list", subject_list)]
 
 templates = {
-    "anat_mask": "{subject_list}/anat/{subject_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
+    "mask": "{subject_list}/anat/{subject_list}_task-gonogo_run-{run_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
     "func": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_*_desc-smooth+preproc_bold.nii.gz",
     "confounds": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
 }
@@ -79,7 +79,7 @@ den_workflow.connect(infosource, "subject_list", selectfiles, "subject_list")
 den_workflow.connect(selectfiles, "confounds", desmat, "confounds")
 
 den_workflow.connect(selectfiles, "func", glm, "in_file")
-den_workflow.connect(selectfiles, "anat_mask", glm, "mask")
+den_workflow.connect(selectfiles, "mask", glm, "mask")
 den_workflow.connect(desmat, "confound_txt", glm, "design")
 
 den_workflow.connect(glm, "out_res", bpf, "in_file")
