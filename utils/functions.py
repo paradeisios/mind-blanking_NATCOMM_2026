@@ -29,3 +29,91 @@ def filter_confound_file(confounds, res_dir, gs=False):
 
     confound_txt = str(out_name / f"{confounds.split('_')[3]}_desmat.txt")
     return confound_txt
+
+
+def bandpass_filter(signal, lowpass_freq, highpass_freq, TR, kind="butter", order=4):
+
+    import numpy as np
+    import nibabel as nb
+    from pathlib import Path
+    from nipype.utils.filemanip import split_filename, list_to_filename
+    import os
+    from scipy.signal import butter, sosfiltfilt
+
+    fs = 1 / float(TR)
+    out_files = []
+    path, name, ext = split_filename(signal)
+    out_file = os.path.join(path, name + "_bp" + ext)
+    img = nb.load(signal)
+    data = img.get_fdata()
+
+    if kind == "ideal":
+        timepoints = img.shape[-1]
+        F = np.zeros((timepoints))
+        lowidx = int(timepoints / 2) + 1
+        if lowpass_freq > 0:
+            lowidx = np.round(lowpass_freq / fs * timepoints)
+        highidx = 0
+        if highpass_freq > 0:
+            highidx = np.round(highpass_freq / fs * timepoints)
+        F[int(highidx) : int(lowidx)] = 1
+        F = ((F + F[::-1]) > 0).astype(int)
+        if np.all(F == 1):
+            filtered_data = data
+        else:
+            filtered_data = np.real(np.fft.ifftn(np.fft.fftn(data) * F))
+    elif kind == "butter":
+        datac = np.concatenate(
+            (np.flip(data, axis=3), data, np.flip(data, axis=3)), axis=3
+        )
+        nyq = fs * 0.5
+        sos = butter(
+            N=order,
+            Wn=[highpass_freq / nyq, lowpass_freq / nyq],
+            btype="bandpass",
+            output="sos",
+        )
+        dataf = sosfiltfilt(sos, datac)
+        filtered_data = dataf[:, :, :, data.shape[3] : data.shape[3] * 2]
+
+    img_out = nb.Nifti1Image(filtered_data, img.affine, img.header)
+    img_out.to_filename(out_file)
+    out_files.append(out_file)
+    return list_to_filename(out_files)
+
+
+def roi_t_extract(n_rois, yeo_networks, resolution_mm, atlas_dir, func, out_dir):
+
+    from nilearn.datasets import fetch_atlas_schaefer_2018
+    import nibabel as nb
+    import numpy as np
+    from pathlib import Path
+
+    Path(atlas_dir).mkdir(exist_ok=True, parents=True)
+
+    atlas = fetch_atlas_schaefer_2018(
+        n_rois=n_rois,
+        yeo_networks=yeo_networks,
+        resolution_mm=resolution_mm,
+        data_dir=atlas_dir,
+    )
+    atlas = nb.load(atlas.maps).get_fdata()
+    img = nb.load(func).get_fdata()
+
+    num_of_regions = len(np.unique(atlas)) - 1
+    num_of_t = np.shape(img)[3]
+    sig = np.zeros((num_of_regions, num_of_t))
+    for reg in range(1, num_of_regions + 1):
+        idx = np.where(atlas == reg)
+        sig_tmp = np.zeros((1, num_of_t))
+        for i in range(len(idx[0])):
+            x = idx[0][i]
+            y = idx[1][i]
+            z = idx[2][i]
+            sig_tmp = sig_tmp + img[x, y, z, :]
+        sig_tmp = sig_tmp / len(idx[0])
+        sig[reg - 1, :] = sig_tmp
+
+    file_dir = out_dir + "/" + sub_id + "/Sig_file_" + sub_id + ".txt"
+    np.savetxt(file_dir, sig)
+    return file_dir

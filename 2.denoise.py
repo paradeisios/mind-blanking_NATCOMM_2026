@@ -62,17 +62,39 @@ desmat.inputs.gs = False
 
 
 glm = MapNode(GLM(), name="glm", iterfield=["design", "in_file", "mask"])
-glm.inputs.out_res_name = "glm_residuals.nii"
+glm.inputs.out_res_name = "glm_res.nii"
 glm.inputs.out_file = "glm.nii"
-glm.inputs.output_type = "NIFTI"
 glm.inputs.demean = False
+glm.inputs.output_type = "NIFTI"
+
 
 # Bandpass Filtering
-bpf = MapNode(Bandpass(), name="bpf", iterfield=["in_file"])
-bpf.inputs.lowpass = 0.09
-bpf.inputs.highpass = 0.008
-bpf.inputs.tr = TR
-bpf.inputs.out_file = "bpf_filt"
+bpf = MapNode(
+    Function(
+        input_names=["signal", "lowpass_freq", "highpass_freq", "TR", "kind", "order"],
+        output_names=["out_files"],
+        function=bandpass_filter,
+    ),
+    name="bpf",
+    iterfield=["signal"],
+)
+bpf.inputs.lowpass_freq = 0.09
+bpf.inputs.highpass_freq = 0.008
+bpf.inputs.TR = TR
+bpf.inputs.kind = "butter"
+bpf.inputs.order = 4
+
+# # ROI Time Extraction
+# roi = Node(
+#     Function(
+#         input_names=["atlas", "img", "sub_id", "out_dir"],
+#         output_names=["file_dir"],
+#         function=roi_t_extract,
+#     ),
+#     name="ROI_Time_Extraction",
+# )
+# roi.inputs.out_dir = out_dir
+# roi.inputs.atlas = atlas
 
 # %%
 den_workflow = Workflow(name="den_workflow")
@@ -85,11 +107,11 @@ den_workflow.connect(selectfiles, "func", glm, "in_file")
 den_workflow.connect(selectfiles, "mask", glm, "mask")
 den_workflow.connect(desmat, "confound_txt", glm, "design")
 
-den_workflow.connect(glm, "out_res", bpf, "in_file")
+den_workflow.connect(glm, "out_res", bpf, "signal")
 
 den_workflow.connect(glm, "out_res", sink, "glm.@out_res")
 den_workflow.connect(glm, "out_file", sink, "glm.@out_file")
-den_workflow.connect(bpf, "out_file", sink, "bpf.@bpf_filt")
+den_workflow.connect(bpf, "out_files", sink, "bpf.@bpf_filt")
 
 # %%
 # den_workflow.write_graph(
