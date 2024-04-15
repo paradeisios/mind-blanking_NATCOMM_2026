@@ -82,22 +82,13 @@ def bandpass_filter(signal, lowpass_freq, highpass_freq, TR, kind="butter", orde
     return list_to_filename(out_files)
 
 
-def roi_t_extract(n_rois, yeo_networks, resolution_mm, atlas_dir, func, out_dir):
+def roi_t_extract(atlas_file, func, res_dir, subject_list):
 
-    from nilearn.datasets import fetch_atlas_schaefer_2018
     import nibabel as nb
     import numpy as np
     from pathlib import Path
 
-    Path(atlas_dir).mkdir(exist_ok=True, parents=True)
-
-    atlas = fetch_atlas_schaefer_2018(
-        n_rois=n_rois,
-        yeo_networks=yeo_networks,
-        resolution_mm=resolution_mm,
-        data_dir=atlas_dir,
-    )
-    atlas = nb.load(atlas.maps).get_fdata()
+    atlas = nb.load(atlas_file).get_fdata()
     img = nb.load(func).get_fdata()
 
     num_of_regions = len(np.unique(atlas)) - 1
@@ -114,6 +105,10 @@ def roi_t_extract(n_rois, yeo_networks, resolution_mm, atlas_dir, func, out_dir)
         sig_tmp = sig_tmp / len(idx[0])
         sig[reg - 1, :] = sig_tmp
 
-    file_dir = out_dir + "/" + sub_id + "/Sig_file_" + sub_id + ".txt"
-    np.savetxt(file_dir, sig)
-    return file_dir
+    run = int(func.split("/")[-2][-1]) + 1
+
+    file_dir = res_dir / "roi" / f"{subject_list}"
+    file_dir.mkdir(exist_ok=True, parents=True)
+    file_name = file_dir / f"Sig_file_{subject_list}_run_{run}.txt"
+    np.savetxt(file_name, sig)
+    return file_name

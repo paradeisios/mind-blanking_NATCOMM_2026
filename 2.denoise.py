@@ -29,13 +29,15 @@ subject_list = [
 run_list = ["01", "02", "03", "04"]
 
 TR = 1.56
+
+atlas_file = "/data/project/mb_monash/atlas/schaefer_2018/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.nii.gz"
 # %%
 infosource = Node(IdentityInterface(fields=["subject_list"]), name="infosource")
 infosource.iterables = [("subject_list", subject_list)]
 
 templates = {
-    "mask": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
-    "func": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_*_desc-smooth+preproc_bold.nii.gz",
+    "mask": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-*_desc-brain_mask.nii.gz",
+    "func": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-*_desc-smooth+preproc_bold.nii.gz",
     "confounds": "{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
 }
 selectfiles = MapNode(
@@ -84,22 +86,24 @@ bpf.inputs.TR = TR
 bpf.inputs.kind = "butter"
 bpf.inputs.order = 4
 
-# # ROI Time Extraction
-# roi = Node(
-#     Function(
-#         input_names=["atlas", "img", "sub_id", "out_dir"],
-#         output_names=["file_dir"],
-#         function=roi_t_extract,
-#     ),
-#     name="ROI_Time_Extraction",
-# )
-# roi.inputs.out_dir = out_dir
-# roi.inputs.atlas = atlas
+# ROI Time Extraction
+roi_t = MapNode(
+    Function(
+        input_names=["atlas_file", "func", "res_dir", "subject_list"],
+        output_names=["file_dir"],
+        function=roi_t_extract,
+    ),
+    iterfield=["func"],
+    name="roi_t",
+)
+roi_t.inputs.res_dir = res_dir
+roi_t.inputs.atlas_file = atlas_file
 
 # %%
 den_workflow = Workflow(name="den_workflow")
 den_workflow.base_dir = str(res_dir)
 den_workflow.connect(infosource, "subject_list", selectfiles, "subject_list")
+den_workflow.connect(infosource, "subject_list", roi_t, "subject_list")
 
 den_workflow.connect(selectfiles, "confounds", desmat, "confounds")
 
@@ -108,6 +112,7 @@ den_workflow.connect(selectfiles, "mask", glm, "mask")
 den_workflow.connect(desmat, "confound_txt", glm, "design")
 
 den_workflow.connect(glm, "out_res", bpf, "signal")
+den_workflow.connect(bpf, "out_files", roi_t, "func")
 
 den_workflow.connect(glm, "out_res", sink, "glm.@out_res")
 den_workflow.connect(glm, "out_file", sink, "glm.@out_file")
