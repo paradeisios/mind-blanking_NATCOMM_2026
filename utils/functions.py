@@ -5,6 +5,8 @@ def filter_confound_file(confounds, res_dir, gs=False):
     import pandas as pd
     import numpy as np
 
+    from scipy.special import legendre
+
     df = pd.read_csv(confounds, sep="\t")
     mot_outliers = [x for x in df.columns if "motion_outlier" in x]
     realign_params = (
@@ -15,6 +17,9 @@ def filter_confound_file(confounds, res_dir, gs=False):
     )
     csf = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
     wm = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
+
+    const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
+    line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
 
     if gs:
         vars = df[wm + csf + realign_params + mot_outliers + ["gs"]].values
