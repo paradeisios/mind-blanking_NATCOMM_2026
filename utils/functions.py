@@ -18,19 +18,23 @@ def filter_confound_file(confounds, res_dir, gs=False):
     csf = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
     wm = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
-    const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
-    line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
+    to_keep = np.r_[realign_params, mot_outliers, csf, wm]
 
     if gs:
-        vars = df[wm + csf + realign_params + mot_outliers + ["gs"]].values
+        vals = df[np.r_[to_keep, ["gs"]]].values
     else:
-        vars = df[wm + csf + realign_params + mot_outliers].values
+        vals = df[to_keep].values
+
+    const = legendre(0)(np.linspace(-1, 1, vals.shape[0])[:, None])
+    line = legendre(1)(np.linspace(-1, 1, vals.shape[0])[:, None])
+
+    vals = np.c_[const, line, vals]
 
     letters = string.ascii_lowercase
     name = "".join(random.choice(letters) for i in range(6))
     out_name = res_dir / "tmp" / name
     out_name.mkdir(exist_ok=True, parents=True)
-    np.savetxt(out_name / f"{confounds.split('_')[3]}_desmat.txt", vars)
+    np.savetxt(out_name / f"{confounds.split('_')[3]}_desmat.txt", vals)
 
     confound_txt = str(out_name / f"{confounds.split('_')[3]}_desmat.txt")
     return confound_txt
