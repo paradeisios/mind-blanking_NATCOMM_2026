@@ -128,16 +128,18 @@ den_workflow.connect(bpf, "out_files", sink, "bpf.@bpf_filt")
 den_workflow.connect(mask, "out_file", sink, "masks.@mask_file")
 
 # %%
-# den_workflow.write_graph(
-#     graph2use="colored", simple_form=True, dotfilename=res_dir / "denoise_pipeline.dot"
-# )
-# den_workflow.write_graph(
-#     graph2use="flat",
-#     simple_form=True,
-#     dotfilename=res_dir / "denoise_pipeline.png",
-# )
+den_workflow.write_graph(
+    graph2use="colored",
+    simple_form=True,
+    dotfilename=res_dir / "denoise_pipeline_full.png",
+)
+den_workflow.write_graph(
+    graph2use="flat",
+    simple_form=True,
+    dotfilename=res_dir / "denoise_pipeline_flat.png",
+)
 
-# Image(filename=res_dir / "pipeline.dot")
+Image(filename=res_dir / "denoise_pipeline_full.png")
 # %%
 den_workflow.run(plugin="MultiProc", plugin_args={"n_procs": 8})
 
