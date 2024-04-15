@@ -94,11 +94,11 @@ mask.inputs.in_file = atlas_file
 # ROI Time Extraction
 roi_t = MapNode(
     Function(
-        input_names=["atlas_file", "func", "res_dir", "subject_list"],
+        input_names=["atlas_file", "func", "res_dir", "subject_list", "mask"],
         output_names=["file_dir"],
         function=roi_t_extract,
     ),
-    iterfield=["func", "atlas_file"],
+    iterfield=["func", "mask"],
     name="roi_t",
 )
 roi_t.inputs.res_dir = res_dir
@@ -120,13 +120,13 @@ den_workflow.connect(desmat, "confound_txt", glm, "design")
 den_workflow.connect(glm, "out_res", bpf, "signal")
 
 den_workflow.connect(bpf, "out_files", roi_t, "func")
-
-den_workflow.connect(mask, "out_file", roi_t, "atlas_file")
+den_workflow.connect(mask, "out_file", roi_t, "mask")
 
 den_workflow.connect(glm, "out_res", sink, "glm.@out_res")
 den_workflow.connect(glm, "out_file", sink, "glm.@out_file")
 den_workflow.connect(bpf, "out_files", sink, "bpf.@bpf_filt")
 den_workflow.connect(mask, "out_file", sink, "masks.@mask_file")
+
 # %%
 # den_workflow.write_graph(
 #     graph2use="colored", simple_form=True, dotfilename=res_dir / "denoise_pipeline.dot"
