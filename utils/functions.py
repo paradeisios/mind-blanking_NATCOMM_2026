@@ -87,12 +87,13 @@ def bandpass_filter(signal, lowpass_freq, highpass_freq, TR, kind="butter", orde
     return list_to_filename(out_files)
 
 
-def roi_t_extract(atlas_file, func, res_dir, subject_list):
+def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
 
     import nibabel as nb
     import numpy as np
     from pathlib import Path
 
+    mask = nb.load(mask).get_fdata()
     atlas = nb.load(atlas_file).get_fdata()
     img = nb.load(func).get_fdata()
 

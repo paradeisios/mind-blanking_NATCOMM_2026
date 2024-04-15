@@ -1,8 +1,6 @@
 bids_root_dir=/data/project/mb_monash/bids
 output_dir=/data/project/mb_monash/res/preproc
 
-fs_license_file=/data/project/mb_monash/licenses/license.txt	
-
 random_seed=2024
 smoothing_kernel=6
 output_space=MNI152NLin2009cAsym
@@ -14,7 +12,7 @@ subj=sub-205
 fmriprep-docker $bids_root_dir $output_dir \
 participant \
 --participant-label $subj \
---fs-license-file $fs_license_file \
+--fs-license-file ${bids_root_dir}/licenses/license.txt \
 --output-spaces=${output_space}:${resolution} \
 --n_cpus=$n_cpus \
 --random-seed=$random_seed \
