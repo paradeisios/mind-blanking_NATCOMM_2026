@@ -155,10 +155,21 @@ for run in range(1, 5):
     on_names = np.repeat("q1/on", len(on_onset))
     mw_names = np.repeat("q1/mw", len(mw_onset))
 
+    # stop image
+    stop_onset = run_probs["startProbe"] - t0
+    stop_duration = np.repeat(0.5, repeats=stop_onset.shape)
+    stop_names = np.repeat("stop", stop_onset.shape)
+
     df = pd.DataFrame(
         {
             "onset": np.r_[
-                on_onset, mw_onset, mb_onset, face_onset, cross_onset, button_onset
+                on_onset,
+                mw_onset,
+                mb_onset,
+                face_onset,
+                cross_onset,
+                button_onset,
+                stop_onset,
             ],
             "duration": np.r_[
                 on_duration,
@@ -167,9 +178,16 @@ for run in range(1, 5):
                 face_duration,
                 cross_duration,
                 button_duration,
+                stop_duration,
             ],
             "trial_type": np.r_[
-                on_names, mw_names, mb_names, face_names, cross_names, button_names
+                on_names,
+                mw_names,
+                mb_names,
+                face_names,
+                cross_names,
+                button_names,
+                stop_names,
             ],
         }
     )
