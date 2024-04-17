@@ -7,6 +7,8 @@ import numpy as np
 
 from nipype.interfaces.dcm2nii import Dcm2niix
 
+from utils.constants import STIM_COLS, PROBE_COLS
+
 raw = Path("/data/project/mb_monash/raw/fMRIdata")
 bids_dir = Path("/data/project/mb_monash/bids")
 times = Path("/data/project/mb_monash/raw/RawBehavFiles/")
@@ -97,6 +99,87 @@ for sub in subject_list:
 make_dataset_description(bids_dir)
 make_participants(bids_dir, subject_list)
 make_readme(bids_dir)
+
+# %%
+
+mat_file = list(times.glob(f"*{sub}*.mat"))[0]
+mat = sio.loadmat(mat_file)
+
+stim_df = pd.DataFrame(mat["test_res"], columns=STIM_COLS)
+prob_df = pd.DataFrame(mat["probe_res"], columns=PROBE_COLS)
+
+for run in range(1, 5):
+
+    t0 = mat["all_tstartblock"][0][run - 1]
+    run_stims = stim_df.query(f"num_block == {run}")
+    run_probs = prob_df.query(f"num_block == {run}")
+
+    face_onset = run_stims["stim_onset"] - t0
+    face_duration = np.repeat(0.5, repeats=face_onset.shape)
+    face_names = np.repeat("face", face_onset.shape)
+
+    cross_onset = face_onset + 0.001
+    cross_duration = run_stims["dur"] - face_duration
+    cross_names = np.repeat("cross", cross_onset.shape)
+
+    button_onset = run_stims["resp_onset"] - t0
+    button_onset = button_onset[~(face_onset > button_onset)]
+    button_onset = button_onset[~np.isnan(button_onset)]
+    button_duration = np.zeros_like(button_onset)
+    button_names = np.repeat("button", button_onset.shape)
+
+    # model every response as 10 second before stop
+    mb_onset = []
+    on_onset = []
+    mw_onset = []
+
+    for _, row in run_probs.iterrows():
+
+        if row["q1_response"] == 1:
+
+            on_onset.append(row["startProbe"] - t0 - 10)
+
+        elif row["q1_response"] == 2:
+
+            mw_onset.append(row["startProbe"] - t0 - 10)
+
+        elif row["q1_response"] == 3:
+
+            mb_onset.append(row["startProbe"] - t0 - 10)
+
+    mb_duration = np.repeat(10, len(mb_onset))
+    on_duration = np.repeat(10, len(on_onset))
+    mw_duration = np.repeat(10, len(mw_onset))
+
+    mb_names = np.repeat("q1/mb", len(mb_onset))
+    on_names = np.repeat("q1/on", len(on_onset))
+    mw_names = np.repeat("q1/mw", len(mw_onset))
+
+    df = pd.DataFrame(
+        {
+            "onset": np.r_[
+                on_onset, mw_onset, mb_onset, face_onset, cross_onset, button_onset
+            ],
+            "duration": np.r_[
+                on_duration,
+                mw_duration,
+                mb_duration,
+                face_duration,
+                cross_duration,
+                button_duration,
+            ],
+            "trial_type": np.r_[
+                on_names, mw_names, mb_names, face_names, cross_names, button_names
+            ],
+        }
+    )
+
+    df = df.sort_values(by="onset")
+
+    sub_bids = f"sub-{sub[1:]}"
+    out_name = f"{sub_bids}_task-gonogo_run-0{run}_events.tsv"
+    df.to_csv(bids_dir / sub_bids / "func" / out_name, sep="\t", index=None)
+
 
 # %%
 stim_cols = [
@@ -194,9 +277,60 @@ for run in range(1, 5):
 
             mb_onset.append(row["startProbe"] - t0 - 10)
 
-    mb_duration = np.repeat(10, mb_onset)
-    on_duration = np.repeat(10, on_onset)
-    mw_duration = np.repeat(10, mw_onset)
+    mb_duration = np.repeat(10, len(mb_onset))
+    on_duration = np.repeat(10, len(on_onset))
+    mw_duration = np.repeat(10, len(mw_onset))
+
+    mb_names = np.repeat("q1/mb", len(mb_onset))
+    on_names = np.repeat("q1/on", len(on_onset))
+    mw_names = np.repeat("q1/mw", len(mw_onset))
+
+    # model every response as 10 second before stop
+    valert_onset = []
+    alert_onset = []
+    sleepy_onset = []
+    vsleepy_onset = []
+
+    for _, row in run_probs.iterrows():
+
+        if row["q3_response"] == 1:
+
+            valert_onset.append(row["startProbe"] - t0 - 10)
+
+        elif row["q3_response"] == 2:
+
+            alert_onset.append(row["startProbe"] - t0 - 10)
+
+        elif row["q3_response"] == 3:
+
+            sleepy_onset.append(row["startProbe"] - t0 - 10)
+
+        elif row["q3_response"] == 4:
+            vsleepy_onset.append(row["startProbe"] - t0 - 10)
+
+    valert_duration = np.repeat(10, len(valert_onset))
+    alert_duration = np.repeat(10, len(alert_onset))
+    sleepy_duration = np.repeat(10, len(sleepy_onset))
+    vsleepy_duration = np.repeat(10, len(vsleepy_onset))
+
+    valert_names = np.repeat("q3/valert", len(valert_onset))
+    alert_names = np.repeat("q3/alert", len(alert_onset))
+    sleepy_names = np.repeat("q3/sleepy", len(sleepy_onset))
+    vsleepy_names = np.repeat("q3/vsleepy", len(vsleepy_onset))
+
+    names = np.r_[
+        face_names,
+        cross_names,
+        button_names,
+        stop_names,
+        mb_names,
+        on_names,
+        mw_names,
+        valert_onset,
+        alert_onset,
+        sleepy_onset,
+        vsleepy_onset,
+    ]
 
     break
 
