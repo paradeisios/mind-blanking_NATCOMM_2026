@@ -8,27 +8,43 @@ def filter_confound_file(confounds, res_dir, gs=False):
     from scipy.special import legendre
 
     df = pd.read_csv(confounds, sep="\t")
-    mot_outliers = [x for x in df.columns if "motion_outlier" in x]
+
+    outliers = [x for x in df.columns if "motion_outlier" in x]
+
+
     realign_params = (
         [f"rot_{x}" for x in ["x", "y", "z"]]
         + [f"trans_{x}" for x in ["x", "y", "z"]]
         + [f"rot_{x}_derivative1" for x in ["x", "y", "z"]]
         + [f"trans_{x}_derivative1" for x in ["x", "y", "z"]]
     )
-    csf = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
-    wm = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
-    to_keep = np.r_[realign_params, mot_outliers, csf, wm]
+    csfnoise = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
+    wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
+
+    # standardize
+    to_norm = df[realign_params+csfnoise+wmnoise]
+    to_norm = to_norm.fillna(0)
+    df_norm = (to_norm-to_norm.mean())/to_norm.std()
+
+    # detrend
+    for col in range(df_norm.shape[1]):
+        
+        colvals = df_norm.iloc[:,col]
+
+        a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
+        line = a*np.array(range(len(colvals)))+b
+        df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
+
+    # demean and detrend
+    const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
+    line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
 
     if gs:
-        vals = df[np.r_[to_keep, ["gs"]]].values
+        vals = np.c_[const,line,df_norm.values,df[outliers].vals,df["gs"].values]
     else:
-        vals = df[to_keep].values
+        vals = np.c_[const,line,df_norm.values,df[outliers].values]
 
-    const = legendre(0)(np.linspace(-1, 1, vals.shape[0])[:, None])
-    line = legendre(1)(np.linspace(-1, 1, vals.shape[0])[:, None])
-
-    vals = np.c_[const, line, vals]
 
     letters = string.ascii_lowercase
     name = "".join(random.choice(letters) for i in range(6))
