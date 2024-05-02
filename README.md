@@ -43,10 +43,5 @@ Scipt to run: `1.run_fmriprep.sh`
 
 ### To be added
 
-### Sepehr questions
 
--> before GLM, how do you demean and detrend ? legrende 1+2
--> how do you demean and detrend and standardize the GLM regressors ? commented code
--> you appply a filter of .001 to .04, but no mention of .008 to .09
--> why do you have weird extra file names?
--> is GS estimated from the extracted roi and taken as mean ?
+-> add correct timing of 207

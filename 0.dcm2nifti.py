@@ -129,11 +129,11 @@ for file in list(raw.glob("Timing2/*")):
     resp = df.query('Type.str.contains("Q3") and not Type.str.contains("Resp")', engine='python')
     stop = df.query('Type.str.contains("Stop")', engine='python')
 
-    for ii,(_,row) in enumerate(stop.iterrows()):
+    for ii,(_,row) in enumerate(resp.iterrows()):
         
-        new = {"Onset":row["Onset"]-6,
+        new = {"Onset":stop.iloc[ii]["Onset"]-6,
                 "Duration":6,
-                "Type":resp.iloc[ii]["Type"]}
+                "Type":row["Type"]}
         df.loc[len(df)] = new
 
 
