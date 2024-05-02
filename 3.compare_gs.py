@@ -5,14 +5,13 @@ import numpy as np
 from pathlib import Path
 
 #%%
-conf_dir = Path("/data/project/mb_monash/bids/derivatives/roi/")
-#conf_dir = Path("/data/project/mb_monash/bids/derivatives")
+conf_dir = Path("/data/project/mb_monash/bids/derivatives/roi")
 event_dir = Path("/data/project/mb_monash/bids/")
 
 lags = [0,1,2,3]
 TR = 1.56
 
-lag = 0
+lag = 1
 # %%
 subject_list = [
     x.name for x in conf_dir.glob("*") if x.name.startswith("sub")
@@ -24,26 +23,31 @@ dfs = []
 
 for sub in subject_list:
     for run in range(1,5):
+
+        if sub == "sub-214" and run == 4:
+            continue
         conf_file = list((conf_dir/sub).glob(f"*run*{run}*txt"))[0]
         event_file =  list((event_dir/sub/"func").glob(f"*_run-0{run}_events.tsv"))[0]
 
 
         gs = np.genfromtxt(conf_file).mean(0)
-        #gs = pd.read_csv(conf_file,sep="\t")["global_signal"]
         events = pd.read_csv(event_file,sep="\t")
+        events = events.query("Type.str.contains('State')")
 
-        events["onset"] = np.round((events["onset"] / TR)).astype(int)
-        events["duration"] = np.round((events["duration"] / TR)).astype(int)
+        events["Onset"] = np.floor((events["Onset"] / TR)).astype(int)
+        events["Duration"] = np.floor((events["Duration"] / TR)).astype(int)
 
 
         event_array = np.repeat("-1",gs.shape).astype(object)
 
         for ii,row in events.iterrows():
-            onset = row["onset"] + lag
-            event_array[onset:onset+4] = row["trial_type"].split("/")[-1] + f"_{ii}"
+            onset = row["Onset"] + lag
+            event_array[onset:onset+4] = row["Type"].split("_")[0] + f"_{ii}"
 
         gs_df = pd.DataFrame({"gs":gs,"ev":event_array})
         gs_df = gs_df.query("ev != '-1'")
+
+        print(gs_df)
 
         res = gs_df.groupby('ev').agg(
                     amp = ('gs', lambda x: np.abs(x).mean()),
@@ -58,11 +62,15 @@ for sub in subject_list:
         dfs.append(res)
 
 df = pd.concat(dfs)
-df = df.replace({"ev":{"na":"mb"}})
+df = df.replace({"ev":{"NORECALL":"MINDBLANK"}})
+
+#%%
+import statsmodels.formula.api as smf
 md = smf.mixedlm("std ~ ev", df, groups=df["run"])
 mdf = md.fit(method=["lbfgs"])
 print(mdf.summary())
 
+df.to_csv("/home/boulakispar/Desktop/res.csv")
 # %%
 times = Path("/data/project/mb_monash/raw/TimingforfMRI/").glob("*/*/*ProbeBlock*")
 

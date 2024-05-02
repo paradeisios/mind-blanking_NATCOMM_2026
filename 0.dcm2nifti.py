@@ -9,7 +9,7 @@ from nipype.interfaces.dcm2nii import Dcm2niix
 
 from utils.constants import STIM_COLS, PROBE_COLS
 
-raw = Path("/data/project/mb_monash/raw/fMRIdata")
+raw = Path("/data/project/mb_monash/raw")
 bids_dir = Path("/data/project/mb_monash/bids")
 times = Path("/data/project/mb_monash/raw/RawBehavFiles/")
 
@@ -101,118 +101,45 @@ make_participants(bids_dir, subject_list)
 make_readme(bids_dir)
 
 # %%
+bad = {}
 
-mat_file = list(times.glob(f"*{sub}*.mat"))[0]
-mat = sio.loadmat(mat_file)
+for file in list(raw.glob("Timing2/*")):
+    sub = str(file).split("_")[2].replace("s","sub-")
+    run = str(file).split(".")[0][-1]
 
-stim_df = pd.DataFrame(mat["test_res"], columns=STIM_COLS)
-prob_df = pd.DataFrame(mat["probe_res"], columns=PROBE_COLS)
+    df = pd.read_csv(file)
+    ### ADD MENTAL STATES
+    resp = df.query('Type.str.contains("Q1") and not Type.str.contains("Q1Resp")  ', engine='python')
+    stop = df.query('Type.str.contains("Stop")', engine='python')
 
-for run in range(1, 5):
+    for ii,(_,row) in enumerate(stop.iterrows()):
+        
+        if resp.iloc[ii]["Duration"] <= 0:
+            if sub in bad:
+                bad[sub]+=1
+            else:
+                bad[sub] = 1
+        else:
+            new = {"Onset":row["Onset"]-6,
+                   "Duration":6,
+                   "Type":row["Type"].replace("ProbeStop","")+"_State"}
+            df.loc[len(df)] = new
 
-    t0 = mat["all_tstartblock"][0][run - 1]
-    run_stims = stim_df.query(f"num_block == {run}")
-    run_probs = prob_df.query(f"num_block == {run}")
+    ### ADD ALERTNESS
+    resp = df.query('Type.str.contains("Q3") and not Type.str.contains("Resp")', engine='python')
+    stop = df.query('Type.str.contains("Stop")', engine='python')
 
-    face_onset = run_stims["stim_onset"] - t0
-    face_duration = np.repeat(0.5, repeats=face_onset.shape)
-    face_names = np.repeat("face", face_onset.shape)
+    for ii,(_,row) in enumerate(stop.iterrows()):
+        
+        new = {"Onset":row["Onset"]-6,
+                "Duration":6,
+                "Type":resp.iloc[ii]["Type"]}
+        df.loc[len(df)] = new
 
-    cross_onset = face_onset + 0.001
-    cross_duration = run_stims["dur"] - face_duration
-    cross_names = np.repeat("cross", cross_onset.shape)
 
-    button_onset = run_stims["resp_onset"] - t0
-    button_onset = button_onset[~(face_onset > button_onset)]
-    button_onset = button_onset[~np.isnan(button_onset)]
-    button_duration = np.zeros_like(button_onset)
-    button_names = np.repeat("button", button_onset.shape)
+    out_name = bids_dir / sub / "func" / f"{sub}_task-gonogo_run-0{run}_events.tsv"
 
-    # model every response as 10 second before stop
-    mb_onset = []
-    on_onset = []
-    mw_onset = []
-
-    for _, row in run_probs.iterrows():
-
-        if row["q1_response"] == 1:
-
-            on_onset.append(row["startProbe"] - t0 - 10)
-
-        elif row["q1_response"] == 2:
-
-            mw_onset.append(row["startProbe"] - t0 - 10)
-
-        elif row["q1_response"] == 3:
-
-            mb_onset.append(row["startProbe"] - t0 - 10)
-
-    mb_duration = np.repeat(10, len(mb_onset))
-    on_duration = np.repeat(10, len(on_onset))
-    mw_duration = np.repeat(10, len(mw_onset))
-
-    mb_names = np.repeat("q1/mb", len(mb_onset))
-    on_names = np.repeat("q1/on", len(on_onset))
-    mw_names = np.repeat("q1/mw", len(mw_onset))
-
-    # stop image
-    stop_onset = run_probs["startProbe"] - t0
-    stop_duration = np.repeat(0.5, repeats=stop_onset.shape)
-    stop_names = np.repeat("stop", stop_onset.shape)
-
-    # state buttons
-
-    q_resp_onset = (
-        np.r_[
-            run_probs["q1_button"],
-            run_probs["q2_button"].dropna(),
-            run_probs["q3_button"],
-        ]
-        - t0
-    )
-    q_resp_duration = np.zeros_like(q_resp_onset)
-    q_resp_names = np.repeat("button", q_resp_onset.shape)
-
-    df = pd.DataFrame(
-        {
-            "onset": np.r_[
-                on_onset,
-                mw_onset,
-                mb_onset,
-                face_onset,
-                cross_onset,
-                button_onset,
-                stop_onset,
-                q_resp_onset,
-            ],
-            "duration": np.r_[
-                on_duration,
-                mw_duration,
-                mb_duration,
-                face_duration,
-                cross_duration,
-                button_duration,
-                stop_duration,
-                q_resp_duration,
-            ],
-            "trial_type": np.r_[
-                on_names,
-                mw_names,
-                mb_names,
-                face_names,
-                cross_names,
-                button_names,
-                stop_names,
-                q_resp_names,
-            ],
-        }
-    )
-
-    df = df.sort_values(by="onset")
-
-    sub_bids = f"sub-{sub[1:]}"
-    out_name = f"{sub_bids}_task-gonogo_run-0{run}_events.tsv"
-    df.to_csv(bids_dir / sub_bids / "func" / out_name, sep="\t", index=None)
+    df.to_csv(out_name,sep="\t",index=None)
 
 
 # %%
