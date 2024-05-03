@@ -45,6 +45,7 @@ for lag in lags:
             res = gs_df.groupby("report").agg(
                 gs_abs=("gs", lambda x: np.abs(x).mean()),
                 gs_std=("gs", lambda x: np.std(x)),
+                gs_norm=("gs", lambda x: np.linalg.norm(x)),
             )
 
             res = res.reset_index()
@@ -83,6 +84,7 @@ for lag in lags:
             res = gs_df.groupby("report").agg(
                 gs_abs=("gs", lambda x: np.abs(x).mean()),
                 gs_std=("gs", lambda x: np.std(x)),
+                gs_norm=("gs", lambda x: np.linalg.norm(x)),
             )
 
             res = res.reset_index()
@@ -120,6 +122,7 @@ for lag in lags:
     df = pd.concat(dfs)
     df = df.loc[df[100] != "-1"]
     df = df.groupby(100).apply(np.std).reset_index()
+
     df[100] = df[100].str.split("_", expand=True)[0]
     df = df.replace({100: {"NORECALL": "MINDBLANK"}})
 
