@@ -104,42 +104,59 @@ make_readme(bids_dir)
 bad = {}
 
 for file in list(raw.glob("Timing2/*")):
-    sub = str(file).split("_")[2].replace("s","sub-")
+
+    sub = str(file).split("_")[2].replace("s", "sub-")
     run = str(file).split(".")[0][-1]
+
+    if sub == "sub-207" and run == "2":
+        continue
 
     df = pd.read_csv(file)
     ### ADD MENTAL STATES
-    resp = df.query('Type.str.contains("Q1") and not Type.str.contains("Q1Resp")  ', engine='python')
-    stop = df.query('Type.str.contains("Stop")', engine='python')
+    resp = df.query(
+        'Type.str.contains("Q1") and not Type.str.contains("Q1Resp")  ', engine="python"
+    )
+    stop = df.query('Type.str.contains("Stop")', engine="python")
 
-    for ii,(_,row) in enumerate(stop.iterrows()):
-        
+    for ii, (_, row) in enumerate(stop.iterrows()):
+
         if resp.iloc[ii]["Duration"] <= 0:
             if sub in bad:
-                bad[sub]+=1
+                bad[sub] += 1
             else:
                 bad[sub] = 1
         else:
-            new = {"Onset":row["Onset"]-6,
-                   "Duration":6,
-                   "Type":row["Type"].replace("ProbeStop","")+"_State"}
+            new = {
+                "Onset": row["Onset"] - 6,
+                "Duration": 6,
+                "Type": row["Type"].replace("ProbeStop", "") + "_State",
+            }
             df.loc[len(df)] = new
 
-    ### ADD ALERTNESS
-    resp = df.query('Type.str.contains("Q3") and not Type.str.contains("Resp")', engine='python')
-    stop = df.query('Type.str.contains("Stop")', engine='python')
+    # ### ADD ALERTNESS
+    resp = df.query(
+        'Type.str.contains("Q3") and not Type.str.contains("Resp")', engine="python"
+    )
+    stop = df.query('Type.str.contains("Stop")', engine="python")
 
-    for ii,(_,row) in enumerate(resp.iterrows()):
-        
-        new = {"Onset":stop.iloc[ii]["Onset"]-6,
-                "Duration":6,
-                "Type":row["Type"]}
+    if sub == "sub-208" and run == "2":
+        resp = resp.iloc[1:, :]
+    if sub == "sub-218" and run == "1":
+        stop = stop.iloc[:-1, :]
+    print(sub, run, resp.shape == stop.shape)
+
+    for ii, (_, row) in enumerate(resp.iterrows()):
+
+        new = {
+            "Onset": stop.iloc[ii]["Onset"] - 6,
+            "Duration": 6,
+            "Type": row["Type"] + "_State",
+        }
         df.loc[len(df)] = new
-
 
     out_name = bids_dir / sub / "func" / f"{sub}_task-gonogo_run-0{run}_events.tsv"
 
-    df.to_csv(out_name,sep="\t",index=None)
+    df.to_csv(out_name, sep="\t", index=None)
 
 
 # %%
