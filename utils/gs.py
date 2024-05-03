@@ -32,29 +32,43 @@ def calculate_per_roi_gs(df, state1, state2):
     return res_mat, diff_mat, t_mat
 
 
-def save_gs_image(atlas, out_dir, state1, state2, which="t", diff_map=None, t_mat=None):
+def save_gs_image(
+    atlas, out_dir, state1, state2, lag, which="t", diff_mat=None, t_mat=None
+):
 
+    # img = nb.load(atlas)
+    # mat = img.get_fdata()
+    # for i in range(mat.shape[0]):
+    #     for j in range(mat.shape[1]):
+    #         for k in range(mat.shape[2]):
+    #             if mat[i, j, k] != 0:
+    #                 if which == "diff":
+    #                     if diff_mat[int(mat[i, j, k]) - 1] != np.nan:
+    #                         mat[i, j, k] = diff_mat[int(mat[i, j, k]) - 1]
+    #                     else:
+    #                         mat[i, j, k] = 0
+    #                 elif which == "t":
+    #                     if t_mat[int(mat[i, j, k]) - 1] != np.nan:
+    #                         print(t_mat[int(mat[i, j, k]) - 1])
+    #                         mat[i, j, k] = t_mat[int(mat[i, j, k]) - 1]
+    #                     else:
+    #                         mat[i, j, k] = 0
     img = nb.load(atlas)
     mat = img.get_fdata()
-    for i in range(mat.shape[0]):
-        for j in range(mat.shape[1]):
-            for k in range(mat.shape[2]):
-                if mat[i, j, k] != 0:
-                    if which == "diff":
-                        if diff_mat[int(mat[i, j, k]) - 1] != np.nan:
-                            mat[i, j, k] = diff_mat[int(mat[i, j, k]) - 1]
-                        else:
-                            mat[i, j, k] = 0
-                    elif which == "t":
-                        if t_mat[int(mat[i, j, k]) - 1] != np.nan:
-                            mat[i, j, k] = t_mat[int(mat[i, j, k]) - 1]
-                        else:
-                            mat[i, j, k] = 0
-    img2 = nb.Nifti1Image(np.array(mat), affine=img.affine)
+    out = mat.copy()
+
+    for ii in range(1,101):
+        for voxel in np.argwhere(mat==ii):
+            if t_mat[ii-1]!= np.nan:
+                out[voxel[0],voxel[1],voxel[2]] =  t_mat[ii-1]
+            else:
+                out[voxel[0],voxel[1],voxel[2]] = 0
+
+    new_img = nb.Nifti1Image(out,affine=img.affine)
 
     if which == "diff":
-        out_name = out_dir / f"{state1}-{state2}_global_signal_norm_diff.nii"
-        nb.save(img2, out_name)
+        out_name = out_dir / f"{state1}-{state2}_global_signal_norm_diff_lag_{lag}.nii"
+        nb.save(new_img, out_name)
     elif which == "t":
-        out_name = out_dir / f"{state1}-{state2}_global_signal_norm_t.nii"
-        nb.save(img2, out_name)
+        out_name = out_dir / f"{state1}-{state2}_global_signal_norm_t_lag_{lag}.nii"
+        nb.save(new_img, out_name)

@@ -118,17 +118,27 @@ df = df.replace({100: {"NORECALL": "MINDBLANK"}})
 res_mat, diff_mat, t_mat = calculate_per_roi_gs(
     df, state1="MINDBLANK", state2="MINDWANDER"
 )
-save_gs_image(atlas, out_dir,state1="MINDBLANK", state2="MINDWANDER", which="t",t_mat=t_mat)
-
-res_mat, diff_mat, t_mat = calculate_per_roi_gs(
-    df, state1="MINDBLANK", state2="ONTASK"
+save_gs_image(
+    atlas,
+    out_dir,
+    state1="MINDBLANK",
+    state2="MINDWANDER",
+    which="t",
+    t_mat=t_mat,
+    lag=1,
 )
-save_gs_image(atlas, out_dir,state1="MINDBLANK", state2="ONTASK", which="t",t_mat=t_mat)
+
+res_mat, diff_mat, t_mat = calculate_per_roi_gs(df, state1="MINDBLANK", state2="ONTASK")
+save_gs_image(
+    atlas, out_dir, state1="MINDBLANK", state2="ONTASK", which="t", t_mat=t_mat
+)
 
 res_mat, diff_mat, t_mat = calculate_per_roi_gs(
     df, state1="MINDWANDER", state2="ONTASK"
 )
-save_gs_image(atlas, out_dir,state1="MINDWANDER", state2="ONTASK", which="t",t_mat=t_mat)
+save_gs_image(
+    atlas, out_dir, state1="MINDWANDER", state2="ONTASK", which="t", t_mat=t_mat
+)
 
 
 # %%
@@ -212,20 +222,24 @@ df = pd.concat(dfs)
 df = df.loc[df[100] != "-1"]
 df = df.groupby(100).apply(np.std).reset_index()
 df[100] = df[100].str.split("_", expand=True)[0]
-df[100] = df[100].str.replace("Q3","")
+df[100] = df[100].str.replace("Q3", "")
 
 
 res_mat, diff_mat, t_mat = calculate_per_roi_gs(
     df, state1="MINDBLANK", state2="MINDWANDER"
 )
-save_gs_image(atlas, out_dir,state1="MINDBLANK", state2="MINDWANDER", which="t",t_mat=t_mat)
-
-res_mat, diff_mat, t_mat = calculate_per_roi_gs(
-    df, state1="MINDBLANK", state2="ONTASK"
+save_gs_image(
+    atlas, out_dir, state1="MINDBLANK", state2="MINDWANDER", which="t", t_mat=t_mat
 )
-save_gs_image(atlas, out_dir,state1="MINDBLANK", state2="ONTASK", which="t",t_mat=t_mat)
+
+res_mat, diff_mat, t_mat = calculate_per_roi_gs(df, state1="MINDBLANK", state2="ONTASK")
+save_gs_image(
+    atlas, out_dir, state1="MINDBLANK", state2="ONTASK", which="t", t_mat=t_mat
+)
 
 res_mat, diff_mat, t_mat = calculate_per_roi_gs(
     df, state1="MINDWANDER", state2="ONTASK"
 )
-save_gs_image(atlas, out_dir,state1="MINDWANDER", state2="ONTASK", which="t",t_mat=t_mat)
+save_gs_image(
+    atlas, out_dir, state1="MINDWANDER", state2="ONTASK", which="t", t_mat=t_mat
+)

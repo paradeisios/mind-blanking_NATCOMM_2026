@@ -44,7 +44,7 @@ for lag in lags:
             for ii, row in state_events.iterrows():
                 onset = row["Onset"] + lag
                 state_array[onset : onset + 4] = (
-                    row["Type"].split("_")[0] + f"_{sub}_{run}{lag}"
+                    row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
             # get alert reports
@@ -57,18 +57,18 @@ for lag in lags:
             for ii, row in alert_events.iterrows():
                 onset = row["Onset"] + lag
                 alert_array[onset : onset + 4] = (
-                    row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}"
+                    row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
-            np.savetxt(
-                out_dir / f"{sub}_run-0{run}_lag_{lag}_mental_array.txt",
-                state_array,
-                fmt="%s",
+            state_df = pd.DataFrame(state_array)
+            alert_df = pd.DataFrame(alert_array)
+
+            state_df.to_csv(
+                out_dir / f"{sub}_run-0{run}_lag_{lag}_mental_array.csv", index=None
             )
-            np.savetxt(
-                out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.txt",
-                alert_array,
-                fmt="%s",
+            alert_df.to_csv(
+                out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.csv", index=None
             )
+
 
 # %%
