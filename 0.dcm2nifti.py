@@ -51,7 +51,7 @@ for sub in subject_list:
 
     # anatomical
 
-    anat = list((raw / sub / "anat").glob("*.dcm"))
+    anat = list((raw / "Download" / sub / "anat").glob("*.dcm"))
     anat = sorted(anat, key=lambda x: int(str(x).split("-")[-2]))
 
     converter = Dcm2niix()
@@ -65,10 +65,7 @@ for sub in subject_list:
 
     for run in range(1, 5):
 
-        func = list((raw / sub / "func" / f"Block{run}").glob("*.dcm"))
-
-        if sub == "s207" and run == 2:
-            func = list((raw / sub / "func" / f"Block2-{run}").glob("*.dcm"))
+        func = list((raw / "Download" / sub / "func" / f"Block{run}").glob("*.dcm"))
 
         func = sorted(func, key=lambda x: int(str(x).split("-")[-2]))
 
@@ -96,6 +93,26 @@ for sub in subject_list:
         with open(json_name, "w") as jsonFile:
             json.dump(data, jsonFile)
 
+func = list((raw / "Download" / "s207" / "func" / f"Block2-2").glob("*.dcm"))
+func = sorted(func, key=lambda x: int(str(x).split("-")[-2]))
+
+converter = Dcm2niix()
+converter.inputs.source_names = func
+converter.inputs.output_dir = bids_dir / f"sub-{sub.strip('s')}" / "func"
+converter.inputs.out_filename = "sub-207_task-gonogo_run-022_bold".format()
+
+converter.run()
+
+json_name = bids_dir / "sub-207" / "func" / "sub-207_task-gonogo_run-022_bold.json"
+
+with open(json_name, "r") as jsonFile:
+    data = json.load(jsonFile)
+
+data["TaskName"] = "gonogo"
+
+with open(json_name, "w") as jsonFile:
+    json.dump(data, jsonFile)
+
 make_dataset_description(bids_dir)
 make_participants(bids_dir, subject_list)
 make_readme(bids_dir)
@@ -103,13 +120,10 @@ make_readme(bids_dir)
 # %%
 bad = {}
 
-for file in list(raw.glob("Timing2/*")):
+for file in list(raw.glob("Timing2/*s207*")):
 
     sub = str(file).split("_")[2].replace("s", "sub-")
-    run = str(file).split(".")[0][-1]
-
-    if sub == "sub-207" and run == "2":
-        continue
+    run = str(file).split("_")[-1].split(".")[0].replace("Block", "")
 
     df = pd.read_csv(file)
     ### ADD MENTAL STATES
@@ -143,6 +157,11 @@ for file in list(raw.glob("Timing2/*")):
         resp = resp.iloc[1:, :]
     if sub == "sub-218" and run == "1":
         stop = stop.iloc[:-1, :]
+    if sub == "sub-207" and run == "2":
+        stop = stop.iloc[:-1, :]
+    if sub == "sub-207" and run == "22":
+        resp = stop.iloc[1:, :]
+
     print(sub, run, resp.shape == stop.shape)
 
     for ii, (_, row) in enumerate(resp.iterrows()):
