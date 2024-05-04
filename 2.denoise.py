@@ -26,16 +26,15 @@ subject_list_full = [
     x.name for x in res_dir.glob("*") if x.name.startswith("sub") and x.is_dir()
 ]
 
-run_list = ["01", "02", "03", "04"]
+run_list = ["01", "02", "03", "04", "022"]
 
 TR = 1.56
 
 
 atlas_file = "/data/project/mb_monash/bids/derivatives/atlas/schaefer_2018/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.nii.gz"
 
-#%%
+# %%
 for subject_list in subject_list_full:
-
 
     print(subject_list)
 
@@ -56,7 +55,6 @@ for subject_list in subject_list_full:
     sink = Node(DataSink(), name="sink")
     sink.inputs.base_directory = str(res_dir)
 
-
     desmat = MapNode(
         Function(
             input_names=["confounds", "res_dir", "gs"],
@@ -69,18 +67,23 @@ for subject_list in subject_list_full:
     desmat.inputs.res_dir = res_dir
     desmat.inputs.gs = False
 
-
     glm = MapNode(GLM(), name="glm", iterfield=["design", "in_file", "mask"])
     glm.inputs.out_res_name = "glm_res.nii"
     glm.inputs.out_file = "glm.nii"
     glm.inputs.demean = False
     glm.inputs.output_type = "NIFTI"
 
-
     # Bandpass Filtering
     bpf = MapNode(
         Function(
-            input_names=["signal", "lowpass_freq", "highpass_freq", "TR", "kind", "order"],
+            input_names=[
+                "signal",
+                "lowpass_freq",
+                "highpass_freq",
+                "TR",
+                "kind",
+                "order",
+            ],
             output_names=["out_files"],
             function=bandpass_filter,
         ),
@@ -111,7 +114,6 @@ for subject_list in subject_list_full:
     roi_t.inputs.res_dir = res_dir
     roi_t.inputs.atlas_file = atlas_file
 
-
     den_workflow = Workflow(name="den_workflow")
     den_workflow.base_dir = str(res_dir)
     den_workflow.connect(infosource, "subject_list", selectfiles, "subject_list")
@@ -133,7 +135,6 @@ for subject_list in subject_list_full:
     # den_workflow.connect(glm, "out_file", sink, "glm.@out_file")
     # den_workflow.connect(bpf, "out_files", sink, "bpf.@bpf_filt")
     # den_workflow.connect(roi_t, "file_dir", sink, "roi.@file_name")
-
 
     den_workflow.write_graph(
         graph2use="colored",
