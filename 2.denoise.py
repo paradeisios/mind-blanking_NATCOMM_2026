@@ -156,7 +156,7 @@ for atlas_file in atlas_list:
         )
 
         Image(filename=res_dir / "denoise_pipeline_full.png")
-        den_workflow.run(plugin="MultiProc", plugin_args={"n_procs": 22})
+        den_workflow.run(plugin="MultiProc", plugin_args={"n_procs": 4})
 
         shutil.rmtree(res_dir / "den_workflow")
 

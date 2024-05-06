@@ -141,4 +141,3 @@ idx = np.where(np.tril(np.ones((R, R)), k=-1))
 patts = np.zeros((R, R, 1))
 patts[:, :][idx] = magnitude
 patts[:, :] = patts[:, :] + patts[:, :].T
-sns.heatmap(patts, cmap="RdBu_r", square=True, cbar=False)
