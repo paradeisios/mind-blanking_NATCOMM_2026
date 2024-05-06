@@ -37,7 +37,7 @@ for lag in lags:
     for sub in subject_list:
         runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
         for run in runs:
-            print(f"Working on {sub}, run {run}")
+            print(f"Working on {sub}, run {run}, lag {lag}")
 
             roi_file = list((roi_dir / sub).glob(f"Sig_file_{sub}_run_{run}.txt"))[0]
             trig_file = list(
@@ -84,5 +84,28 @@ for lag in lags:
     sio.savemat(out_name, my_dict)
     patterns = Patterns.T
 
+
+# %%
+from sklearn.cluster import KMeans
+import pickle
+
+R = 100
+lag = 0
+cluster_num = 4
+data = sio.loadmat(list(out_dir.glob(f"Patterns_parcel_{R}_lag_{lag}.mat"))[0])
+
+conn_patterns = data["Patterns"]
+conn_patterns[np.isnan(conn_patterns)] = 0
+
+kmeans = KMeans(n_clusters=cluster_num, n_init=500, max_iter=200).fit(conn_patterns.T)
+pickle.dump(kmeans, open(out_dir / "kmeans_model_{cluster_num}.sav"), "wb")
+
+# %%
+
+with open(
+    out_dir / "kmeans_model_{cluster_num}.pkl",
+    "wb",
+) as f:
+    pickle.dump(kmeans, f)
 
 # %%
