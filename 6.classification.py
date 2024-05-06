@@ -9,6 +9,7 @@ from imblearn.ensemble import BalancedRandomForestClassifier
 from pathlib import Path
 import pandas as pd
 
+import numpy as np
 import scipy.io as sio
 
 # %%
@@ -113,3 +114,31 @@ scores, estimator, inspector = run_cross_validation(
     seed=state,
 )
 # %%
+from julearn.prepare import prepare_input_data
+from julearn.inspect import preprocess
+
+import shap
+
+# %%
+df_X, y, df_groups, X_types = prepare_input_data(
+    X=X, y="labels", df=df, pos_labels="MINDBLANK", X_types=X_types, groups=None
+)
+df_preprocess = preprocess(
+    estimator.best_estimator_,
+    X=df_X.columns,
+    data=df,
+    until="zscore",
+)
+
+explainer = shap.Explainer(estimator.best_estimator_[-1].model)
+shap_values = explainer(df_preprocess)
+
+
+# %%
+vals = shap_values[:, :, 0].values
+magnitude = np.abs(vals).mean(0)
+idx = np.where(np.tril(np.ones((R, R)), k=-1))
+patts = np.zeros((R, R, 1))
+patts[:, :][idx] = magnitude
+patts[:, :] = patts[:, :] + patts[:, :].T
+sns.heatmap(patts, cmap="RdBu_r", square=True, cbar=False)
