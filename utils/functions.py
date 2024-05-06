@@ -11,7 +11,6 @@ def filter_confound_file(confounds, res_dir, gs=False):
 
     outliers = [x for x in df.columns if "motion_outlier" in x]
 
-
     realign_params = (
         [f"rot_{x}" for x in ["x", "y", "z"]]
         + [f"trans_{x}" for x in ["x", "y", "z"]]
@@ -23,17 +22,17 @@ def filter_confound_file(confounds, res_dir, gs=False):
     wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
     # standardize
-    to_norm = df[realign_params+csfnoise+wmnoise]
+    to_norm = df[realign_params + csfnoise + wmnoise]
     to_norm = to_norm.fillna(0)
-    df_norm = (to_norm-to_norm.mean())/to_norm.std()
+    df_norm = (to_norm - to_norm.mean()) / to_norm.std()
 
     # detrend
     for col in range(df_norm.shape[1]):
-        
-        colvals = df_norm.iloc[:,col]
+
+        colvals = df_norm.iloc[:, col]
 
         a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
-        line = a*np.array(range(len(colvals)))+b
+        line = a * np.array(range(len(colvals))) + b
         df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
 
     # demean and detrend
@@ -41,10 +40,9 @@ def filter_confound_file(confounds, res_dir, gs=False):
     line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
 
     if gs:
-        vals = np.c_[const,line,df_norm.values,df[outliers].vals,df["gs"].values]
+        vals = np.c_[const, line, df_norm.values, df[outliers].vals, df["gs"].values]
     else:
-        vals = np.c_[const,line,df_norm.values,df[outliers].values]
-
+        vals = np.c_[const, line, df_norm.values, df[outliers].values]
 
     letters = string.ascii_lowercase
     name = "".join(random.choice(letters) for i in range(6))
@@ -113,6 +111,8 @@ def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
     import numpy as np
     from pathlib import Path
 
+    atlas_name = atlas_name = atlas_file.name.split("-")[-1].split("_")[0]
+
     mask = nb.load(mask).get_fdata()
     atlas = nb.load(atlas_file).get_fdata()
     img = nb.load(func).get_fdata()
@@ -135,6 +135,6 @@ def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
 
     file_dir = res_dir / "roi" / f"{subject_list}"
     file_dir.mkdir(exist_ok=True, parents=True)
-    file_name = file_dir / f"Sig_file_{subject_list}_run_{run}.txt"
+    file_name = file_dir / f"Sig_file_{subject_list}_run_{run}_{atlas_name}.txt"
     np.savetxt(file_name, sig)
     return file_name
