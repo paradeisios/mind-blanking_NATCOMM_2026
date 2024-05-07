@@ -4,6 +4,8 @@ import numpy as np
 from pathlib import Path
 import itertools
 
+from tqdm import tqdm
+
 from utils.gs import *
 
 # %%
@@ -13,100 +15,127 @@ lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 out_dir = bids_dir / "derivatives" / "analysis" / "global_signal"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 
-atlas_file = (
-    atlas_dir
-    / "tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.nii.gz"
-)
+out_dir.mkdir(exist_ok=True, parents=True)
+
 # %%
 subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
+atlas_list = [100, 300, 600, 1000]
 lags = [0, 1, 2]
 
 # %%
+pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
+
 for lag in lags:
-    dfs = []
-    for sub in subject_list:
+    for parcel in atlas_list:
+        dfs = []
+        for sub in subject_list:
 
-        runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
-        for run in runs:
+            runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
+            for run in runs:
 
-            # grab lag and roi files
-            lag_file = list(
-                lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental_array.csv")
-            )[0]
-            roi_file = list((roi_dir / sub).glob(f"*run_{run}.txt"))[0]
+                # grab lag and roi files
+                lag_file = list(
+                    lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental_array.csv")
+                )[0]
+                roi_file = list(
+                    (roi_dir / sub).glob(
+                        f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt"
+                    )
+                )[0]
 
-            gs = np.genfromtxt(roi_file).mean(0)
-            events = pd.read_csv(lag_file).values.reshape(-1)
+                gs = np.genfromtxt(roi_file).mean(0)
+                events = pd.read_csv(lag_file).values.reshape(-1)
 
-            gs_df = pd.DataFrame({"gs": gs, "report": events})
-            gs_df = gs_df.query("report != '-1'")
+                gs_df = pd.DataFrame({"gs": gs, "report": events})
+                gs_df = gs_df.query("report != '-1'")
 
-            res = gs_df.groupby("report").agg(
-                gs_abs=("gs", lambda x: np.abs(x).mean()),
-                gs_std=("gs", lambda x: np.std(x)),
-                gs_norm=("gs", lambda x: np.linalg.norm(x)),
-            )
+                res = gs_df.groupby("report").agg(
+                    gs_abs=("gs", lambda x: np.abs(x).mean()),
+                    gs_std=("gs", lambda x: np.std(x)),
+                    gs_norm=("gs", lambda x: np.linalg.norm(x)),
+                )
 
-            res = res.reset_index()
-            res["report"] = res["report"].str.split("_", expand=True)[0]
-            res["subj_ID"] = sub
-            res["run_ID"] = run
-            dfs.append(res)
+                res = res.reset_index()
+                res["report"] = res["report"].str.split("_", expand=True)[0]
+                res["subj_ID"] = sub
+                res["run_ID"] = run
+                dfs.append(res)
 
-    df = pd.concat(dfs)
-    df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
-    df.to_csv(out_dir / f"all_global_per_mental_lag_{lag}.csv", index=None)
+                pbar.update(1)
+
+        df = pd.concat(dfs)
+        df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
+        df.to_csv(
+            out_dir / f"all_global_per_mental_lag_{lag}_parcel_{parcel}.csv", index=None
+        )
 
 
 # %%
+pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
 for lag in lags:
-    dfs = []
-    for sub in subject_list:
+    for parcel in atlas_list:
 
-        runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
-        for run in runs:
+        dfs = []
+        for sub in subject_list:
 
-            # grab lag and roi files
-            lag_file = list(
-                lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert_array.csv")
-            )[0]
-            roi_file = list((roi_dir / sub).glob(f"*run_{run}.txt"))[0]
+            runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
+            for run in runs:
 
-            gs = np.genfromtxt(roi_file).mean(0)
-            events = pd.read_csv(lag_file).values.reshape(-1)
+                # grab lag and roi files
+                lag_file = list(
+                    lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert_array.csv")
+                )[0]
+                roi_file = list(
+                    (roi_dir / sub).glob(
+                        f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt"
+                    )
+                )[0]
 
-            gs_df = pd.DataFrame({"gs": gs, "report": events})
-            gs_df = gs_df.query("report != '-1'")
+                gs = np.genfromtxt(roi_file).mean(0)
+                events = pd.read_csv(lag_file).values.reshape(-1)
 
-            res = gs_df.groupby("report").agg(
-                gs_abs=("gs", lambda x: np.abs(x).mean()),
-                gs_std=("gs", lambda x: np.std(x)),
-                gs_norm=("gs", lambda x: np.linalg.norm(x)),
-            )
+                gs_df = pd.DataFrame({"gs": gs, "report": events})
+                gs_df = gs_df.query("report != '-1'")
 
-            res = res.reset_index()
-            res["report"] = res["report"].str.split("_", expand=True)[0]
-            res["subj_ID"] = sub
-            res["run_ID"] = run
-            dfs.append(res)
+                res = gs_df.groupby("report").agg(
+                    gs_abs=("gs", lambda x: np.abs(x).mean()),
+                    gs_std=("gs", lambda x: np.std(x)),
+                    gs_norm=("gs", lambda x: np.linalg.norm(x)),
+                )
 
-    df = pd.concat(dfs)
-    df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
-    df.to_csv(out_dir / f"all_global_per_alert_lag_{lag}.csv", index=None)
+                res = res.reset_index()
+                res["report"] = res["report"].str.split("_", expand=True)[0]
+                res["subj_ID"] = sub
+                res["run_ID"] = run
+                dfs.append(res)
+
+                pbar.update(1)
+
+        df = pd.concat(dfs)
+        df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
+        df.to_csv(
+            out_dir / f"all_global_per_alert_lag_{lag}_parcel_{parcel}.csv", index=None
+        )
 
 # %%
 ################## EXAMINE MENTAL STATE PER ROI ##################
 for lag in lags:
-    dfs = []
-    for sub in subject_list:
-        runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
-        for run in runs:
+    for parcel in atlas_list:
+        dfs = []
+        for sub in subject_list:
 
-            # grab lag and roi files
-            lag_file = list(
-                lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental_array.csv")
-            )[0]
-            roi_file = list((roi_dir / sub).glob(f"*run_{run}.txt"))[0]
+            runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
+            for run in runs:
+
+                # grab lag and roi files
+                lag_file = list(
+                    lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental_array.csv")
+                )[0]
+                roi_file = list(
+                    (roi_dir / sub).glob(
+                        f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt"
+                    )
+                )[0]
 
             gs = np.genfromtxt(roi_file)
             events = pd.read_csv(lag_file).values.reshape(-1)
@@ -114,65 +143,74 @@ for lag in lags:
             tmp = pd.DataFrame(np.c_[gs.T, events])
             dfs.append(tmp)
 
-    df = pd.concat(dfs)
-    df = df.loc[df[100] != "-1"]
-    df = df.groupby(100).apply(np.std).reset_index()
+        df = pd.concat(dfs)
+        df = df.loc[df[100] != "-1"]
+        df = df.groupby(100).apply(np.std).reset_index()
 
-    df[100] = df[100].str.split("_", expand=True)[0]
-    df = df.replace({100: {"NORECALL": "MINDBLANK"}})
+        df[100] = df[100].str.split("_", expand=True)[0]
+        df = df.replace({100: {"NORECALL": "MINDBLANK"}})
 
-    print(lag)
-    print(df.loc[df[100] == "MINDBLANK"].iloc[:, 1:].mean(axis=None))
-    print(df.loc[df[100] == "MINDWANDER"].iloc[:, 1:].mean(axis=None))
-    print(df.loc[df[100] == "ONTASK"].iloc[:, 1:].mean(axis=None))
+        atlas_file = atlas_dir.glob(f"*{parcel}*")
+        for combination in itertools.combinations(
+            ["MINDBLANK", "MINDWANDER", "ONTASK"], 2
+        ):
+            res_mat, diff_mat, t_mat = calculate_per_roi_gs(
+                df, state1=combination[0], state2=combination[1]
+            )
+            save_gs_image(
+                atlas=atlas_file,
+                out_dir=out_dir,
+                state1=combination[0],
+                state2=combination[1],
+                lag=lag,
+                which="t",
+                t_mat=t_mat,
+            )
 
-    for combination in itertools.combinations(["MINDBLANK", "MINDWANDER", "ONTASK"], 2):
+# %%
+for lag in lags:
+    for parcel in atlas_list:
+        dfs = []
+        for sub in subject_list:
+
+            runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
+            for run in runs:
+
+                # grab lag and roi files
+                lag_file = list(
+                    lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert_array.csv")
+                )[0]
+                roi_file = list(
+                    (roi_dir / sub).glob(
+                        f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt"
+                    )
+                )[0]
+
+            gs = np.genfromtxt(roi_file)
+            events = pd.read_csv(lag_file).values.reshape(-1)
+
+            tmp = pd.DataFrame(np.c_[gs.T, events])
+            dfs.append(tmp)
+
+        df = pd.concat(dfs)
+        df = df.loc[df[100] != "-1"]
+        df = df.groupby(100).apply(np.std).reset_index()
+
+        df[100] = df[100].str.split("_", expand=True)[0]
+
+        df = df.replace({100: {"ExAlert": "Alert"}, 100: {"ExSleepy", "Sleepy"}})
+
+        atlas_file = atlas_dir.glob(f"*{parcel}*")
+
         res_mat, diff_mat, t_mat = calculate_per_roi_gs(
-            df, state1=combination[0], state2=combination[1]
+            df, state1="Alert", state2="Sleepy"
         )
         save_gs_image(
             atlas=atlas_file,
             out_dir=out_dir,
-            state1=combination[0],
-            state2=combination[1],
+            state1="Alert",
+            state2="Sleepy",
             lag=lag,
             which="t",
             t_mat=t_mat,
         )
-
-# %%
-for lag in lags:
-    dfs = []
-    for sub in subject_list:
-        runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
-        for run in runs:
-
-            # grab lag and roi files
-            lag_file = list(
-                lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert_array.csv")
-            )[0]
-            roi_file = list((roi_dir / sub).glob(f"*run_{run}.txt"))[0]
-
-            gs = np.genfromtxt(roi_file)
-            events = pd.read_csv(lag_file).values.reshape(-1)
-
-            tmp = pd.DataFrame(np.c_[gs.T, events])
-            dfs.append(tmp)
-
-    df = pd.concat(dfs)
-    df = df.loc[df[100] != "-1"]
-    df = df.groupby(100).apply(np.std).reset_index()
-
-    df[100] = df[100].str.split("_", expand=True)[0]
-    df = df.replace({100: {"ExAlert": "Alert"}, 100: {"ExSleepy", "Sleepy"}})
-
-    res_mat, diff_mat, t_mat = calculate_per_roi_gs(df, state1="Alert", state2="Sleepy")
-    save_gs_image(
-        atlas=atlas_file,
-        out_dir=out_dir,
-        state1="Alert",
-        state2="Sleepy",
-        lag=lag,
-        which="t",
-        t_mat=t_mat,
-    )

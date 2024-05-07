@@ -131,6 +131,7 @@ def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
         sig_tmp = sig_tmp / len(idx[0])
         sig[reg - 1, :] = sig_tmp
 
+    print(func)
     run = int(func.split("/")[-2][-1]) + 1
 
     file_dir = res_dir / "roi" / f"{subject_list}"

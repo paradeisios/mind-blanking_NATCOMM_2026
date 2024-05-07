@@ -36,13 +36,13 @@ TR = 1.56
 
 
 # %%
-for atlas_file in atlas_list:
+for subject_list in subject_list_full:
 
-    for subject_list in subject_list_full:
+    for atlas_file in atlas_list:
 
         run_list = (
             ["01", "02", "03", "04", "022"]
-            if subject_list == ["sub-207"]
+            if subject_list == "sub-207"
             else ["01", "02", "03", "04"]
         )
 
