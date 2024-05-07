@@ -1,12 +1,15 @@
 # %%
+from utils.patterns import *
+
+from sklearn.cluster import KMeans
+
 import pandas as pd
 import numpy as np
-from pathlib import Path
-
 from scipy.stats import zscore
 import scipy.io as sio
 
-from utils.patterns import *
+from pathlib import Path
+import pickle
 
 from tqdm import tqdm
 
@@ -20,6 +23,7 @@ out_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 lags = [0, 1, 2]
 parcels = [100, 300, 600, 1000]
+clusters = [3, 4, 5, 6, 7]
 
 # %%
 for R in parcels:
@@ -34,7 +38,7 @@ for R in parcels:
     subj_pointer = []
     run_pointer = []
 
-    pbar = tqdm(total=len(subject_list) * 153, desc=f"Parcellation {R}")
+    pbar = tqdm(total=len(subject_list), desc=f"Parcellation {R}")
 
     for sub in subject_list:
         runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
@@ -68,7 +72,7 @@ for R in parcels:
 
                 subj_pointer.append(sub)
                 run_pointer.append(run)
-            pbar.update(1)
+        pbar.update(1)
 
     Patterns = Patterns[:, 1:]
     Patterns = np.float16(Patterns)
@@ -81,27 +85,161 @@ for R in parcels:
     out_name = out_dir / f"Patterns_parcel_{R}.mat"
     sio.savemat(out_name, my_dict)
 
-# # %%
-# from sklearn.cluster import KMeans
-# import pickle
+# %%
+for parcel in parcels:
 
-# R = 100
-# lag = 0
-# cluster_num = 4
-# data = sio.loadmat(list(out_dir.glob(f"Patterns_parcel_{R}_lag_{lag}.mat"))[0])
+    pattern_file = out_dir / f"Patterns_parcel_{parcel}.mat"
+    data = sio.loadmat(pattern_file)
+    conn_patterns = data["Patterns"]
+    conn_patterns[np.isnan(conn_patterns)] = 0
 
-# conn_patterns = data["Patterns"]
-# conn_patterns[np.isnan(conn_patterns)] = 0
+    for cluster in clusters:
 
-# kmeans = KMeans(n_clusters=cluster_num, n_init=500, max_iter=200).fit(conn_patterns.T)
-# pickle.dump(kmeans, open(out_dir / "kmeans_model_{cluster_num}.sav"), "wb")
+        print(f"Working on parcel {parcel}, cluster {cluster}")
+        kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200).fit(
+            conn_patterns.T
+        )
+        with open(out_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
+            pickle.dump(kmeans, f)
 
-# # %%
 
-# with open(
-#     out_dir / "kmeans_model_{cluster_num}.pkl",
-#     "wb",
-# ) as f:
-#     pickle.dump(kmeans, f)
+# %%
+order = np.array(
+    [
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        33,
+        34,
+        35,
+        36,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        30,
+        31,
+        32,
+        78,
+        79,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        73,
+        74,
+        75,
+        76,
+        77,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+    ]
+)
+
+R = 100
+for cluster in clusters:
+    with open(out_dir / f"kmeans_model_parcel_100_k_{cluster}.pkl", "rb") as model:
+        kmeans = pickle.load(model)
+    idx = np.where(np.tril(np.ones((R, R)), k=-1))
+    patts = np.zeros((R, R, cluster))
+
+    for i in range(cluster):
+        patts[:, :, i][idx] = kmeans.cluster_centers_[i, :]
+        patts[:, :, i] = patts[:, :, i] + patts[:, :, i].T
+
+    cents = np.zeros((R, R, cluster))
+    for i in range(cluster):
+        cents[:, :, i] = patts[order, :, i][:, order]
+
+    f, a = plt.subplots(1, cluster, figsize=(20, 5))
+
+    for i in range(cluster):
+        sns.heatmap(
+            cents[:, :, i],
+            cmap="RdBu_r",
+            ax=a[i],
+            vmin=-1,
+            vmax=1,
+            square=True,
+            cbar=False,
+        )
+
+    plt.axis("off")
+
+    f.suptitle(f"Parcel 100, k={cluster}")
+
 
 # %%
