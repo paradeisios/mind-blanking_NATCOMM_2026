@@ -8,7 +8,7 @@ import seaborn as sns
 
 from statannotations.Annotator import Annotator
 
-sns.set_context("poster")
+sns.set_context("talk")
 sns.set_palette("colorblind")
 state = 2024
 
@@ -78,8 +78,11 @@ for ii, parcel in enumerate(parcels):
 
         a[ii, jj].set_title(f"Parcel: {parcel}, Lag: {lag}")
 f.tight_layout()
+
 # %%
 pairs = list(itertools.combinations(alert_order, 2))
+
+f, a = plt.subplots(len(parcels), len(lags), figsize=(24, 20))
 
 for ii, parcel in enumerate(parcels):
 
