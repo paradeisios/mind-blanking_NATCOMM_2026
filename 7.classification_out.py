@@ -77,8 +77,8 @@ for model in models:
 
     # CONFIGURATION
     configure_logging(level="DEBUG")
-    inner_cv = StratifiedKFold(n_splits=n_splits, random_state=state, shuffle=True)
-    outer_cv = RepeatedStratifiedKFold(
+    inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
+    outer_cv = RepeatedStratifiedGroupKFold(
         n_splits=n_repeats, n_repeats=n_repeats, random_state=state
     )
 
@@ -103,6 +103,7 @@ for model in models:
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
+        groups="sub",
         n_jobs=-1,
         seed=state,
     )
@@ -110,13 +111,13 @@ for model in models:
     scores.to_csv(
         classification_dir
         / "dataframes"
-        / f"{scores['model'][0]}_mental_in_prediction_scores.csv"
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_scores.csv"
     )
 
     with open(
         classification_dir
         / "models"
-        / f"{scores['model'][0]}_mental_in_prediction_model.pkl",
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
@@ -124,7 +125,7 @@ for model in models:
     with open(
         classification_dir
         / "inspectors"
-        / f"{scores['model'][0]}_mental_in_prediction_inspector.pkl",
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)
@@ -174,19 +175,20 @@ for model in models:
         return_inspector=True,
         return_train_score=True,
         n_jobs=-1,
+        groups="sub",
         seed=state,
     )
 
     scores.to_csv(
         classification_dir
         / "dataframes"
-        / f"{scores['model'][0]}_alert_in_prediction_scores.csv"
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_scores.csv"
     )
 
     with open(
         classification_dir
         / "models"
-        / f"{scores['model'][0]}_alert_in_prediction_model.pkl",
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
@@ -194,7 +196,7 @@ for model in models:
     with open(
         classification_dir
         / "inspectors"
-        / f"{scores['model'][0]}_alert_in_prediction_inspector.pkl",
+        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)

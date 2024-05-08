@@ -43,5 +43,5 @@ Scipt to run: `1.run_fmriprep.sh`
 
 ### To be added
 
-
--> add correct timing of 207
+add correct labels for classification
+add subjects to group
