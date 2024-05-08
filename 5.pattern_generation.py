@@ -11,6 +11,8 @@ import scipy.io as sio
 from pathlib import Path
 import pickle
 
+import matplotlib.pyplot as plt
+
 from tqdm import tqdm
 
 # %%
@@ -37,6 +39,14 @@ for R in parcels:
 
     subj_pointer = []
     run_pointer = []
+
+    mental_lag0 = []
+    mental_lag1 = []
+    mental_lag2 = []
+
+    alert_lag0 = []
+    alert_lag1 = []
+    alert_lag2 = []
 
     pbar = tqdm(total=len(subject_list), desc=f"Parcellation {R}")
 
@@ -72,6 +82,26 @@ for R in parcels:
 
                 subj_pointer.append(sub)
                 run_pointer.append(run)
+
+            for lag in lags:
+                mental_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental*"))[
+                    0
+                ]
+                mental_df = pd.read_csv(mental_file)
+
+                alert_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert*"))[0]
+                alert_df = pd.read_csv(alert_file)
+
+                if lag == 0:
+                    mental_lag0.append(mental_df["0"].values)
+                    alert_lag0.append(alert_df["0"].values)
+                elif lag == 1:
+                    mental_lag1.append(mental_df["0"].values)
+                    alert_lag1.append(alert_df["0"].values)
+                elif lag == 2:
+                    mental_lag2.append(mental_df["0"].values)
+                    alert_lag2.append(alert_df["0"].values)
+
         pbar.update(1)
 
     Patterns = Patterns[:, 1:]
@@ -81,6 +111,12 @@ for R in parcels:
         "Patterns": Patterns,
         "Subject_Pointer": subj_pointer,
         "Run_Pointer": run_pointer,
+        "Mental_lag_0": np.concatenate(mental_lag0),
+        "Mental_lag_1": np.concatenate(mental_lag1),
+        "Mental_lag_2": np.concatenate(mental_lag2),
+        "Alert_lag_0": np.concatenate(alert_lag0),
+        "Alert_lag_1": np.concatenate(alert_lag1),
+        "Alert_lag_2": np.concatenate(alert_lag2),
     }
     out_name = out_dir / f"Patterns_parcel_{R}.mat"
     sio.savemat(out_name, my_dict)

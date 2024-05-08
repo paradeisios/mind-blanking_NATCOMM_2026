@@ -14,6 +14,7 @@ import scipy.io as sio
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
+
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 classification_dir = bids_dir / "derivatives" / "analysis" / "classification"
 
@@ -21,14 +22,15 @@ classification_dir.mkdir(parents=True, exist_ok=True)
 
 state = 2024
 # %%
-R = 100
-lag = 0
+clusters = [100, 300, 600, 1000]
+lags = [0, 1, 2]
 
-data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{R}_lag_{lag}.mat"))[0])
-patterns = data["Patterns"].T
-labels = data["Report_Pointer"][0]
-labels = [x[0].split("_")[0] if x != "-1" else x[0] for x in labels]
-subj_id = data["Subject_Pointer"]
+for cluster in clusters:
+    for lag in lags:
+
+        data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{cluster}.mat"))[0])
+        patterns = data["Patterns"].T
+        subj_id = data["Subject_Pointer"]
 
 df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
 df["labels"] = labels
