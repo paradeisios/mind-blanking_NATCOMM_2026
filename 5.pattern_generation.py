@@ -12,8 +12,11 @@ from pathlib import Path
 import pickle
 
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 from tqdm import tqdm
+
+state = 2024
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -26,7 +29,16 @@ subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 lags = [0, 1, 2]
 parcels = [100, 300, 600, 1000]
 clusters = [3, 4, 5, 6, 7]
-
+networks = ["Default", "DorsAttn", "SalVentAttn", "Cont", "Limbic", "SomMot", "Vis"]
+plot_names = [
+    "Default",
+    "Dorsal",
+    "Ventral",
+    "Control",
+    "Limbic",
+    "Somatomotor",
+    "Visual",
+]
 # %%
 for R in parcels:
 
@@ -132,42 +144,108 @@ for parcel in parcels:
     for cluster in clusters:
 
         print(f"Working on parcel {parcel}, cluster {cluster}")
-        kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200).fit(
-            conn_patterns.T
-        )
+        kmeans = KMeans(
+            n_clusters=cluster, n_init=500, max_iter=200, random_state=state
+        ).fit(conn_patterns.T)
         with open(out_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
             pickle.dump(kmeans, f)
 
 
 # %%
+import matplotlib.pyplot as plt
+import seaborn as sns
 
-R = 100
-for cluster in clusters:
-    with open(out_dir / f"kmeans_model_parcel_100_k_{cluster}.pkl", "rb") as model:
-        kmeans = pickle.load(model)
-    idx = np.where(np.tril(np.ones((R, R)), k=-1))
-    patts = np.zeros((R, R, cluster))
 
-    for i in range(cluster):
-        patts[:, :, i][idx] = kmeans.cluster_centers_[i, :]
-        patts[:, :, i] = patts[:, :, i] + patts[:, :, i].T
+for parcel in parcels:
+    for cluster in clusters:
 
-    f, a = plt.subplots(1, cluster, figsize=(20, 5))
+        with open(
+            out_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb"
+        ) as model:
+            kmeans = pickle.load(model)
 
-    for i in range(cluster):
-        sns.heatmap(
-            patts[:, :, i],
-            cmap="RdBu_r",
-            ax=a[i],
-            vmin=-1,
-            vmax=1,
-            square=True,
-            cbar=False,
+        order_file = (
+            atlas_dir
+            / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.tsv"
         )
+        order = pd.read_csv(order_file, sep="\t")
 
-    plt.axis("off")
+        # create connectivity matrixes
+        idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
+        patts = np.zeros((parcel, parcel, cluster))
+        for i in range(cluster):
+            patts[:, :, i][idx] = kmeans.cluster_centers_[i, :]
+            patts[:, :, i] = patts[:, :, i] + patts[:, :, i].T
 
-    f.suptitle(f"Parcel 100, k={cluster}")
+        # fix ordering
+        new_order = []
+        inds = {}
+        curr = 0
+        lims = {}
+        for network in networks:
+            new = order["name"].loc[order["name"].str.contains(network)].index.values
+            new_order.append(new)
+            inds[network] = int(len(new) / 2) + curr
+            lims[network] = [curr, len(new) + curr]
+            curr += len(new)
+        new_order = np.concatenate(new_order)
+
+        cents = np.zeros_like(patts)
+        for i in range(cluster):
+            cents[:, :, i] = patts[new_order, :, i][:, new_order]
+
+        f, a = plt.subplots(1, cluster, figsize=(20, 5))
+
+        for i in range(cluster):
+            sns.heatmap(
+                cents[:, :, i],
+                cmap="RdBu_r",
+                ax=a[i],
+                vmin=-1,
+                vmax=1,
+                square=True,
+                cbar=False,
+            )
+            a[i].set_yticks(list(inds.values()), plot_names)
+            a[i].set_xticks(list(inds.values()), plot_names)
+
+            a[i].tick_params(axis="both", which="major", labelsize=12)
+
+            a[i].set_xticklabels(a[i].get_xticklabels(), rotation=45)
+            a[i].set_yticklabels(a[i].get_yticklabels(), rotation=15)
+
+            for network in lims.keys():
+                a[i].hlines(
+                    lims[network][0],
+                    lims[network][0],
+                    lims[network][1],
+                    color="k",
+                    linewidth=2,
+                )
+                a[i].hlines(
+                    lims[network][1],
+                    lims[network][0],
+                    lims[network][1],
+                    color="k",
+                    linewidth=2,
+                )
+                a[i].vlines(
+                    lims[network][0],
+                    lims[network][0],
+                    lims[network][1],
+                    color="k",
+                    linewidth=2,
+                )
+                a[i].vlines(
+                    lims[network][1],
+                    lims[network][0],
+                    lims[network][1],
+                    color="k",
+                    linewidth=2,
+                )
+
+        f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
+        f.tight_layout()
 
 
 # %%
