@@ -194,11 +194,16 @@ for parcel in parcels:
         for i in range(cluster):
             cents[:, :, i] = patts[new_order, :, i][:, new_order]
 
+        stability_order = np.array(
+            [np.std(cents[:, :, i]) for i in range(cents.shape[2])]
+        )
+
+        # plot matrixes
         f, a = plt.subplots(1, cluster, figsize=(20, 5))
 
-        for i in range(cluster):
+        for i, order in enumerate(stability_order.argsort()[::-1]):
             sns.heatmap(
-                cents[:, :, i],
+                cents[:, :, order],
                 cmap="RdBu_r",
                 ax=a[i],
                 vmin=-1,
@@ -214,6 +219,7 @@ for parcel in parcels:
             a[i].set_xticklabels(a[i].get_xticklabels(), rotation=45)
             a[i].set_yticklabels(a[i].get_yticklabels(), rotation=15)
 
+            # add square boxes to track networks
             for network in lims.keys():
                 a[i].hlines(
                     lims[network][0],
