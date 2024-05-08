@@ -252,6 +252,4 @@ for parcel in parcels:
 
         f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
         f.tight_layout()
-
-
 # %%
