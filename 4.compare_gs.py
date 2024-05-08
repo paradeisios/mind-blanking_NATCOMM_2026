@@ -119,8 +119,8 @@ for lag in lags:
 
 # %%
 ################## EXAMINE MENTAL STATE PER ROI ##################
-for lag in lags:
-    for parcel in atlas_list:
+for parcel in atlas_list:
+    for lag in lags:
         dfs = []
         for sub in subject_list:
 
@@ -137,25 +137,29 @@ for lag in lags:
                     )
                 )[0]
 
-            gs = np.genfromtxt(roi_file)
-            events = pd.read_csv(lag_file).values.reshape(-1)
+                gs = np.genfromtxt(roi_file)
+                events = pd.read_csv(lag_file).values.reshape(-1)
 
-            tmp = pd.DataFrame(np.c_[gs.T, events])
-            dfs.append(tmp)
+                tmp = pd.DataFrame(np.c_[gs.T, events])
+                dfs.append(tmp)
 
         df = pd.concat(dfs)
-        df = df.loc[df[100] != "-1"]
-        df = df.groupby(100).apply(np.std).reset_index()
+        df = df.loc[df[parcel] != "-1"]
+        df = df.groupby(parcel).apply(np.std).reset_index()
+        df[["state", "sub", "run", "lag", "id"]] = df[parcel].str.split(
+            "_", expand=True
+        )
 
-        df[100] = df[100].str.split("_", expand=True)[0]
-        df = df.replace({100: {"NORECALL": "MINDBLANK"}})
+        df = df.replace({"state": {"NORECALL": "MINDBLANK"}})
 
-        atlas_file = atlas_dir.glob(f"*{parcel}*")
+        atlas_file = list(
+            atlas_dir.glob(f"*_desc-{parcel}Parcels7Networks_dseg.nii.gz*")
+        )[0]
         for combination in itertools.combinations(
             ["MINDBLANK", "MINDWANDER", "ONTASK"], 2
         ):
             res_mat, diff_mat, t_mat = calculate_per_roi_gs(
-                df, state1=combination[0], state2=combination[1]
+                df, state1=combination[0], state2=combination[1], parcel=parcel
             )
             save_gs_image(
                 atlas=atlas_file,
@@ -165,11 +169,12 @@ for lag in lags:
                 lag=lag,
                 which="t",
                 t_mat=t_mat,
+                parcel=parcel,
             )
 
 # %%
-for lag in lags:
-    for parcel in atlas_list:
+for parcel in atlas_list:
+    for lag in lags:
         dfs = []
         for sub in subject_list:
 
@@ -186,24 +191,33 @@ for lag in lags:
                     )
                 )[0]
 
-            gs = np.genfromtxt(roi_file)
-            events = pd.read_csv(lag_file).values.reshape(-1)
+                gs = np.genfromtxt(roi_file)
+                events = pd.read_csv(lag_file).values.reshape(-1)
 
-            tmp = pd.DataFrame(np.c_[gs.T, events])
-            dfs.append(tmp)
+                tmp = pd.DataFrame(np.c_[gs.T, events])
+                dfs.append(tmp)
 
         df = pd.concat(dfs)
         df = df.loc[df[100] != "-1"]
         df = df.groupby(100).apply(np.std).reset_index()
 
-        df[100] = df[100].str.split("_", expand=True)[0]
+        df[["state", "sub", "run", "lag", "id"]] = df[parcel].str.split(
+            "_", expand=True
+        )
 
-        df = df.replace({100: {"ExAlert": "Alert"}, 100: {"ExSleepy", "Sleepy"}})
+        df = df.replace(
+            {"state": {"ExAlert": "Alert"}, "state": {"ExSleepy", "Sleepy"}}
+        )
 
-        atlas_file = atlas_dir.glob(f"*{parcel}*")
+        atlas_file = list(
+            atlas_dir.glob(f"*_desc-{parcel}Parcels7Networks_dseg.nii.gz*")
+        )[0]
 
         res_mat, diff_mat, t_mat = calculate_per_roi_gs(
-            df, state1="Alert", state2="Sleepy"
+            df,
+            state1="Alert",
+            state2="Sleepy",
+            parcel=parcel,
         )
         save_gs_image(
             atlas=atlas_file,
@@ -213,4 +227,7 @@ for lag in lags:
             lag=lag,
             which="t",
             t_mat=t_mat,
+            parcel=parcel,
         )
+
+# %%

@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 import matplotlib.pyplot as plt
+import matplotlib.image as mpimg
 import seaborn as sns
 
 from statannotations.Annotator import Annotator
@@ -78,7 +79,7 @@ for ii, parcel in enumerate(parcels):
 
         a[ii, jj].set_title(f"Parcel: {parcel}, Lag: {lag}")
 f.tight_layout()
-
+f.savefig(gs_dir / "gs_mental_total.png", dpi=300)
 # %%
 pairs = list(itertools.combinations(alert_order, 2))
 
@@ -126,5 +127,26 @@ for ii, parcel in enumerate(parcels):
 
         a[ii, jj].set_title(f"Parcel: {parcel}, Lag: {lag}")
 f.tight_layout()
+f.savefig(gs_dir / "gs_alert_total.png", dpi=300)
+# %%
+for parcel in parcels:
+    pairs = list(itertools.combinations(mental_order, 2))
 
+    f, a = plt.subplots(len(lags), len(pairs), figsize=(15, 12))
+
+    for ii, lag in enumerate(lags):
+        for jj, pair in enumerate(pairs):
+            img_file = (
+                gs_dir
+                / f"{pair[0]}-{pair[1]}_global_signal_t_parcel_{parcel}_lag_{lag}.png"
+            )
+            img = mpimg.imread(img_file)
+            a[ii, jj].imshow(img)
+            a[ii, jj].set_title(f"{pair[0]}-{pair[1]}: Lag = {lag}")
+            a[ii, jj].axis("off")
+
+    f.suptitle(f"Parcellation: {parcel}", fontsize=20)
+    f.tight_layout()
+
+    f.savefig(gs_dir / f"gs_mental_per_roi_parcel_{parcel}.png", dpi=300)
 # %%
