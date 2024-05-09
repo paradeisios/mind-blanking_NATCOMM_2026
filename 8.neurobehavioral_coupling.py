@@ -5,13 +5,113 @@ from pathlib import Path
 
 import pandas as pd
 import numpy as np
+import scipy.io as sio
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
+kmeans_dir = bids_dir / "derivatives" / "analysis" / "kmeans"
+distances_dir = bids_dir / "derivatives" / "analysis" / "distances"
+
+distances_dir.mkdir(parents=True, exist_ok=True)
+
+parcels = [100, 300, 600, 1000]
+lags = [0, 1, 2, 3]
+clusters = [3, 4, 5, 6, 7]
 
 parcel = 100
+cluster = 4
 # %%
 df = get_pattern_dataset(parcel, pattern_dir)
+
+# %%
+kmeans = kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat"
+model = sio.loadmat(kmeans)
+
+conn = df.filter(like="conn")
+labels = model["pattern_labels"]
+rates = np.unique(labels, return_counts=True)[1] / np.sum(
+    np.unique(labels, return_counts=True)[1]
+)
+T = conn.shape[0]
+
+
+# res = pd.DataFrame(
+#     {
+#         "subject": [0],
+#         "run": [0],
+#         "label": [0],
+#         "centroid": [0],
+#         "euc_dist": [0],
+#         "cos_dist": [0],
+#         "norm_euc": [0],
+#         "mental_lag0": [0],
+#         "mental_lag1": [0],
+#         "mental_lag2": [0],
+#         "alert_lag0": [0],
+#         "alert_lag1": [0],
+#         "alert_lag2": [0],
+#     }
+# )
+
+dfs = []
+for ii in range(T):
+    vec = conn.iloc[ii, :].values
+    for jj in range(cluster):
+        PATT = model["main_patterns"][jj, :]
+        d_euc = np.linalg.norm(vec - PATT, ord=2)
+        d_cos = (np.sum(vec * PATT)) / (np.linalg.norm(vec) * np.linalg.norm(PATT))
+        d_norm = d_euc * rates[jj]
+
+        tmp_df = pd.DataFrame(
+            {
+                "subject": [df["sub"].iloc[ii]],
+                "run": [df["run"].iloc[ii]],
+                "label": model["pattern_labels"][0][ii],
+                "centroid": "P" + str(jj + 1),
+                "euc_dist": d_euc,
+                "cos_dist": d_cos,
+                "norm_euc": d_norm,
+                "mental_lag0": (
+                    df["mental_lag0"].iloc[ii]
+                    if str(df["mental_lag0"].iloc[ii]) == "-1"
+                    else df["mental_lag0"].iloc[ii].split("_")[0]
+                ),
+                "mental_lag1": (
+                    df["mental_lag1"].iloc[ii]
+                    if str(df["mental_lag1"].iloc[ii]) == "-1"
+                    else df["mental_lag1"].iloc[ii].split("_")[0]
+                ),
+                "mental_lag2": (
+                    df["mental_lag2"].iloc[ii]
+                    if str(df["mental_lag2"].iloc[ii]) == "-1"
+                    else df["mental_lag2"].iloc[ii].split("_")[0]
+                ),
+                "alert_lag0": (
+                    df["alert_lag0"].iloc[ii]
+                    if str(df["alert_lag0"].iloc[ii]) == "-1"
+                    else df["alert_lag0"].iloc[ii].split("_")[0]
+                ),
+                "alert_lag1": (
+                    df["alert_lag1"].iloc[ii]
+                    if str(df["alert_lag1"].iloc[ii]) == "-1"
+                    else df["alert_lag1"].iloc[ii].split("_")[0]
+                ),
+                "alert_lag2": (
+                    df["alert_lag2"].iloc[ii]
+                    if str(df["alert_lag2"].iloc[ii]) == "-1"
+                    else df["alert_lag2"].iloc[ii].split("_")[0]
+                ),
+            }
+        )
+        dfs.append(tmp_df)
+#         res = res.append(tmp_df, ignore_index=True)
+# res = res.drop(0)
+
+
+# %%
+res = pd.concat(dfs)
+res = res.replace("NORECALL", "MINDBLANK")
+res.to_csv(distances_dir / f"distances_parcel_{parcel}_cluster_{cluster}.csv")
 
 # %%
