@@ -19,7 +19,7 @@ from argparse import ArgumentParser
 # %%
 parser = ArgumentParser(description="Run classification")
 parser.add_argument(
-    "--cluster", metavar="cluster", nargs=1, type=int, help="Parcellation to choose."
+    "--parcel", metavar="parcel", nargs=1, type=int, help="Parcellation to choose."
 )
 
 parser.add_argument(
@@ -27,11 +27,11 @@ parser.add_argument(
 )
 
 args = parser.parse_args()
-cluster = args.cluster
+parcel = args.parcel
 lag = args.lag
 
-if isinstance(cluster, list):
-    cluster = cluster[0]
+if isinstance(parcel, list):
+    cluster = parcel[0]
 
 if isinstance(lag, list):
     lag = lag[0]
@@ -51,8 +51,8 @@ state = 2024
 # %%
 models = ["svm", "rf", "et", "ada", "xbg", "brf"]
 
-n_splits = 5
-n_repeats = 10
+n_splits = 2
+n_repeats = 2
 
 scoring_metrics = ["recall", "precision", "f1", "roc_auc", "balanced_accuracy"]
 
@@ -64,15 +64,16 @@ X_types = {x.split(".")[0]: [x] for x in X}
 for model in models:
 
     # DATA IO
-    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{cluster}.mat"))[0])
+    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{parcel}.mat"))[0])
     patterns = data["Patterns"].T
     subj_id = data["Subject_Pointer"]
 
     df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
-    df["labels"] = None
+    df["labels"] = [x[0] for x in data[f"Mental_lag_{lag}"][0]]
     df["subj_id"] = subj_id
 
     df = df.loc[df["labels"] != "-1"]
+    df["labels"] = df["labels"].str.split("_", expand=True)[0]
     df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
 
     # CONFIGURATION

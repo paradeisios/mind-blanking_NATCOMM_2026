@@ -80,3 +80,5 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 max_features=[8, 10, 15],
                 name=model,
             )
+
+    return creator

@@ -16,7 +16,31 @@ import seaborn as sns
 
 from tqdm import tqdm
 
+from argparse import ArgumentParser
+
 state = 2024
+
+# %%
+parser = ArgumentParser(description="Run classification")
+parser.add_argument(
+    "--parcel", metavar="parcel", nargs=1, type=int, help="Parcellation to choose."
+)
+
+parser.add_argument(
+    "--sub", metavar="sub", nargs=1, type=int, help="Which subject to run"
+)
+
+args = parser.parse_args()
+parcel = args.parcel
+lag = args.lag
+sub = args.sub
+
+if isinstance(parcel, list):
+    parcel = parcel[0]
+
+
+if isinstance(sub, list):
+    sub = sub[0]
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -25,10 +49,9 @@ lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 out_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 # %%
-subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
-lags = [0, 1, 2]
-parcels = [100, 300, 600, 1000]
 clusters = [3, 4, 5, 6, 7]
+lags = [0, 1, 2]
+
 networks = ["Default", "DorsAttn", "SalVentAttn", "Cont", "Limbic", "SomMot", "Vis"]
 plot_names = [
     "Default",
@@ -40,98 +63,88 @@ plot_names = [
     "Visual",
 ]
 # %%
-for R in parcels:
+idx = np.where(
+    np.tril(np.ones((parcel, parcel)), k=-1)
+)  # Indices of the lower triangle of connectivity matrices
+Patterns = np.zeros(
+    (int(parcel * (parcel - 1) / 2), 1)
+)  # Variable to store connectivity patterns of all time points
 
-    idx = np.where(
-        np.tril(np.ones((R, R)), k=-1)
-    )  # Indices of the lower triangle of connectivity matrices
-    Patterns = np.zeros(
-        (int(R * (R - 1) / 2), 1)
-    )  # Variable to store connectivity patterns of all time points
+subj_pointer = []
+run_pointer = []
 
-    subj_pointer = []
-    run_pointer = []
+mental_lag0 = []
+mental_lag1 = []
+mental_lag2 = []
 
-    mental_lag0 = []
-    mental_lag1 = []
-    mental_lag2 = []
+alert_lag0 = []
+alert_lag1 = []
+alert_lag2 = []
 
-    alert_lag0 = []
-    alert_lag1 = []
-    alert_lag2 = []
+runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
+for run in runs:
+    roi_file = list(
+        (roi_dir / sub).glob(f"Sig_file_{sub}_run_{run}_{R}Parcels7Networks.txt")
+    )[0]
 
-    pbar = tqdm(total=len(subject_list), desc=f"Parcellation {R}")
+    sig = np.loadtxt(roi_file)
+    sig = zscore(sig, axis=1)
+    sig = np.float16(sig)
+    # Bandpass Filtering
+    sigc = np.concatenate((np.fliplr(sig), sig, np.fliplr(sig)), axis=1)
+    sigf = bp_filter(sigc, fmin=0.01, fmax=0.04, TR=2.04, order=2)
+    sig = sigf[:, sig.shape[1] : sig.shape[1] * 2]
 
-    for sub in subject_list:
-        runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
-        for run in runs:
-            roi_file = list(
-                (roi_dir / sub).glob(
-                    f"Sig_file_{sub}_run_{run}_{R}Parcels7Networks.txt"
-                )
-            )[0]
+    # Hilbert transform of whole signal and calculating instantaneous phase
+    phi = np.angle(signal.hilbert(sig, axis=1))
+    T = sig.shape[1]
 
-            sig = np.loadtxt(roi_file)
-            sig = zscore(sig, axis=1)
-            sig = np.float16(sig)
-            # Bandpass Filtering
-            sigc = np.concatenate((np.fliplr(sig), sig, np.fliplr(sig)), axis=1)
-            sigf = bp_filter(sigc, fmin=0.01, fmax=0.04, TR=2.04, order=2)
-            sig = sigf[:, sig.shape[1] : sig.shape[1] * 2]
+    for tpoint in range(phi.shape[1]):
+        patt = np.zeros((parcel, parcel))
+        for i in range(parcel):
+            for j in range(i):
+                patt[i, j] = np.cos(adif(phi[i, tpoint], phi[j, tpoint]))
+        Patterns = np.concatenate(
+            (Patterns, patt[idx].reshape((len(patt[idx]), 1))), axis=1
+        )
 
-            # Hilbert transform of whole signal and calculating instantaneous phase
-            phi = np.angle(signal.hilbert(sig, axis=1))
-            T = sig.shape[1]
+        subj_pointer.append(sub)
+        run_pointer.append(run)
 
-            for tpoint in range(phi.shape[1]):
-                patt = np.zeros((R, R))
-                for i in range(R):
-                    for j in range(i):
-                        patt[i, j] = np.cos(adif(phi[i, tpoint], phi[j, tpoint]))
-                Patterns = np.concatenate(
-                    (Patterns, patt[idx].reshape((len(patt[idx]), 1))), axis=1
-                )
+    for lag in lags:
+        mental_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental*"))[0]
+        mental_df = pd.read_csv(mental_file)
 
-                subj_pointer.append(sub)
-                run_pointer.append(run)
+        alert_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert*"))[0]
+        alert_df = pd.read_csv(alert_file)
 
-            for lag in lags:
-                mental_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental*"))[
-                    0
-                ]
-                mental_df = pd.read_csv(mental_file)
+        if lag == 0:
+            mental_lag0.append(mental_df["0"].values)
+            alert_lag0.append(alert_df["0"].values)
+        elif lag == 1:
+            mental_lag1.append(mental_df["0"].values)
+            alert_lag1.append(alert_df["0"].values)
+        elif lag == 2:
+            mental_lag2.append(mental_df["0"].values)
+            alert_lag2.append(alert_df["0"].values)
 
-                alert_file = list(lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_alert*"))[0]
-                alert_df = pd.read_csv(alert_file)
 
-                if lag == 0:
-                    mental_lag0.append(mental_df["0"].values)
-                    alert_lag0.append(alert_df["0"].values)
-                elif lag == 1:
-                    mental_lag1.append(mental_df["0"].values)
-                    alert_lag1.append(alert_df["0"].values)
-                elif lag == 2:
-                    mental_lag2.append(mental_df["0"].values)
-                    alert_lag2.append(alert_df["0"].values)
+Patterns = Patterns[:, 1:]
+Patterns = np.float16(Patterns)
 
-        pbar.update(1)
-
-    Patterns = Patterns[:, 1:]
-    Patterns = np.float16(Patterns)
-
-    my_dict = {
-        "Patterns": Patterns,
-        "Subject_Pointer": subj_pointer,
-        "Run_Pointer": run_pointer,
-        "Mental_lag_0": np.concatenate(mental_lag0),
-        "Mental_lag_1": np.concatenate(mental_lag1),
-        "Mental_lag_2": np.concatenate(mental_lag2),
-        "Alert_lag_0": np.concatenate(alert_lag0),
-        "Alert_lag_1": np.concatenate(alert_lag1),
-        "Alert_lag_2": np.concatenate(alert_lag2),
-    }
-    out_name = out_dir / f"Patterns_parcel_{R}.mat"
-    sio.savemat(out_name, my_dict)
+my_dict = {
+    "Patterns": Patterns,
+    "Subject_Pointer": subj_pointer,
+    "Run_Pointer": run_pointer,
+    "Mental_lag_0": np.concatenate(mental_lag0),
+    "Mental_lag_1": np.concatenate(mental_lag1),
+    "Mental_lag_2": np.concatenate(mental_lag2),
+    "Alert_lag_0": np.concatenate(alert_lag0),
+    "Alert_lag_1": np.concatenate(alert_lag1),
+    "Alert_lag_2": np.concatenate(alert_lag2),
+}
+out_name = out_dir / f"Patterns_parcel_{parcel}.mat"
+sio.savemat(out_name, my_dict)
 
 # %%
 for parcel in parcels:
