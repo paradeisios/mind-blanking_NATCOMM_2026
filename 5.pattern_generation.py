@@ -21,23 +21,22 @@ from argparse import ArgumentParser
 state = 2024
 
 # %%
-parser = ArgumentParser(description="Run classification")
+parser = ArgumentParser(description="Run pattern creation")
+
+parser.add_argument(
+    "--sub", metavar="sub", nargs=1, type=str, help="Which subject to run"
+)
+
 parser.add_argument(
     "--parcel", metavar="parcel", nargs=1, type=int, help="Parcellation to choose."
 )
 
-parser.add_argument(
-    "--sub", metavar="sub", nargs=1, type=int, help="Which subject to run"
-)
-
 args = parser.parse_args()
-parcel = args.parcel
-lag = args.lag
 sub = args.sub
+parcel = args.parcel
 
 if isinstance(parcel, list):
     parcel = parcel[0]
-
 
 if isinstance(sub, list):
     sub = sub[0]
@@ -48,20 +47,8 @@ roi_dir = bids_dir / "derivatives" / "roi"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 out_dir = bids_dir / "derivatives" / "analysis" / "patterns"
-# %%
-clusters = [3, 4, 5, 6, 7]
-lags = [0, 1, 2]
 
-networks = ["Default", "DorsAttn", "SalVentAttn", "Cont", "Limbic", "SomMot", "Vis"]
-plot_names = [
-    "Default",
-    "Dorsal",
-    "Ventral",
-    "Control",
-    "Limbic",
-    "Somatomotor",
-    "Visual",
-]
+lags = [0, 1, 2]
 # %%
 idx = np.where(
     np.tril(np.ones((parcel, parcel)), k=-1)
@@ -84,7 +71,7 @@ alert_lag2 = []
 runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
 for run in runs:
     roi_file = list(
-        (roi_dir / sub).glob(f"Sig_file_{sub}_run_{run}_{R}Parcels7Networks.txt")
+        (roi_dir / sub).glob(f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt")
     )[0]
 
     sig = np.loadtxt(roi_file)
@@ -131,138 +118,24 @@ for run in runs:
 
 Patterns = Patterns[:, 1:]
 Patterns = np.float16(Patterns)
+Patterns = Patterns.T
 
-my_dict = {
-    "Patterns": Patterns,
-    "Subject_Pointer": subj_pointer,
-    "Run_Pointer": run_pointer,
-    "Mental_lag_0": np.concatenate(mental_lag0),
-    "Mental_lag_1": np.concatenate(mental_lag1),
-    "Mental_lag_2": np.concatenate(mental_lag2),
-    "Alert_lag_0": np.concatenate(alert_lag0),
-    "Alert_lag_1": np.concatenate(alert_lag1),
-    "Alert_lag_2": np.concatenate(alert_lag2),
-}
-out_name = out_dir / f"Patterns_parcel_{parcel}.mat"
-sio.savemat(out_name, my_dict)
+patt_df = pd.DataFrame(
+    Patterns, columns=[f"conn_{x}" for x in range(Patterns.shape[1])]
+)
+patt_df["sub"] = subj_pointer
+patt_df["run"] = run_pointer
 
+patt_df["mental_lag0"] = np.concatenate(mental_lag0)
+patt_df["mental_lag1"] = np.concatenate(mental_lag1)
+patt_df["mental_lag2"] = np.concatenate(mental_lag2)
+
+patt_df["alert_lag0"] = np.concatenate(alert_lag0)
+patt_df["alert_lag1"] = np.concatenate(alert_lag1)
+patt_df["alert_lag2"] = np.concatenate(alert_lag2)
+
+out_name = out_dir / f"{sub}_parcel_{parcel}_patterns.csv.gz"
+
+patt_df.to_csv(out_name, index=None, compression="gzip")
 # %%
-for parcel in parcels:
-
-    pattern_file = out_dir / f"Patterns_parcel_{parcel}.mat"
-    data = sio.loadmat(pattern_file)
-    conn_patterns = data["Patterns"]
-    conn_patterns[np.isnan(conn_patterns)] = 0
-
-    for cluster in clusters:
-
-        print(f"Working on parcel {parcel}, cluster {cluster}")
-        kmeans = KMeans(
-            n_clusters=cluster, n_init=500, max_iter=200, random_state=state
-        ).fit(conn_patterns.T)
-        with open(out_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
-            pickle.dump(kmeans, f)
-
-
-# %%
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-
-for parcel in parcels:
-    for cluster in clusters:
-
-        with open(
-            out_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb"
-        ) as model:
-            kmeans = pickle.load(model)
-
-        order_file = (
-            atlas_dir
-            / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.tsv"
-        )
-        order = pd.read_csv(order_file, sep="\t")
-
-        # create connectivity matrixes
-        idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
-        patts = np.zeros((parcel, parcel, cluster))
-        for i in range(cluster):
-            patts[:, :, i][idx] = kmeans.cluster_centers_[i, :]
-            patts[:, :, i] = patts[:, :, i] + patts[:, :, i].T
-
-        # fix ordering
-        new_order = []
-        inds = {}
-        curr = 0
-        lims = {}
-        for network in networks:
-            new = order["name"].loc[order["name"].str.contains(network)].index.values
-            new_order.append(new)
-            inds[network] = int(len(new) / 2) + curr
-            lims[network] = [curr, len(new) + curr]
-            curr += len(new)
-        new_order = np.concatenate(new_order)
-
-        cents = np.zeros_like(patts)
-        for i in range(cluster):
-            cents[:, :, i] = patts[new_order, :, i][:, new_order]
-
-        stability_order = np.array(
-            [np.std(cents[:, :, i]) for i in range(cents.shape[2])]
-        )
-
-        # plot matrixes
-        f, a = plt.subplots(1, cluster, figsize=(20, 5))
-
-        for i, order in enumerate(stability_order.argsort()[::-1]):
-            sns.heatmap(
-                cents[:, :, order],
-                cmap="RdBu_r",
-                ax=a[i],
-                vmin=-1,
-                vmax=1,
-                square=True,
-                cbar=False,
-            )
-            a[i].set_yticks(list(inds.values()), plot_names)
-            a[i].set_xticks(list(inds.values()), plot_names)
-
-            a[i].tick_params(axis="both", which="major", labelsize=12)
-
-            a[i].set_xticklabels(a[i].get_xticklabels(), rotation=45)
-            a[i].set_yticklabels(a[i].get_yticklabels(), rotation=15)
-
-            # add square boxes to track networks
-            for network in lims.keys():
-                a[i].hlines(
-                    lims[network][0],
-                    lims[network][0],
-                    lims[network][1],
-                    color="k",
-                    linewidth=2,
-                )
-                a[i].hlines(
-                    lims[network][1],
-                    lims[network][0],
-                    lims[network][1],
-                    color="k",
-                    linewidth=2,
-                )
-                a[i].vlines(
-                    lims[network][0],
-                    lims[network][0],
-                    lims[network][1],
-                    color="k",
-                    linewidth=2,
-                )
-                a[i].vlines(
-                    lims[network][1],
-                    lims[network][0],
-                    lims[network][1],
-                    color="k",
-                    linewidth=2,
-                )
-
-        f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
-        f.tight_layout()
-# %%
+print(f"Subject {sub}, Parcel {parcel} done")
