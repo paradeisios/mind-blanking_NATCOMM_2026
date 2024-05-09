@@ -150,3 +150,17 @@ for parcel in parcels:
 
     f.savefig(gs_dir / f"gs_mental_per_roi_parcel_{parcel}.png", dpi=300)
 # %%
+f, a = plt.subplots(len(parcels), len(lags), figsize=(14, 15))
+for ii, parcel in enumerate(parcels):
+    for jj, lag in enumerate(lags):
+        img_file = (
+            gs_dir / f"Sleepy-Alert_global_signal_t_parcel_{parcel}_lag_{lag}.png"
+        )
+        img = mpimg.imread(img_file)
+        a[ii, jj].imshow(img)
+        a[ii, jj].set_title(f"Lag = {lag}, Parcellation = {parcel}", fontsize=14)
+        a[ii, jj].axis("off")
+f.suptitle("Sleepy - Alert", fontsize=20)
+f.tight_layout()
+f.savefig(gs_dir / f"gs_alert_per_roi.png", dpi=300)
+# %%

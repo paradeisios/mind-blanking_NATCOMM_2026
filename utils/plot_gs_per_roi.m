@@ -1,5 +1,6 @@
 addpath('/home/boulakispar/dev/tbox/matlab/BrainNetViewer');
 res_dir = '/data/project/mb_monash/bids/derivatives/analysis/global_signal';
+params = '/home/boulakispar/Documents/GitLab/mb_monash/brainnet_params.mat';
 
 parcels = [100 300 600 1000];
 lags = [0 1 2];
@@ -15,7 +16,7 @@ for parcel=parcels
             scontrast = s{1};
             img = fullfile(res_dir,name);
             out_name = fullfile(res_dir,sprintf('%s_global_signal_t_parcel_%d_lag_%d.png',scontrast,parcel,lag));
-            BrainNet_MapCfg(brain_img,img{:},'brainnet_params.mat',out_name)
+            BrainNet_MapCfg(brain_img,img{1},params,out_name)
         end
     end
 end

@@ -198,8 +198,8 @@ for parcel in atlas_list:
                 dfs.append(tmp)
 
         df = pd.concat(dfs)
-        df = df.loc[df[100] != "-1"]
-        df = df.groupby(100).apply(np.std).reset_index()
+        df = df.loc[df[parcel] != "-1"]
+        df = df.groupby(parcel).apply(np.std).reset_index()
 
         df[["state", "sub", "run", "lag", "id"]] = df[parcel].str.split(
             "_", expand=True
@@ -215,19 +215,31 @@ for parcel in atlas_list:
 
         res_mat, diff_mat, t_mat = calculate_per_roi_gs(
             df,
-            state1="Alert",
-            state2="Sleepy",
+            state1="Sleepy",
+            state2="Alert",
             parcel=parcel,
         )
         save_gs_image(
             atlas=atlas_file,
             out_dir=out_dir,
-            state1="Alert",
-            state2="Sleepy",
+            state1="Sleepy",
+            state2="Alert",
             lag=lag,
             which="t",
             t_mat=t_mat,
             parcel=parcel,
         )
-
+        res_mat, diff_mat, t_mat = calculate_per_roi_gs(
+            df, state1="Sleepy", state2="Alert", parcel=parcel
+        )
+        save_gs_image(
+            atlas=atlas_file,
+            out_dir=out_dir,
+            state1="Sleepy",
+            state2="Alert",
+            lag=lag,
+            which="t",
+            t_mat=t_mat,
+            parcel=parcel,
+        )
 # %%
