@@ -6,8 +6,11 @@ from pathlib import Path
 import pickle
 
 import pandas as pd
+import numpy as np
+import scipy.io as sio
 
 from sklearn.cluster import KMeans
+
 
 state = 2024
 
@@ -51,6 +54,27 @@ with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as
     pickle.dump(kmeans, f)
 
 # %%
-print(f"Finished kmeans on parcel {parcel}, cluster {cluster}")
 
+with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb") as f:
+    model = pickle.load(f)
+
+stability_order = np.array(
+    [
+        np.std(model.cluster_centers_[i, :])
+        for i in range(model.cluster_centers_.shape[0])
+    ]
+)
+order = stability_order.argsort()[::-1]
+corrected_patterns = model.cluster_centers_[order, :]
+
+labels = model.labels_
+for i in range(len(labels)):
+    labels[i] = np.where(order == labels[i])[0][0]
+
+savedict = {"main_patterns": corrected_patterns, "pattern_labels": labels}
+
+sio.savemat(
+    kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat", savedict
+)
+# %%
 # %%

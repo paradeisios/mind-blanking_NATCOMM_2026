@@ -31,7 +31,7 @@ parcel = args.parcel
 lag = args.lag
 
 if isinstance(parcel, list):
-    cluster = parcel[0]
+    parcel = parcel[0]
 
 if isinstance(lag, list):
     lag = lag[0]
@@ -51,8 +51,8 @@ state = 2024
 # %%
 models = ["svm", "rf", "et", "ada", "xbg", "brf"]
 
-n_splits = 2
-n_repeats = 2
+n_splits = 5
+n_repeats = 10
 
 scoring_metrics = ["recall", "precision", "f1", "roc_auc", "balanced_accuracy"]
 
@@ -60,21 +60,16 @@ X = ["conn.*"]
 X_types = {x.split(".")[0]: [x] for x in X}
 
 # %%
+df = get_pattern_dataset(parcel, pattern_dir)
 
+# %%
 for model in models:
 
     # DATA IO
-    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{parcel}.mat"))[0])
-    patterns = data["Patterns"].T
-    subj_id = data["Subject_Pointer"]
+    data = df.loc[df[f"mental_lag{lag}"] != "-1"]
 
-    df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
-    df["labels"] = [x[0] for x in data[f"Mental_lag_{lag}"][0]]
-    df["subj_id"] = subj_id
-
-    df = df.loc[df["labels"] != "-1"]
-    df["labels"] = df["labels"].str.split("_", expand=True)[0]
-    df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
+    data["labels"] = data[f"mental_lag{lag}"].str.split("_", expand=True)[0]
+    data = data.replace({"labels": {"NORECALL": "MINDBLANK"}})
 
     # CONFIGURATION
     configure_logging(level="DEBUG")
@@ -98,7 +93,7 @@ for model in models:
         scoring=scoring_metrics,
         pos_labels=["MINDBLANK"],
         cv=outer_cv,
-        data=df,
+        data=data,
         model=creator,
         search_params=search_params,
         return_estimator="all",
@@ -135,16 +130,11 @@ for model in models:
 for model in models:
 
     # DATA IO
-    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{cluster}.mat"))[0])
-    patterns = data["Patterns"].T
-    subj_id = data["Subject_Pointer"]
+    data = df.loc[df[f"alert_lag{lag}"] != "-1"]
 
-    df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
-    df["labels"] = None
-    df["subj_id"] = subj_id
-
-    df = df.loc[df["labels"] != "-1"]
-    df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
+    data["labels"] = data[f"alert_lag{lag}"].str.split("_", expand=True)[0]
+    data = data.loc[data["labels"] != "-1"]
+    data = data.replace({"labels": {"ExAlert": "Alert", "ExSleepy": "Sleepy"}})
 
     # CONFIGURATION
     configure_logging(level="DEBUG")
@@ -168,7 +158,7 @@ for model in models:
         scoring=scoring_metrics,
         pos_labels=["MINDBLANK"],
         cv=outer_cv,
-        data=df,
+        data=data,
         model=creator,
         search_params=search_params,
         return_estimator="all",
