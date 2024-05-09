@@ -1,20 +1,12 @@
 # %%
 from utils.patterns import *
 
-from sklearn.cluster import KMeans
-
 import pandas as pd
 import numpy as np
 from scipy.stats import zscore
 import scipy.io as sio
 
 from pathlib import Path
-import pickle
-
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-from tqdm import tqdm
 
 from argparse import ArgumentParser
 
