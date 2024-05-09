@@ -43,5 +43,8 @@ Scipt to run: `1.run_fmriprep.sh`
 
 ### To be added
 
+do parallel 5.
+move kmeans to 6
+plot kmeans
 add correct labels for classification
 add subjects to group
