@@ -7,7 +7,7 @@ import numpy as np
 
 from nipype.interfaces.dcm2nii import Dcm2niix
 
-from utils.constants import STIM_COLS, PROBE_COLS
+from constants import STIM_COLS, PROBE_COLS
 
 raw = Path("/data/project/mb_monash/raw")
 bids_dir = Path("/data/project/mb_monash/bids")
@@ -126,11 +126,16 @@ for file in list(raw.glob("Timing2/*")):
     run = str(file).split("_")[-1].split(".")[0].replace("Block", "")
 
     df = pd.read_csv(file)
+
     ### ADD MENTAL STATES
     resp = df.query(
         'Type.str.contains("Q1") and not Type.str.contains("Q1Resp")', engine="python"
     )
     stop = df.query('Type.str.contains("Stop")', engine="python")
+
+    onset = []
+    duration = []
+    ttype = []
 
     for ii, (_, row) in enumerate(stop.iterrows()):
 
@@ -140,12 +145,11 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            new = {
-                "Onset": row["Onset"] - 6,
-                "Duration": 6,
-                "Type": row["Type"].replace("ProbeStop", "") + "_State",
-            }
-            df.loc[len(df)] = new
+            onset.append(row["Onset"] - 6)
+            duration.append(6)
+            ttype.append(row["Type"].replace("ProbeStop", ""))
+
+    state_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
 
     # ### ADD ALERTNESS
     resp = df.query(
@@ -163,6 +167,10 @@ for file in list(raw.glob("Timing2/*")):
 
     print(sub, run, resp.shape == stop.shape)
 
+    onset = []
+    duration = []
+    ttype = []
+
     for ii, (_, row) in enumerate(stop.iterrows()):
 
         if resp.iloc[ii]["Duration"] <= 0 or resp.iloc[ii]["Onset"] <= 0:
@@ -171,16 +179,50 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            new = {
-                "Onset": row["Onset"] - 6,
-                "Duration": 6,
-                "Type": resp.iloc[ii]["Type"].replace("Q3", "") + "_State",
-            }
-            df.loc[len(df)] = new
+            onset.append(row["Onset"] - 6)
+            duration.append(6)
+            ttype.append(resp.iloc[ii]["Type"].replace("Q3", ""))
 
-    out_name = bids_dir / sub / "func" / f"{sub}_task-gonogo_run-0{run}_events.tsv"
+    alert_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
 
-    df.to_csv(out_name, sep="\t", index=None)
+    ###### FIX DATAFRAME
+    new_df = df.copy()
+    new_df["Type"].loc[new_df["Type"].str.contains("Probe")] = "StopScreen"
+    new_df["Type"].loc[new_df["Type"].str.contains("Q1")] = [
+        "Q1Resp" if "Q1Resp" in x else "Q1"
+        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q1")]
+    ]
+
+    new_df["Type"].loc[new_df["Type"].str.contains("Q2")] = [
+        "Q2Resp" if "Q2Resp" in x else "Q2"
+        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q2")]
+    ]
+    new_df["Type"].loc[new_df["Type"].str.contains("Q3")] = [
+        "Q3Resp" if "Q3Resp" in x else "Q3"
+        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q3")]
+    ]
+
+    new_df = new_df.query("Duration>=0")
+
+    out = pd.concat([new_df, state_df, alert_df])
+    out = out.sort_values("Onset")
+
+    out = out.rename(
+        columns={"Onset": "onset", "Duration": "duration", "Type": "trial_type"}
+    )
+
+    out_name = bids_dir / "derivatives" / "events" / sub
+    out_name.mkdir(parents=True, exist_ok=True)
+
+    out.to_csv(
+        out_name / f"{sub}_task-gonogo_run-0{run}_events.tsv", sep="\t", index=None
+    )
+
+    out.to_csv(
+        bids_dir / sub / "func" / f"{sub}_task-gonogo_run-0{run}_events.tsv",
+        sep="\t",
+        index=None,
+    )
 
 
 # %%

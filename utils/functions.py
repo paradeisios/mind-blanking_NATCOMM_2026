@@ -139,3 +139,85 @@ def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
     file_name = file_dir / f"Sig_file_{subject_list}_run_{run}_{atlas_name}.txt"
     np.savetxt(file_name, sig)
     return file_name
+
+
+def fit_first_level_glm(
+    func,
+    subj_space_mask,
+    conf_file,
+    events_file,
+    hrf_model,
+    TR,
+    fit_events=False,
+    gs=False,
+):
+
+    import pandas as pd
+    import numpy as np
+
+    from scipy.special import legendre
+
+    from nilearn.glm.first_level import FirstLevelModel
+
+    df = pd.read_csv(conf_file, sep="\t")
+
+    outliers = [x for x in df.columns if "motion_outlier" in x]
+
+    realign_params = (
+        [f"rot_{x}" for x in ["x", "y", "z"]]
+        + [f"trans_{x}" for x in ["x", "y", "z"]]
+        + [f"rot_{x}_derivative1" for x in ["x", "y", "z"]]
+        + [f"trans_{x}_derivative1" for x in ["x", "y", "z"]]
+    )
+
+    csfnoise = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
+    wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
+
+    # standardize
+    to_norm = df[realign_params + csfnoise + wmnoise]
+    to_norm = to_norm.fillna(0)
+    df_norm = (to_norm - to_norm.mean()) / to_norm.std()
+
+    # detrend
+    for col in range(df_norm.shape[1]):
+
+        colvals = df_norm.iloc[:, col]
+
+        a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
+        line = a * np.array(range(len(colvals))) + b
+        df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
+
+    # demean and detrend
+    const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
+    line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
+
+    if gs:
+        vals = np.c_[
+            const, line, df_norm.values, df[outliers].vals, df["global_signal"].values
+        ]
+    else:
+        vals = np.c_[const, line, df_norm.values, df[outliers].values]
+
+    events = pd.read_csv(events_file, sep="\t")
+    events = events.loc[
+        ~np.isin(
+            events["trial_type"],
+            [
+                "ONTASK",
+                "MINDWANDER",
+                "MINDBLANK",
+                "NORECALL",
+                "Alert",
+                "ExAlert",
+                "Sleepy",
+                "ExSleepy",
+            ],
+        )
+    ]
+
+    model = FirstLevelModel(t_r=TR, hrf_model=hrf_model, mask_img=subj_space_mask)
+
+    if fit_events:
+        model.fit(run_imgs=func, events=events, confounds=vals)
+    else:
+        model.fit(run_imgs=func, events=None, confounds=vals)

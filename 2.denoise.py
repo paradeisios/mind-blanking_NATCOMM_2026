@@ -23,28 +23,54 @@ from utils.functions import *
 from IPython.display import Image
 
 # %%
-res_dir = Path("/data/project/mb_monash/bids/derivatives/")
-atlas_dir = res_dir / "atlas" / "schaefer_2018"
+bids_dir = Path("/data/project/mb_monash/bids/")
+deriv_dir = bids_dir / "derivatives"
+atlas_dir = deriv_dir / "atlas" / "schaefer_2018"
 
-subject_list_full = [
-    x.name for x in res_dir.glob("*") if x.name.startswith("sub") and x.is_dir()
-]
+subject_list = sorted(
+    [x.name for x in bids_dir.glob("*") if x.name.startswith("sub") and x.is_dir()]
+)
 
-atlas_list = atlas_dir.glob("tpl*")
+run_list = ["01", "02", "03", "04"]
+atlas_list = list(atlas_dir.glob("tpl*.nii.gz"))
 
 TR = 1.56
-
-
 # %%
+infosource = Node(
+    IdentityInterface(fields=["subject_list", "run_list"]),
+    name="infosource",
+)
+infosource.iterables = [
+    ("subject_list", subject_list),
+    ("run_list", run_list),
+]
+
+templates = {
+    "subj_space_mask": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-*_desc-brain_mask.nii.gz",
+    "func": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-*_desc-smooth+preproc_bold.nii.gz",
+    "events_file": "events/{subject_list}/{subject_list}_task-gonogo_run-{run_list}_events.tsv",
+    "conf_file": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
+}
+
+selectfiles = Node(SelectFiles(templates), name="selectfiles")
+selectfiles.inputs.base_directory = str(deriv_dir)
+
+sink = Node(DataSink(), name="sink")
+sink.inputs.base_directory = str(deriv_dir)
+
+
+#########
+selectfiles.inputs.subject_list = "sub-205"
+selectfiles.inputs.run_list = "01"
+out = selectfiles.run().outputs
+
+from nilearn.glm.first_level import FirstLevelModel
+
+
+#######
 for subject_list in subject_list_full:
 
     for atlas_file in atlas_list:
-
-        run_list = (
-            ["01", "02", "03", "04", "022"]
-            if subject_list == "sub-207"
-            else ["01", "02", "03", "04"]
-        )
 
         infosource = Node(IdentityInterface(fields=["subject_list"]), name="infosource")
         infosource.iterables = [("subject_list", [subject_list])]

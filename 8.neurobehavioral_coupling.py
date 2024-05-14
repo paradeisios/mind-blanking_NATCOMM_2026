@@ -3,6 +3,8 @@ from utils.ml import *
 
 from pathlib import Path
 
+import pickle
+
 import pandas as pd
 import numpy as np
 import scipy.io as sio
@@ -25,16 +27,23 @@ cluster = 4
 df = get_pattern_dataset(parcel, pattern_dir)
 
 # %%
-kmeans = kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat"
-model = sio.loadmat(kmeans)
+# kmeans = kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat"
+# model = sio.loadmat(kmeans)
+
+# conn = df.filter(like="conn")
+# labels = model["pattern_labels"]
+# rates = np.unique(labels, return_counts=True)[1] / np.sum(
+#     np.unique(labels, return_counts=True)[1]
+# )
+# T = conn.shape[0]
 
 conn = df.filter(like="conn")
-labels = model["pattern_labels"]
-rates = np.unique(labels, return_counts=True)[1] / np.sum(
-    np.unique(labels, return_counts=True)[1]
-)
-T = conn.shape[0]
 
+with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb") as f:
+    model = pickle.load(f)
+
+labels = model.labels_
+rates = np.unique(labels, return_counts=True)[1] / np.sum(np.unique(labels, return_counts=True)[1]
 
 # res = pd.DataFrame(
 #     {

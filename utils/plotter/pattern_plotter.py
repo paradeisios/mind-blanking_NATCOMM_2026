@@ -84,8 +84,8 @@ for parcel in parcels:
                 square=True,
                 cbar=False,
             )
-            # a[i].set_yticks(list(inds.values()), plot_names)
-            # a[i].set_xticks(list(inds.values()), plot_names)
+            a[i].set_yticks(list(inds.values()), plot_names)
+            a[i].set_xticks(list(inds.values()), plot_names)
             a[i].set_yticks([])
             a[i].set_xticks([])
 
