@@ -250,6 +250,7 @@ def clean_space(out_name, subject_list, run_list, res_dir):
     import shutil
 
     dir_to_remove = res_dir / "first_level" / subject_list / run_list
+
     shutil.rmtree(dir_to_remove, ignore_errors=False, onerror=None)
 
     return True

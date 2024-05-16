@@ -216,5 +216,5 @@ denoise_wf.write_graph(
     simple_form=True,
     dotfilename=deriv_dir / "denoise_pipeline_flat.png",
 )
-denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 4})
+denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 12})
 # %%
