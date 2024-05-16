@@ -138,7 +138,7 @@ def roi_t_extract(
         / f"Sig_file_{subject_list}_run_{run_list}_parcel_{atlas_list}_gs_{gs}_fit_events_{fit_events}.txt"
     )
     np.savetxt(file_name, sig)
-    return file_name
+    return True
 
 
 def fit_first_level_glm(
@@ -242,3 +242,14 @@ def fit_first_level_glm(
     nb.save(fmri_glm.residuals[0], out_name)
 
     return out_name
+
+
+def clean_space(out_name, subject_list, run_list, res_dir):
+
+    from pathlib import Path
+    import shutil
+
+    dir_to_remove = res_dir / "first_level" / subject_list / run_list
+    shutil.rmtree(dir_to_remove, ignore_errors=False, onerror=None)
+
+    return True

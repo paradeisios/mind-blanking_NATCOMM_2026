@@ -62,13 +62,13 @@ subject_list = sorted(
 run_list = ["01", "02", "03", "04"]
 atlas_list = [100, 300, 600, 1000]
 
-subject_list = ["sub-205"]
 atlas_list = [100]
 
 TR = 1.56
 
 fit_events = True
 gs = False
+cleaner = True
 # %%
 infosource = Node(
     IdentityInterface(fields=["subject_list", "run_list", "atlas_list"]),
@@ -151,7 +151,7 @@ roi_t = Node(
             "gs",
             "fit_events",
         ],
-        output_names=["file_dir"],
+        output_names=["done"],
         function=roi_t_extract,
     ),
     name="roi_t",
@@ -159,6 +159,22 @@ roi_t = Node(
 roi_t.inputs.res_dir = deriv_dir
 roi_t.inputs.gs = gs
 roi_t.inputs.fit_events = fit_events
+
+
+clean = Node(
+    Function(
+        input_names=[
+            "glm_name",
+            "subject_list",
+            "run_list",
+            "res_dir",
+        ],
+        output_names=["done"],
+        function=clean_space,
+    ),
+    name="clean",
+)
+clean.inputs.res_dir = deriv_dir
 # %%
 denoise_wf = Workflow(name="denoise_wf")
 denoise_wf.base_dir = str(deriv_dir)
@@ -183,6 +199,12 @@ denoise_wf.connect(infosource, "atlas_list", roi_t, "atlas_list")
 denoise_wf.connect(selectfiles, "atlas_file", roi_t, "atlas_file")
 denoise_wf.connect(bpf, "out_files", roi_t, "func")
 denoise_wf.connect(mask, "out_file", roi_t, "mask")
+
+
+if cleaner:
+    denoise_wf.connect(infosource, "subject_list", clean, "subject_list")
+    denoise_wf.connect(infosource, "run_list", clean, "run_list")
+    denoise_wf.connect(roi_t, "done", clean, "out_name")
 
 denoise_wf.write_graph(
     graph2use="colored",
