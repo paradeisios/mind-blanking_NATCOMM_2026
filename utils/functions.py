@@ -105,13 +105,13 @@ def bandpass_filter(signal, lowpass_freq, highpass_freq, TR, kind="butter", orde
     return list_to_filename(out_files)
 
 
-def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
+def roi_t_extract(
+    subject_list, run_list, atlas_list, func, res_dir, atlas_file, mask, gs, fit_events
+):
 
     import nibabel as nb
     import numpy as np
     from pathlib import Path
-
-    atlas_name = atlas_name = atlas_file.name.split("-")[-1].split("_")[0]
 
     mask = nb.load(mask).get_fdata()
     atlas = nb.load(atlas_file).get_fdata()
@@ -131,12 +131,12 @@ def roi_t_extract(atlas_file, func, res_dir, subject_list, mask):
         sig_tmp = sig_tmp / len(idx[0])
         sig[reg - 1, :] = sig_tmp
 
-    print(func)
-    run = int(func.split("/")[-2][-1]) + 1
-
     file_dir = res_dir / "roi" / f"{subject_list}"
     file_dir.mkdir(exist_ok=True, parents=True)
-    file_name = file_dir / f"Sig_file_{subject_list}_run_{run}_{atlas_name}.txt"
+    file_name = (
+        file_dir
+        / f"Sig_file_{subject_list}_run_{run_list}_parcel_{atlas_list}_gs_{gs}_fit_events_{fit_events}.txt"
+    )
     np.savetxt(file_name, sig)
     return file_name
 
@@ -146,7 +146,6 @@ def fit_first_level_glm(
     subj_space_mask,
     conf_file,
     events_file,
-    hrf_model,
     TR,
     fit_events=False,
     gs=False,
@@ -154,10 +153,13 @@ def fit_first_level_glm(
 
     import pandas as pd
     import numpy as np
+    from pathlib import Path
 
     from scipy.special import legendre
 
-    from nilearn.glm.first_level import FirstLevelModel
+    import nibabel as nb
+
+    from nilearn.glm.first_level import FirstLevelModel, make_first_level_design_matrix
 
     df = pd.read_csv(conf_file, sep="\t")
 
@@ -188,15 +190,18 @@ def fit_first_level_glm(
         df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
 
     # demean and detrend
-    const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
-    line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
+    df_detrend = pd.DataFrame(
+        {
+            "detrend_line": legendre(1)(
+                np.linspace(-1, 1, df.shape[0])[:, None]
+            ).flatten(),
+        }
+    )
+
+    confounds = pd.concat([df_detrend, df_norm, df[outliers]], axis=1)
 
     if gs:
-        vals = np.c_[
-            const, line, df_norm.values, df[outliers].vals, df["global_signal"].values
-        ]
-    else:
-        vals = np.c_[const, line, df_norm.values, df[outliers].values]
+        confounds["global_signal"] = df["global_signal"]
 
     events = pd.read_csv(events_file, sep="\t")
     events = events.loc[
@@ -215,9 +220,25 @@ def fit_first_level_glm(
         )
     ]
 
-    model = FirstLevelModel(t_r=TR, hrf_model=hrf_model, mask_img=subj_space_mask)
+    if not fit_events:
+        events = None
 
-    if fit_events:
-        model.fit(run_imgs=func, events=events, confounds=vals)
-    else:
-        model.fit(run_imgs=func, events=None, confounds=vals)
+    frame_times = np.arange(confounds.shape[0]) * TR
+    desmat = make_first_level_design_matrix(
+        frame_times=frame_times, events=events, add_regs=confounds, drift_model=None
+    )
+
+    fmri_glm = FirstLevelModel(mask_img=subj_space_mask, minimize_memory=False)
+    fmri_glm = fmri_glm.fit(func, design_matrices=desmat)
+
+    sub = func.split("/")[-3]
+    run = func.split("/")[-1].split("_")[2]
+
+    out_dir = Path(f"/data/project/mb_monash/bids/derivatives/first_level/{sub}/{run}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    out_name = out_dir / f"{sub}_{run}_events_{fit_events}_glm_residuals.nii.gz"
+
+    nb.save(fmri_glm.residuals[0], out_name)
+
+    return out_name
