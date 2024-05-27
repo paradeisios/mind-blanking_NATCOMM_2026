@@ -21,10 +21,13 @@ parcels = [100, 300, 600, 1000]
 lags = [0, 1, 2, 3]
 clusters = [3, 4, 5, 6, 7]
 
+gs = False
+fit = True
+
 parcel = 100
 cluster = 4
 # %%
-df = get_pattern_dataset(parcel, pattern_dir)
+
 
 # %%
 # kmeans = kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat"
@@ -36,6 +39,7 @@ df = get_pattern_dataset(parcel, pattern_dir)
 #     np.unique(labels, return_counts=True)[1]
 # )
 # T = conn.shape[0]
+df = get_pattern_dataset(parcel, pattern_dir, gs, fit)
 
 conn = df.filter(like="conn")
 
@@ -43,31 +47,17 @@ with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb") as
     model = pickle.load(f)
 
 labels = model.labels_
-rates = np.unique(labels, return_counts=True)[1] / np.sum(np.unique(labels, return_counts=True)[1]
+rates = np.unique(labels, return_counts=True)[1] / np.sum(
+    np.unique(labels, return_counts=True)[1]
+)
 
-# res = pd.DataFrame(
-#     {
-#         "subject": [0],
-#         "run": [0],
-#         "label": [0],
-#         "centroid": [0],
-#         "euc_dist": [0],
-#         "cos_dist": [0],
-#         "norm_euc": [0],
-#         "mental_lag0": [0],
-#         "mental_lag1": [0],
-#         "mental_lag2": [0],
-#         "alert_lag0": [0],
-#         "alert_lag1": [0],
-#         "alert_lag2": [0],
-#     }
-# )
 
+T = conn.shape[0]
 dfs = []
 for ii in range(T):
     vec = conn.iloc[ii, :].values
     for jj in range(cluster):
-        PATT = model["main_patterns"][jj, :]
+        PATT = model.cluster_centers_[jj, :]
         d_euc = np.linalg.norm(vec - PATT, ord=2)
         d_cos = (np.sum(vec * PATT)) / (np.linalg.norm(vec) * np.linalg.norm(PATT))
         d_norm = d_euc * rates[jj]
@@ -76,7 +66,7 @@ for ii in range(T):
             {
                 "subject": [df["sub"].iloc[ii]],
                 "run": [df["run"].iloc[ii]],
-                "label": model["pattern_labels"][0][ii],
+                "label": model.labels_[ii],
                 "centroid": "P" + str(jj + 1),
                 "euc_dist": d_euc,
                 "cos_dist": d_cos,

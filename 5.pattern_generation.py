@@ -23,9 +23,29 @@ parser.add_argument(
     "--parcel", metavar="parcel", nargs=1, type=int, help="Parcellation to choose."
 )
 
+parser.add_argument(
+    "--gs",
+    metavar="gs",
+    nargs=1,
+    type=bool,
+    help="Select roi with gs regressed.",
+    default=False,
+)
+
+parser.add_argument(
+    "--fit",
+    metavar="fit",
+    nargs=1,
+    type=bool,
+    help="Select roi with events fit.",
+    default=True,
+)
+
 args = parser.parse_args()
 sub = args.sub
 parcel = args.parcel
+gs = args.gs
+fit = args.fit
 
 if isinstance(parcel, list):
     parcel = parcel[0]
@@ -33,12 +53,19 @@ if isinstance(parcel, list):
 if isinstance(sub, list):
     sub = sub[0]
 
+if isinstance(gs, list):
+    gs = gs[0]
+
+if isinstance(fit, list):
+    fit = fit[0]
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 roi_dir = bids_dir / "derivatives" / "roi"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 out_dir = bids_dir / "derivatives" / "analysis" / "patterns"
+
+out_dir.mkdir(parents=True, exist_ok=True)
 
 lags = [0, 1, 2]
 # %%
@@ -62,8 +89,11 @@ alert_lag2 = []
 
 runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
 for run in runs:
+    print()
     roi_file = list(
-        (roi_dir / sub).glob(f"Sig_file_{sub}_run_{run}_{parcel}Parcels7Networks.txt")
+        (roi_dir / sub).glob(
+            f"Sig_file_{sub}_run_0{run}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.txt"
+        )
     )[0]
 
     sig = np.loadtxt(roi_file)
@@ -126,7 +156,7 @@ patt_df["alert_lag0"] = np.concatenate(alert_lag0)
 patt_df["alert_lag1"] = np.concatenate(alert_lag1)
 patt_df["alert_lag2"] = np.concatenate(alert_lag2)
 
-out_name = out_dir / f"{sub}_parcel_{parcel}_patterns.csv.gz"
+out_name = out_dir / f"{sub}_parcel_{parcel}_gs_{gs}_fit-events_{fit}_patterns.csv.gz"
 
 patt_df.to_csv(out_name, index=None, compression="gzip")
 # %%

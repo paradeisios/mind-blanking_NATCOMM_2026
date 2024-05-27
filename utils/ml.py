@@ -86,7 +86,11 @@ def get_creator(model, n_estimators=1000, random_state=2024):
     return creator
 
 
-def get_pattern_dataset(parcel, pattern_dir):
-    files = pattern_dir.glob(f"sub-*_parcel_{parcel}_patterns.csv.gz")
-    df = pd.concat([pd.read_csv(file, compression="gzip") for file in files])
+def get_pattern_dataset(parcel, pattern_dir, gs, fit):
+    files = pattern_dir.glob(
+        f"sub-*_parcel_{parcel}_gs_{gs}_fit-events_{fit}_patterns.csv.gz"
+    )
+    df = pd.concat(
+        [pd.read_csv(file, compression="gzip", low_memory=False) for file in files]
+    )
     return df
