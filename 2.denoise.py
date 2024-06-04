@@ -89,7 +89,7 @@ for subject in subject_list_full:
         "func": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_space-*_desc-smooth+preproc_bold.nii.gz",
         "events_file": "events/{subject_list}/{subject_list}_task-gonogo_run-{run_list}_events.tsv",
         "conf_file": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
-        "atlas_file": "atlas/schaefer_2018/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{atlas_list}Parcels7Networks_dseg.nii.gz",
+        "atlas_file": "atlas/schaefer_2018/with_subcortical/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{atlas_list}Parcels7Networks19Subcortical_dseg.nii.gz",
     }
 
     selectfiles = Node(SelectFiles(templates), name="selectfiles")
