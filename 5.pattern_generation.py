@@ -68,6 +68,7 @@ out_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 out_dir.mkdir(parents=True, exist_ok=True)
 
 lags = [0, 1, 2]
+TR = 1.56
 # %%
 idx = np.where(
     np.tril(np.ones((parcel, parcel)), k=-1)
@@ -101,7 +102,8 @@ for run in runs:
     sig = np.float16(sig)
     # Bandpass Filtering
     sigc = np.concatenate((np.fliplr(sig), sig, np.fliplr(sig)), axis=1)
-    sigf = bp_filter(sigc, fmin=0.01, fmax=0.04, TR=2.04, order=2)
+    sigf = bp_filter(sigc, fmin=0.01, fmax=0.04, TR=TR, order=2)
+
     sig = sigf[:, sig.shape[1] : sig.shape[1] * 2]
 
     # Hilbert transform of whole signal and calculating instantaneous phase

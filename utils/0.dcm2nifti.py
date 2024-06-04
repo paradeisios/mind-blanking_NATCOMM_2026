@@ -7,7 +7,7 @@ import numpy as np
 
 from nipype.interfaces.dcm2nii import Dcm2niix
 
-from constants import STIM_COLS, PROBE_COLS
+from utils.constants import STIM_COLS, PROBE_COLS
 
 raw = Path("/data/project/mb_monash/raw")
 bids_dir = Path("/data/project/mb_monash/bids")
@@ -118,6 +118,9 @@ make_participants(bids_dir, subject_list)
 make_readme(bids_dir)
 
 # %%
+
+seconds = 6
+
 bad = {}
 
 for file in list(raw.glob("Timing2/*")):
@@ -133,9 +136,9 @@ for file in list(raw.glob("Timing2/*")):
     )
     stop = df.query('Type.str.contains("Stop")', engine="python")
 
-    onset = []
-    duration = []
-    ttype = []
+    assert resp.shape == stop.shape
+
+    onset, duration, ttype = [], [], []
 
     for ii, (_, row) in enumerate(stop.iterrows()):
 
@@ -145,8 +148,8 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            onset.append(row["Onset"] - 6)
-            duration.append(6)
+            onset.append(row["Onset"] - seconds)
+            duration.append(seconds)
             ttype.append(row["Type"].replace("ProbeStop", ""))
 
     state_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
@@ -167,9 +170,7 @@ for file in list(raw.glob("Timing2/*")):
 
     print(sub, run, resp.shape == stop.shape)
 
-    onset = []
-    duration = []
-    ttype = []
+    onset, duration, ttype = [], [], []
 
     for ii, (_, row) in enumerate(stop.iterrows()):
 
@@ -179,8 +180,8 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            onset.append(row["Onset"] - 6)
-            duration.append(6)
+            onset.append(row["Onset"] - seconds)
+            duration.append(seconds)
             ttype.append(resp.iloc[ii]["Type"].replace("Q3", ""))
 
     alert_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})

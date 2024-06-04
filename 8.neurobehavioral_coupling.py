@@ -26,7 +26,6 @@ fit = True
 
 parcel = 100
 cluster = 4
-# %%
 
 
 # %%
@@ -111,6 +110,9 @@ for ii in range(T):
 # %%
 res = pd.concat(dfs)
 res = res.replace("NORECALL", "MINDBLANK")
-res.to_csv(distances_dir / f"distances_parcel_{parcel}_cluster_{cluster}.csv")
+res.to_csv(
+    distances_dir
+    / f"distances_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit-events_{fit}.csv"
+)
 
 # %%

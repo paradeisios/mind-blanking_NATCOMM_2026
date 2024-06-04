@@ -1,3 +1,6 @@
 Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 1	:	1716800227.207	  5607.726	0	0	0	0	python 6.kmeans.py --cluster=3 --parcel=100
 2	:	1716800228.304	  7069.678	0	0	0	0	python 6.kmeans.py --cluster=4 --parcel=100
+4	:	1716810499.856	  9062.661	0	0	0	0	python 6.kmeans.py --cluster=6 --parcel=100
+5	:	1716810500.864	  9516.518	0	0	0	0	python 6.kmeans.py --cluster=7 --parcel=100
+3	:	1716810498.760	  9762.595	0	0	0	0	python 6.kmeans.py --cluster=5 --parcel=100

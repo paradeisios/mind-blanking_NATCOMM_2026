@@ -11,11 +11,15 @@ from nipype import (
     SelectFiles,
     Workflow,
     Node,
-    MapNode,
     Function,
     DataSink,
 )
-from nipype.interfaces.fsl import GLM, ApplyMask
+
+from nipype.algorithms.modelgen import SpecifySPMModel
+
+from nipype.interfaces.fsl import ApplyMask
+
+from nipype.interfaces.spm import Level1Design
 
 from nipype import config, logging
 

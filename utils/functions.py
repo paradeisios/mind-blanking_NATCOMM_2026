@@ -175,19 +175,21 @@ def fit_first_level_glm(
     csfnoise = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
     wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
-    # standardize
-    to_norm = df[realign_params + csfnoise + wmnoise]
-    to_norm = to_norm.fillna(0)
-    df_norm = (to_norm - to_norm.mean()) / to_norm.std()
+    to_detrend = df[realign_params + csfnoise + wmnoise]
+    # standardize BUT TRY WITH COMMENT OUT
+    # to_norm = to_norm.fillna(0)
+    # df_norm = (to_norm - to_norm.mean()) / to_norm.std()
 
     # detrend
-    for col in range(df_norm.shape[1]):
+    bad_columns = np.where(df[outliers] != 0)[0]
+    for col in range(to_detrend.shape[1]):
 
-        colvals = df_norm.iloc[:, col]
+        # detrend all with line from non outliers
+        colvals = to_detrend.iloc[:, col].drop(bad_columns)
 
         a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
         line = a * np.array(range(len(colvals))) + b
-        df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
+        to_detrend.iloc[:, col] = to_detrend.iloc[:, col] - line
 
     # demean and detrend
     df_detrend = pd.DataFrame(
@@ -228,7 +230,12 @@ def fit_first_level_glm(
         frame_times=frame_times, events=events, add_regs=confounds, drift_model=None
     )
 
-    fmri_glm = FirstLevelModel(mask_img=subj_space_mask, minimize_memory=False)
+    fmri_glm = FirstLevelModel(
+        mask_img=subj_space_mask,
+        minimize_memory=False,
+        drift_mode=None,
+        high_pass=None,
+    )
     fmri_glm = fmri_glm.fit(func, design_matrices=desmat)
 
     sub = func.split("/")[-3]
@@ -254,3 +261,91 @@ def clean_space(out_name, subject_list, run_list, res_dir):
     shutil.rmtree(dir_to_remove, ignore_errors=False, onerror=None)
 
     return True
+
+
+def get_subject_info(events_file, conf_file, gs=False):
+
+    import pandas as pd
+    import numpy as np
+    from nipype.interfaces.base import Bunch
+    from scipy.special import legendre
+
+    events = pd.read_csv(events_file, sep="\t")
+    events = events.loc[
+        ~np.isin(
+            events["trial_type"],
+            [
+                "ONTASK",
+                "MINDWANDER",
+                "MINDBLANK",
+                "NORECALL",
+                "Alert",
+                "ExAlert",
+                "Sleepy",
+                "ExSleepy",
+            ],
+        )
+    ]
+    conditions = []
+    onsets = []
+    durations = []
+    for group in events.groupby("trial_type"):
+        conditions.append(group[0])
+        onsets.append(
+            list(group[1].onset)
+        )  # subtracting 10s due to removing of 4 dummy scans
+        durations.append(group[1].duration.tolist())
+
+    df = pd.read_csv(conf_file, sep="\t")
+
+    outliers = [x for x in df.columns if "motion_outlier" in x]
+
+    realign_params = (
+        [f"rot_{x}" for x in ["x", "y", "z"]]
+        + [f"trans_{x}" for x in ["x", "y", "z"]]
+        + [f"rot_{x}_derivative1" for x in ["x", "y", "z"]]
+        + [f"trans_{x}_derivative1" for x in ["x", "y", "z"]]
+    )
+
+    csfnoise = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
+    wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
+
+    # standardize
+    to_norm = df[realign_params + csfnoise + wmnoise]
+    to_norm = to_norm.fillna(0)
+    df_norm = (to_norm - to_norm.mean()) / to_norm.std()
+
+    # detrend
+    for col in range(df_norm.shape[1]):
+
+        colvals = df_norm.iloc[:, col]
+
+        a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
+        line = a * np.array(range(len(colvals))) + b
+        df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
+
+    # demean and detrend
+    df_detrend = pd.DataFrame(
+        {
+            "detrend_line": legendre(1)(
+                np.linspace(-1, 1, df.shape[0])[:, None]
+            ).flatten(),
+        }
+    )
+
+    confounds = pd.concat([df_detrend, df_norm, df[outliers]], axis=1)
+
+    if gs:
+        confounds["global_signal"] = df["global_signal"]
+
+    subject_info = Bunch(
+        conditions=conditions,
+        onsets=onsets,
+        durations=durations,
+        # amplitudes=None,
+        # tmod=None,
+        # pmod=None,
+        # regressor_names=confounds.columns.to_list(),
+        regressors=confounds.values,
+    )
+    return subject_info
