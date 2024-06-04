@@ -143,7 +143,6 @@ def roi_t_extract(
 
 def fit_first_level_glm(
     func,
-    subj_space_mask,
     conf_file,
     events_file,
     TR,
@@ -176,6 +175,7 @@ def fit_first_level_glm(
     wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
     to_detrend = df[realign_params + csfnoise + wmnoise]
+    to_detrend = to_detrend.fillna(0)
     # standardize BUT TRY WITH COMMENT OUT
     # to_norm = to_norm.fillna(0)
     # df_norm = (to_norm - to_norm.mean()) / to_norm.std()
@@ -188,7 +188,7 @@ def fit_first_level_glm(
         colvals = to_detrend.iloc[:, col].drop(bad_columns)
 
         a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
-        line = a * np.array(range(len(colvals))) + b
+        line = a * np.array(range(len(to_detrend.iloc[:, col]))) + b
         to_detrend.iloc[:, col] = to_detrend.iloc[:, col] - line
 
     # demean and detrend
@@ -200,7 +200,7 @@ def fit_first_level_glm(
         }
     )
 
-    confounds = pd.concat([df_detrend, df_norm, df[outliers]], axis=1)
+    confounds = pd.concat([df_detrend, to_detrend, df[outliers]], axis=1)
 
     if gs:
         confounds["global_signal"] = df["global_signal"]
@@ -231,9 +231,9 @@ def fit_first_level_glm(
     )
 
     fmri_glm = FirstLevelModel(
-        mask_img=subj_space_mask,
+        mask_img=None,
         minimize_memory=False,
-        drift_mode=None,
+        drift_model=None,
         high_pass=None,
     )
     fmri_glm = fmri_glm.fit(func, design_matrices=desmat)

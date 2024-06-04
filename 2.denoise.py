@@ -104,7 +104,6 @@ for subject in subject_list_full:
         Function(
             input_names=[
                 "func",
-                "subj_space_mask",
                 "conf_file",
                 "events_file",
                 "TR",
@@ -191,7 +190,6 @@ for subject in subject_list_full:
     denoise_wf.connect(selectfiles, "func", glm, "func")
     denoise_wf.connect(selectfiles, "events_file", glm, "events_file")
     denoise_wf.connect(selectfiles, "conf_file", glm, "conf_file")
-    denoise_wf.connect(selectfiles, "subj_space_mask", glm, "subj_space_mask")
 
     denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
     denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
