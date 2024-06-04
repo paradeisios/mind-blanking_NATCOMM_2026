@@ -15,11 +15,8 @@ from nipype import (
     DataSink,
 )
 
-from nipype.algorithms.modelgen import SpecifySPMModel
 
-from nipype.interfaces.fsl import ApplyMask
-
-from nipype.interfaces.spm import Level1Design
+from nipype.interfaces.fsl import ApplyMask, ImageMaths
 
 from nipype import config, logging
 
@@ -30,7 +27,7 @@ from IPython.display import Image
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 deriv_dir = bids_dir / "derivatives"
-atlas_dir = deriv_dir / "atlas" / "schaefer_2018"
+atlas_dir = deriv_dir / "atlas" / "schaefer_2018" / "with_subcortical"
 
 (deriv_dir / "denoise_logs").mkdir(parents=True, exist_ok=True)
 
@@ -73,6 +70,7 @@ TR = 1.56
 fit_events = True
 gs = False
 cleaner = False
+
 # %%
 for subject in subject_list_full:
     subject_list = [subject]
@@ -202,6 +200,8 @@ for subject in subject_list_full:
     denoise_wf.connect(selectfiles, "atlas_file", roi_t, "atlas_file")
     denoise_wf.connect(bpf, "out_files", roi_t, "func")
     denoise_wf.connect(mask, "out_file", roi_t, "mask")
+
+    denoise_wf.connect(mask, "out_file", sink, "final_mask")
 
     if cleaner:
         denoise_wf.connect(infosource, "subject_list", clean, "subject_list")
