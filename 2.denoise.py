@@ -177,7 +177,7 @@ for subject in subject_list_full:
         name="clean",
     )
     clean.inputs.res_dir = deriv_dir
-    # %%
+
     denoise_wf = Workflow(name="denoise_wf")
     denoise_wf.base_dir = str(deriv_dir)
 
