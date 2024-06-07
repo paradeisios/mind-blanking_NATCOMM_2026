@@ -2,6 +2,7 @@
 import itertools
 from pathlib import Path
 import pandas as pd
+import numpy as np
 
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
@@ -19,23 +20,24 @@ roi_dir = bids_dir / "derivatives" / "roi"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 gs_dir = bids_dir / "derivatives" / "analysis" / "global_signal"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
+
 # %%
-parcels = [100, 300, 600, 1000]
+parcels = [100]
 lags = [0, 1, 2]
 
-pvals_mental = gs_dir / "mental_x_gs_results.csv"
+pvals_mental = gs_dir / "gs_results_whole_brain_mental.csv"
 pvals_mental = pd.read_csv(pvals_mental)
-pvals_alert = gs_dir / "alert_x_gs_results.csv"
+pvals_alert = gs_dir / "gs_results_whole_brain_alert.csv"
 pvals_alert = pd.read_csv(pvals_alert)
 
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
-alert_order = ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
+mental_pairs = list(itertools.combinations(mental_order, 2))
 
+alert_order = ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
+alert_pairs = list(itertools.combinations(alert_order, 2))
 
 # %%
-pairs = list(itertools.combinations(mental_order, 2))
-
-f, a = plt.subplots(len(parcels), len(lags), figsize=(24, 20))
+f, a = plt.subplots(1, len(lags), figsize=(20, 8))
 
 for ii, parcel in enumerate(parcels):
 
@@ -53,15 +55,15 @@ for ii, parcel in enumerate(parcels):
             annot_df.query(
                 "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
             )["pvalue"].values[0]
-            for pair in pairs
+            for pair in mental_pairs
         ]
 
         # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_std"}
-        sns.barplot(**plot_params, ax=a[ii, jj], linewidth=2, capsize=0.1)
+        plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": mental_order}
+        sns.barplot(**plot_params, ax=a[jj], linewidth=2, capsize=0.1)
 
         # setup annotator
-        annotator = Annotator(a[ii, jj], pairs, **plot_params)
+        annotator = Annotator(a[jj], mental_pairs, **plot_params)
         annotator.configure(
             test=None,
             loc="inside",
@@ -72,18 +74,18 @@ for ii, parcel in enumerate(parcels):
         annotator.annotate()
 
         if jj == 0:
-            a[ii, jj].set_ylabel("Global Signal SD")
+            a[jj].set_ylabel("Global Signal Amplitude")
         else:
-            a[ii, jj].set_ylabel("")
-        a[ii, jj].set_xlabel("")
+            a[jj].set_ylabel("")
+        a[jj].set_xlabel("")
 
-        a[ii, jj].set_title(f"Parcel: {parcel}, Lag: {lag}")
+        model_p = np.round(annot_df["panov"].unique(), 3)
+        a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+
 f.tight_layout()
 f.savefig(gs_dir / "gs_mental_total.png", dpi=300)
 # %%
-pairs = list(itertools.combinations(alert_order, 2))
-
-f, a = plt.subplots(len(parcels), len(lags), figsize=(24, 20))
+f, a = plt.subplots(1, len(lags), figsize=(20, 8))
 
 for ii, parcel in enumerate(parcels):
 
@@ -101,15 +103,15 @@ for ii, parcel in enumerate(parcels):
             annot_df.query(
                 "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
             )["pvalue"].values[0]
-            for pair in pairs
+            for pair in alert_pairs
         ]
 
         # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_std", "order": alert_order}
-        sns.barplot(**plot_params, ax=a[ii, jj], linewidth=2, capsize=0.1)
+        plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": alert_order}
+        sns.barplot(**plot_params, ax=a[jj], linewidth=2, capsize=0.1)
 
         # setup annotator
-        annotator = Annotator(a[ii, jj], pairs, **plot_params)
+        annotator = Annotator(a[jj], alert_pairs, **plot_params)
         annotator.configure(
             test=None,
             loc="inside",
@@ -120,12 +122,14 @@ for ii, parcel in enumerate(parcels):
         annotator.annotate()
 
         if jj == 0:
-            a[ii, jj].set_ylabel("Global Signal SD")
+            a[jj].set_ylabel("Global Signal Amplitude")
         else:
-            a[ii, jj].set_ylabel("")
-        a[ii, jj].set_xlabel("")
+            a[jj].set_ylabel("")
+        a[jj].set_xlabel("")
 
-        a[ii, jj].set_title(f"Parcel: {parcel}, Lag: {lag}")
+        model_p = np.round(annot_df["panov"].unique(), 3)
+        a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+
 f.tight_layout()
 f.savefig(gs_dir / "gs_alert_total.png", dpi=300)
 # %%
