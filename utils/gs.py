@@ -69,3 +69,12 @@ def save_gs_image(
             / f"{state1}-{state2}_global_signal_norm_t_parcel_{parcel}_lag_{lag}.nii"
         )
         nb.save(new_img, out_name)
+
+
+def apply_norm_to_columns(group, parcel):
+    # Exclude the grouping column from normalization
+    columns_to_normalize = group.columns.drop(
+        parcel
+    )  # Adjust 'category' to your grouping column name
+    normed_columns = group[columns_to_normalize].apply(lambda x: np.linalg.norm(x))
+    return normed_columns
