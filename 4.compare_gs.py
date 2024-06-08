@@ -71,10 +71,15 @@ for lag in lags:
 
         df = pd.concat(dfs)
         df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
+        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
         df.to_csv(
-            out_dir / f"all_global_per_mental_lag_{lag}_parcel_{parcel}.csv", index=None
+            out_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}.csv",
+            index=None,
         )
-
+pbar.close()
 
 # %%
 pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
@@ -121,11 +126,15 @@ for lag in lags:
                 )
 
         df = pd.concat(dfs)
-        df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
+        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
         df.to_csv(
-            out_dir / f"all_global_per_alert_lag_{lag}_parcel_{parcel}.csv", index=None
+            out_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}.csv",
+            index=None,
         )
-
+pbar.close()
 
 # %%
 ################## EXAMINE MENTAL STATE PER ROI ##################
@@ -166,7 +175,15 @@ for parcel in atlas_list:
         )
 
         df = df.replace({"state": {"NORECALL": "MINDBLANK"}})
-        df.to_csv(out_dir / f"gs_mental_per_roi_parcel_{parcel}_lag_{lag}.csv")
+
+        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        df.to_csv(
+            out_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_roi_per_mental_lag_{lag}_parcel_{parcel}.csv",
+            index=None,
+        )
 
 # %%
 for parcel in atlas_list:
@@ -209,7 +226,14 @@ for parcel in atlas_list:
             {"state": {"ExAlert": "Alert"}, "state": {"ExSleepy", "Sleepy"}}
         )
 
-        df.to_csv(out_dir / f"gs_alert_per_roi_parcel_{parcel}_lag_{lag}.csv")
+        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        df.to_csv(
+            out_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_roi_per_alert_lag_{lag}_parcel_{parcel}.csv",
+            index=None,
+        )
 
 
 # %%
@@ -230,40 +254,79 @@ mental_pairs = [
     ["MINDWANDER", "ONTASK"],
 ]
 
-for lag in lags:
-    for parcel in atlas_list:
-        file = out_dir / f"gs_results_per_roi_lag_{lag}_parcel_{parcel}_mental.csv"
-        df = pd.read_csv(file)
+alert_pairs = [
+    ["Alert", "Sleepy"],
+]
 
-        for pair in mental_pairs:
+atlas_file = (
+    atlas_dir
+    / "with_subcortical"
+    / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
+)
+atlas_map_file = (
+    atlas_dir
+    / "with_subcortical"
+    / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.tsv"
+)
 
-            df_sign = df.loc[df["p.adjust"] < 0.05].query(
-                "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+
+def compare_gs_per_roi(item, pairs, lag, parcel, atlas_file, atlas_map_file):
+
+    for lag in lags:
+        for parcel in atlas_list:
+            res_file = (
+                out_dir / f"gs_results_per_roi_lag_{lag}_parcel_{parcel}_{item}.csv"
             )
+            df = pd.read_csv(res_file)
 
-            atlas_file = (
-                atlas_dir
-                / "with_subcortical"
-                / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
-            )
-            atlas_img = nb.load(atlas_file)
-            mat = atlas_img.get_fdata()
+            report_dfs = []
 
-            for i in range(mat.shape[0]):
-                for j in range(mat.shape[1]):
-                    for k in range(mat.shape[2]):
-                        if mat[i, j, k] in df_sign["roi"].values:
-                            roi = mat[i, j, k]
-                            mat[i, j, k] = df_sign.query("roi == @roi")["estimate"]
-                        else:
-                            mat[i, j, k] = 0
+            for pair in pairs:
 
-            new_img = nb.Nifti1Image(np.array(mat), affine=atlas_img.affine)
-            out_name = (
-                out_dir
-                / f"{pair[0]}-{pair[1]}_gs_per_roi_lag_{lag}_parcel_{parcel}_mental.nii.gz"
-            )
-            nb.save(new_img, out_name)
+                df_sign = df.loc[df["p.adjust"] < 0.05].query(
+                    "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+                )
+                atlas_img = nb.load(atlas_file)
+                mat = atlas_img.get_fdata()
+
+                for i in range(mat.shape[0]):
+                    for j in range(mat.shape[1]):
+                        for k in range(mat.shape[2]):
+                            if mat[i, j, k] in df_sign["roi"].values:
+                                roi = mat[i, j, k]
+                                mat[i, j, k] = df_sign.query("roi == @roi")["estimate"]
+                            else:
+                                mat[i, j, k] = 0
+
+                new_img = nb.Nifti1Image(np.array(mat), affine=atlas_img.affine)
+                out_name = (
+                    out_dir
+                    / f"{pair[0]}-{pair[1]}_gs_per_roi_lag_{lag}_parcel_{parcel}_{item}.nii.gz"
+                )
+                nb.save(new_img, out_name)
+
+                df_map = pd.read_csv(atlas_map_file, sep="\t")
+                mapper = {x: y for x, y in zip(df_map["index"], df_map["name"])}
+                df_sign = df_sign.replace({"roi": mapper})
+                df_sign = df_sign[
+                    [
+                        "contrast",
+                        "roi",
+                        "p.adjust",
+                        "estimate",
+                        "asymp.LCL",
+                        "asymp.UCL",
+                        "lag",
+                        "parcel",
+                    ]
+                ]
+                out_name = (
+                    out_dir
+                    / f"{pair[0]}-{pair[1]}_gs_per_roi_lag_{lag}_parcel_{parcel}_{item}.csv"
+                )
+                df_sign.to_csv(out_name, index=None, sep="\t")
+
+
 # %%
 alert_pairs = [
     ["Alert", "Sleepy"],
