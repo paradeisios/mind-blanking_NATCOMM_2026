@@ -4,6 +4,8 @@ import numpy as np
 from pathlib import Path
 import itertools
 
+import nibabel as nb
+
 from tqdm import tqdm
 
 from utils.gs import *
@@ -209,5 +211,97 @@ for parcel in atlas_list:
 
         df.to_csv(out_dir / f"gs_alert_per_roi_parcel_{parcel}_lag_{lag}.csv")
 
+
+# %%
+# THIS ANALYSIS SHOULD ONLY BE PERFORMED AFTER YOU HAVE RUN 4.compare_gs_stats.ipynb
+
+to_analyze = ["mental", "alert"]
+
+for item in to_analyze:
+    for parcel in atlas_list:
+        for lag in lags:
+            assert (
+                out_dir / f"gs_results_per_roi_lag_{lag}_parcel_{parcel}_{item}.csv"
+            ).exists()
+# %%
+mental_pairs = [
+    ["MINDBLANK", "MINDWANDER"],
+    ["MINDBLANK", "ONTASK"],
+    ["MINDWANDER", "ONTASK"],
+]
+
+for lag in lags:
+    for parcel in atlas_list:
+        file = out_dir / f"gs_results_per_roi_lag_{lag}_parcel_{parcel}_mental.csv"
+        df = pd.read_csv(file)
+
+        for pair in mental_pairs:
+
+            df_sign = df.loc[df["p.adjust"] < 0.05].query(
+                "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+            )
+
+            atlas_file = (
+                atlas_dir
+                / "with_subcortical"
+                / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
+            )
+            atlas_img = nb.load(atlas_file)
+            mat = atlas_img.get_fdata()
+
+            for i in range(mat.shape[0]):
+                for j in range(mat.shape[1]):
+                    for k in range(mat.shape[2]):
+                        if mat[i, j, k] in df_sign["roi"].values:
+                            roi = mat[i, j, k]
+                            mat[i, j, k] = df_sign.query("roi == @roi")["estimate"]
+                        else:
+                            mat[i, j, k] = 0
+
+            new_img = nb.Nifti1Image(np.array(mat), affine=atlas_img.affine)
+            out_name = (
+                out_dir
+                / f"{pair[0]}-{pair[1]}_gs_per_roi_lag_{lag}_parcel_{parcel}_mental.nii.gz"
+            )
+            nb.save(new_img, out_name)
+# %%
+alert_pairs = [
+    ["Alert", "Sleepy"],
+]
+
+for lag in lags:
+    for parcel in atlas_list:
+        file = out_dir / f"gs_results_per_roi_lag_{lag}_parcel_{parcel}_alert.csv"
+        df = pd.read_csv(file)
+
+        for pair in alert_pairs:
+
+            df_sign = df.loc[
+                (df["p.adjust"] < 0.05) & (df["contrast"] == f"{pair[0]} - {pair[1]}")
+            ]
+
+            atlas_file = (
+                atlas_dir
+                / "with_subcortical"
+                / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
+            )
+            atlas_img = nb.load(atlas_file)
+            mat = atlas_img.get_fdata()
+
+            for i in range(mat.shape[0]):
+                for j in range(mat.shape[1]):
+                    for k in range(mat.shape[2]):
+                        if mat[i, j, k] in df_sign["roi"].values:
+                            roi = mat[i, j, k]
+                            mat[i, j, k] = df_sign.query("roi == @roi")["estimate"]
+                        else:
+                            mat[i, j, k] = 0
+
+            new_img = nb.Nifti1Image(np.array(mat), affine=atlas_img.affine)
+            out_name = (
+                out_dir
+                / f"{pair[0]}-{pair[1]}_gs_per_roi_lag_{lag}_parcel_{parcel}_alert.nii.gz"
+            )
+            nb.save(new_img, out_name)
 
 # %%
