@@ -5,16 +5,17 @@ params = '/home/boulakispar/Documents/GitLab/mb_monash/utils/plotter/brainnet_pa
 parcels = [100];
 lags = [0 1 2];
 
+
 brain_img = '/home/boulakispar/dev/tbox/matlab/BrainNetViewer/Data/SurfTemplate/BrainMesh_Ch2.nv';
 
 for parcel=parcels
     for lag=lags
-        files= dir(fullfile(res_dir,sprintf('*_gs_per_roi_lag_%d_parcel_%d_mental.nii.gz',lag,parcel)));
+        files= dir(fullfile(res_dir, sprintf('parcel_%d',parcel),sprintf('lag_%d',lag), sprintf('*_gs_per_roi_mental_lag_%d_parcel_%d.nii.gz',lag,parcel)));
         directoryNames = {files.name};
         for name=directoryNames
             s = split(name,'_');
             scontrast = s{1};
-            img = fullfile(res_dir,name);
+            img = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag),name);
             out_name = fullfile(res_dir,sprintf('%s_global_signal_estimate_parcel_%d_lag_%d.png',scontrast,parcel,lag));
             BrainNet_MapCfg(brain_img,img{1},params,out_name)
         end
@@ -24,16 +25,14 @@ end
 
 for parcel=parcels
     for lag=lags
-        files= dir(fullfile(res_dir,sprintf('*_gs_per_roi_lag_%d_parcel_%d_alert.nii.gz',lag,parcel)));
+        files= dir(fullfile(res_dir, sprintf('parcel_%d',parcel),sprintf('lag_%d',lag), sprintf('*_gs_per_roi_alert_lag_%d_parcel_%d.nii.gz',lag,parcel)));
         directoryNames = {files.name};
         for name=directoryNames
             s = split(name,'_');
             scontrast = s{1};
-            img = fullfile(res_dir,name);
+            img = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag),name);
             out_name = fullfile(res_dir,sprintf('%s_global_signal_estimate_parcel_%d_lag_%d.png',scontrast,parcel,lag));
             BrainNet_MapCfg(brain_img,img{1},params,out_name)
         end
     end
 end
-
-

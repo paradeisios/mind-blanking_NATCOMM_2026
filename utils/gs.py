@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import nibabel as nb
 
 from scipy.stats import ttest_ind
@@ -78,3 +79,68 @@ def apply_norm_to_columns(group, parcel):
     )  # Adjust 'category' to your grouping column name
     normed_columns = group[columns_to_normalize].apply(lambda x: np.linalg.norm(x))
     return normed_columns
+
+
+def compare_gs_per_roi(item, gs_dir, pairs, lag, parcel, atlas_file, atlas_map_file):
+
+    res_file = (
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"results_roi_{item}_lag_{lag}_parcel_{parcel}.csv"
+    )
+    df = pd.read_csv(res_file)
+
+    for pair in pairs:
+
+        if item == "mental":
+            df_sign = df.loc[df["p.adjust"] < 0.05].query(
+                "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+            )
+        else:
+            df_sign = df.loc[
+                (df["p.adjust"] < 0.05) & (df["contrast"] == f"{pair[0]} - {pair[1]}")
+            ]
+
+        atlas_img = nb.load(atlas_file)
+        mat = atlas_img.get_fdata()
+
+        for i in range(mat.shape[0]):
+            for j in range(mat.shape[1]):
+                for k in range(mat.shape[2]):
+                    if mat[i, j, k] in df_sign["roi"].values:
+                        roi = mat[i, j, k]
+                        mat[i, j, k] = df_sign.query("roi == @roi")["estimate"]
+                    else:
+                        mat[i, j, k] = 0
+
+        new_img = nb.Nifti1Image(np.array(mat), affine=atlas_img.affine)
+        out_name = (
+            gs_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}.nii.gz"
+        )
+        nb.save(new_img, out_name)
+
+        df_map = pd.read_csv(atlas_map_file, sep="\t")
+        mapper = {x: y for x, y in zip(df_map["index"], df_map["name"])}
+        df_sign = df_sign.replace({"roi": mapper})
+        df_sign = df_sign[
+            [
+                "contrast",
+                "roi",
+                "p.adjust",
+                "estimate",
+                "asymp.LCL",
+                "asymp.UCL",
+                "lag",
+                "parcel",
+            ]
+        ]
+        out_name = (
+            gs_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}.csv"
+        )
+        df_sign.to_csv(out_name, index=None)
