@@ -74,6 +74,7 @@ data = df.filter(like="conn").values
 kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200, random_state=state).fit(
     data
 )
+(kmeans_dir / f"parcel_{parcel}").mkdir(parents=True, exist_ok=True)
 with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
     pickle.dump(kmeans, f)
 # %%

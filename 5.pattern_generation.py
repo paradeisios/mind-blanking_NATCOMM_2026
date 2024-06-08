@@ -160,8 +160,12 @@ patt_df["alert_lag0"] = np.concatenate(alert_lag0)
 patt_df["alert_lag1"] = np.concatenate(alert_lag1)
 patt_df["alert_lag2"] = np.concatenate(alert_lag2)
 
-out_name = out_dir / f"{sub}_parcel_{parcel}_gs_{gs}_fit-events_{fit}_patterns.csv.gz"
-
+out_name = (
+    out_dir
+    / f"parcel_{100}"
+    / f"{sub}_parcel_{parcel}_gs_{gs}_fit-events_{fit}_patterns.csv.gz"
+)
+(out_dir / f"parcel_{100}").mkdir(parents=True, exist_ok=True)
 patt_df.to_csv(out_name, index=None, compression="gzip")
 # %%
 print(f"Subject {sub}, Parcel {parcel} done")
