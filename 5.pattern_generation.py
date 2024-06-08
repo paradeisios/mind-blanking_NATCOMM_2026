@@ -69,12 +69,14 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 lags = [0, 1, 2]
 TR = 1.56
+
+true_parcel = parcel + 19  # account for subcortical
 # %%
 idx = np.where(
-    np.tril(np.ones((parcel, parcel)), k=-1)
+    np.tril(np.ones((true_parcel, true_parcel)), k=-1)
 )  # Indices of the lower triangle of connectivity matrices
 Patterns = np.zeros(
-    (int(parcel * (parcel - 1) / 2), 1)
+    (int(true_parcel * (true_parcel - 1) / 2), 1)
 )  # Variable to store connectivity patterns of all time points
 
 subj_pointer = []
@@ -111,8 +113,8 @@ for run in runs:
     T = sig.shape[1]
 
     for tpoint in range(phi.shape[1]):
-        patt = np.zeros((parcel, parcel))
-        for i in range(parcel):
+        patt = np.zeros((true_parcel, true_parcel))
+        for i in range(true_parcel):
             for j in range(i):
                 patt[i, j] = np.cos(adif(phi[i, tpoint], phi[j, tpoint]))
         Patterns = np.concatenate(
