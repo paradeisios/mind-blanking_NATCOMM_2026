@@ -159,7 +159,9 @@ for parcel in parcels:
         for jj, pair in enumerate(pairs):
             img_file = (
                 gs_dir
-                / f"{pair[0]}-{pair[1]}_global_signal_estimate_parcel_{parcel}_lag_{lag}.png"
+                / f"parcel_{parcel}"
+                / f"lag_{lag}"
+                / f"{pair[0]}-{pair[1]}_gs_per_roi_mental_lag_{lag}_parcel_{parcel}.png"
             )
             img = mpimg.imread(img_file)
             a[ii, jj].imshow(img)
@@ -169,7 +171,9 @@ for parcel in parcels:
     f.suptitle(f"Parcellation: {parcel}", fontsize=20)
     f.tight_layout()
 
-    f.savefig(gs_dir / f"gs_mental_per_roi_parcel_{parcel}.png", dpi=300)
+    f.savefig(
+        gs_dir / f"parcel_{parcel}" / f"gs_roi_mental_parcel_{parcel}.png", dpi=300
+    )
 
 # %%
 f, a = plt.subplots(1, len(lags), figsize=(14, 5))
@@ -177,7 +181,9 @@ for ii, parcel in enumerate(parcels):
     for jj, lag in enumerate(lags):
         img_file = (
             gs_dir
-            / f"Alert-Sleepy_global_signal_estimate_parcel_{parcel}_lag_{lag}.png"
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"Alert-Sleepy_gs_per_roi_alert_lag_{lag}_parcel_{parcel}.png"
         )
         img = mpimg.imread(img_file)
         a[jj].imshow(img)
@@ -185,5 +191,5 @@ for ii, parcel in enumerate(parcels):
         a[jj].axis("off")
 f.suptitle("Alert - Sleepy", fontsize=20)
 f.tight_layout()
-f.savefig(gs_dir / f"gs_alert_per_roi.png", dpi=300)
+f.savefig(gs_dir / f"parcel_{parcel}" / f"gs_roi_alert_parcel_{parcel}.png", dpi=300)
 # %%

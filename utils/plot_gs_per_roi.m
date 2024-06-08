@@ -16,7 +16,7 @@ for parcel=parcels
             s = split(name,'_');
             scontrast = s{1};
             img = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag),name);
-            out_name = fullfile(res_dir,sprintf('%s_global_signal_estimate_parcel_%d_lag_%d.png',scontrast,parcel,lag));
+            out_name = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag), sprintf('%s_gs_per_roi_mental_lag_%d_parcel_%d.png',scontrast,lag,parcel));
             BrainNet_MapCfg(brain_img,img{1},params,out_name)
         end
     end
@@ -31,7 +31,7 @@ for parcel=parcels
             s = split(name,'_');
             scontrast = s{1};
             img = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag),name);
-            out_name = fullfile(res_dir,sprintf('%s_global_signal_estimate_parcel_%d_lag_%d.png',scontrast,parcel,lag));
+            out_name = fullfile(res_dir,sprintf('parcel_%d',parcel),sprintf('lag_%d',lag),  sprintf('%s_gs_per_roi_alert_lag_%d_parcel_%d.png',scontrast,lag,parcel));
             BrainNet_MapCfg(brain_img,img{1},params,out_name)
         end
     end
