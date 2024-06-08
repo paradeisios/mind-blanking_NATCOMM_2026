@@ -16,16 +16,17 @@ atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 kmeans_dir = bids_dir / "derivatives" / "analysis" / "kmeans"
 # %%
-networks = ["Default", "DorsAttn", "SalVentAttn", "Cont", "Limbic", "SomMot", "Vis"]
-plot_names = [
+networks = [
     "Default",
     "DorsAttn",
-    "VentAttn",
+    "SalVentAttn",
     "Cont",
     "Limbic",
     "SomMot",
-    "vis",
+    "Vis",
+    "Subcort",
 ]
+plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis", "SubCort"]
 
 # %%
 parcels = [100]
@@ -33,20 +34,26 @@ clusters = [3, 4, 5, 6, 7]
 # %%
 for parcel in parcels:
     for cluster in clusters:
+
+        true_parcel = parcel + 19
         with open(
-            kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb"
+            kmeans_dir
+            / f"parcel_{parcel}"
+            / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl",
+            "rb",
         ) as model:
             kmeans = pickle.load(model)
 
         order_file = (
             atlas_dir
-            / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.tsv"
+            / "with_subcortical"
+            / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.tsv"
         )
         order = pd.read_csv(order_file, sep="\t")
 
         # create connectivity matrixes
-        idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
-        patts = np.zeros((parcel, parcel, cluster))
+        idx = np.where(np.tril(np.ones((true_parcel, true_parcel)), k=-1))
+        patts = np.zeros((true_parcel, true_parcel, cluster))
         for i in range(cluster):
             patts[:, :, i][idx] = kmeans.cluster_centers_[i, :]
             patts[:, :, i] = patts[:, :, i] + patts[:, :, i].T
@@ -86,8 +93,6 @@ for parcel in parcels:
             )
             a[i].set_yticks(list(inds.values()), plot_names)
             a[i].set_xticks(list(inds.values()), plot_names)
-            a[i].set_yticks([])
-            a[i].set_xticks([])
 
             a[i].tick_params(axis="both", which="major", labelsize=12)
 
@@ -125,21 +130,30 @@ for parcel in parcels:
                     linewidth=2,
                 )
 
-        # f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
+        f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
         f.tight_layout()
         f.savefig(
-            kmeans_dir / f"patterns_parcel_{parcel}_cluster_{cluster}.png", dpi=300
+            kmeans_dir
+            / f"parcel_{parcel}"
+            / f"patterns_parcel_{parcel}_cluster_{cluster}.png",
+            dpi=300,
         )
 # %%
 for parcel in parcels:
-    f, a = plt.subplots(len(clusters), figsize=(20, 10))
+    f, a = plt.subplots(len(clusters), figsize=(20, 15))
     for ii, cluster in enumerate(clusters):
-        img_file = kmeans_dir / f"patterns_parcel_{parcel}_cluster_{cluster}.png"
+        img_file = (
+            kmeans_dir
+            / f"parcel_{parcel}"
+            / f"patterns_parcel_{parcel}_cluster_{cluster}.png"
+        )
         img = mpimg.imread(img_file)
         a[ii].imshow(img)
         a[ii].set_title(f"Cluster {cluster}")
         a[ii].axis("off")
     f.suptitle(f"Parcellation {parcel}", fontsize=15)
-
-f.savefig(kmeans_dir / f"all_patterns_parcel_{parcel}.png", dpi=300)
+f.tight_layout()
+f.savefig(
+    kmeans_dir / f"parcel_{parcel}" / f"all_patterns_parcel_{parcel}.png", dpi=300
+)
 # %%
