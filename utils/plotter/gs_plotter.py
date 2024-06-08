@@ -25,9 +25,13 @@ atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 parcels = [100]
 lags = [0, 1, 2]
 
-pvals_mental = gs_dir / "gs_results_whole_brain_mental.csv"
+parcel = 100
+
+pvals_mental = (
+    gs_dir / f"parcel_{parcel}" / f"results_global_mental_parcel_{parcel}.csv"
+)
 pvals_mental = pd.read_csv(pvals_mental)
-pvals_alert = gs_dir / "gs_results_whole_brain_alert.csv"
+pvals_alert = gs_dir / f"parcel_{parcel}" / f"results_global_alert_parcel_{parcel}.csv"
 pvals_alert = pd.read_csv(pvals_alert)
 
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
@@ -43,7 +47,12 @@ for ii, parcel in enumerate(parcels):
 
     for jj, lag in enumerate(lags):
         # data io
-        file = gs_dir / f"all_global_per_mental_lag_{lag}_parcel_{parcel}.csv"
+        file = (
+            gs_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}.csv"
+        )
         df = pd.read_csv(file)
 
         # create the pvals
@@ -60,7 +69,7 @@ for ii, parcel in enumerate(parcels):
 
         # setup plot
         plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": mental_order}
-        sns.barplot(**plot_params, ax=a[jj], linewidth=2, capsize=0.1)
+        sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
         # setup annotator
         annotator = Annotator(a[jj], mental_pairs, **plot_params)
@@ -83,7 +92,10 @@ for ii, parcel in enumerate(parcels):
         a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
 
 f.tight_layout()
-f.savefig(gs_dir / "gs_mental_total.png", dpi=300)
+f.savefig(
+    gs_dir / f"parcel_{parcel}" / f"gs_global_mental_parcel_{parcel}.png", dpi=300
+)
+
 # %%
 f, a = plt.subplots(1, len(lags), figsize=(20, 8))
 
@@ -91,7 +103,12 @@ for ii, parcel in enumerate(parcels):
 
     for jj, lag in enumerate(lags):
         # data io
-        file = gs_dir / f"all_global_per_alert_lag_{lag}_parcel_{parcel}.csv"
+        file = (
+            gs_dir
+            / f"parcel_{parcel}"
+            / f"lag_{lag}"
+            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}.csv"
+        )
         df = pd.read_csv(file)
 
         # create the pvals
@@ -108,7 +125,7 @@ for ii, parcel in enumerate(parcels):
 
         # setup plot
         plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": alert_order}
-        sns.barplot(**plot_params, ax=a[jj], linewidth=2, capsize=0.1)
+        sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
         # setup annotator
         annotator = Annotator(a[jj], alert_pairs, **plot_params)
@@ -131,8 +148,7 @@ for ii, parcel in enumerate(parcels):
         a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
 
 f.tight_layout()
-f.savefig(gs_dir / "gs_alert_total.png", dpi=300)
-
+f.savefig(gs_dir / f"parcel_{parcel}" / f"gs_global_alert_parcel_{parcel}.png", dpi=300)
 # %%
 for parcel in parcels:
     pairs = list(itertools.combinations(mental_order, 2))
