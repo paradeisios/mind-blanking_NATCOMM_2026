@@ -76,29 +76,4 @@ kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200, random_state=state
 )
 with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
     pickle.dump(kmeans, f)
-
-# %%
-
-with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "rb") as f:
-    model = pickle.load(f)
-
-stability_order = np.array(
-    [
-        np.std(model.cluster_centers_[i, :])
-        for i in range(model.cluster_centers_.shape[0])
-    ]
-)
-order = stability_order.argsort()[::-1]
-corrected_patterns = model.cluster_centers_[order, :]
-
-labels = model.labels_
-for i in range(len(labels)):
-    labels[i] = np.where(order == labels[i])[0][0]
-
-savedict = {"main_patterns": corrected_patterns, "pattern_labels": labels}
-
-sio.savemat(
-    kmeans_dir / f"corrected_patterns_parcel_{parcel}_cluster_{cluster}.mat", savedict
-)
-# %%
 # %%
