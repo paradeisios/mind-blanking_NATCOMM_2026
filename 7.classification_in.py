@@ -42,9 +42,15 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 classification_dir = bids_dir / "derivatives" / "analysis" / "classification"
 
-(classification_dir / "dataframes").mkdir(parents=True, exist_ok=True)
-(classification_dir / "models").mkdir(parents=True, exist_ok=True)
-(classification_dir / "inspectors").mkdir(parents=True, exist_ok=True)
+(classification_dir / f"parcel_{parcel}" / "in" / "dataframes").mkdir(
+    parents=True, exist_ok=True
+)
+(classification_dir / f"parcel_{parcel}" / "in" / "models").mkdir(
+    parents=True, exist_ok=True
+)
+(classification_dir / f"parcel_{parcel}" / "in" / "inspectors").mkdir(
+    parents=True, exist_ok=True
+)
 
 
 state = 2024
@@ -60,7 +66,8 @@ X = ["conn.*"]
 X_types = {x.split(".")[0]: [x] for x in X}
 
 # %%
-df = get_pattern_dataset(parcel, pattern_dir)
+parcel_pattern_dir = pattern_dir / f"parcel_{100}"
+df = get_pattern_dataset(parcel, parcel_pattern_dir, gs=False, fit=True)
 
 # %%
 for model in models:
@@ -105,22 +112,28 @@ for model in models:
 
     scores.to_csv(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "dataframes"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_in_prediction_scores.csv"
+        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_scores.csv"
     )
 
     with open(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "models"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_in_prediction_model.pkl",
+        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
 
     with open(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "inspectors"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_in_prediction_inspector.pkl",
+        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)
@@ -170,22 +183,28 @@ for model in models:
 
     scores.to_csv(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "dataframes"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_scores.csv"
+        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_scores.csv"
     )
 
     with open(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "models"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_model.pkl",
+        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
 
     with open(
         classification_dir
+        / f"parcel_{parcel}"
+        / "in"
         / "inspectors"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_inspector.pkl",
+        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)
