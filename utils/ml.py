@@ -27,9 +27,9 @@ def get_creator(model, n_estimators=1000, random_state=2024):
         case "svm":
             creator.add(
                 "svm",
-                C=[1e-2, 1e-1, 1e1],
-                gamma=[1e-2, 1e-1, 1e1],
-                kernel=["poly", "rbf", "sigmoid"],
+                C=[1e-1, 1e1],
+                gamma=[1e-1, 1e1],
+                kernel=["rbf", "sigmoid"],
                 name=model,
             )
         case "rf":
@@ -37,10 +37,8 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 "rf",
                 n_estimators=n_estimators,
                 criterion=["entropy", "gini"],
-                max_depth=[5, 25, 45],
-                min_samples_split=[8, 11, 15],
-                max_features=[100, 200, 300],
-                n_jobs=-1,
+                max_depth=[5, 20],
+                max_features=["sqrt", "log"],
                 random_state=random_state,
                 name=model,
             )
@@ -50,10 +48,8 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 "et",
                 n_estimators=n_estimators,
                 criterion=["entropy", "gini"],
-                max_depth=[5, 25, 45],
-                min_samples_split=[8, 11, 15],
-                max_features=[100, 200, 300],
-                n_jobs=-1,
+                max_depth=[5, 20],
+                max_features=["sqrt", "log"],
                 random_state=random_state,
                 name=model,
             )
@@ -61,7 +57,6 @@ def get_creator(model, n_estimators=1000, random_state=2024):
             creator.add(
                 "ada",
                 n_estimators=n_estimators,
-                n_jobs=-1,
                 random_state=random_state,
                 name=model,
             )
@@ -69,17 +64,15 @@ def get_creator(model, n_estimators=1000, random_state=2024):
             creator.add(
                 XGBClassifier(),
                 n_estimators=n_estimators,
-                n_jobs=-1,
                 random_state=random_state,
                 name=model,
             )
         case "brf":
             creator.add(
                 BalancedRandomForestClassifier(),
-                criterion=["gini", "entropy"],
-                max_depth=[5, 10, 15],
-                min_samples_split=[2, 6, 12],
-                max_features=[8, 10, 15],
+                criterion=["entropy", "gini"],
+                max_depth=[5, 20],
+                max_features=["sqrt", "log"],
                 name=model,
             )
 

@@ -106,7 +106,7 @@ for model in models:
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=-1,
+        n_jobs=20,
         seed=state,
     )
 
@@ -115,7 +115,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "dataframes"
-        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_scores.csv"
+        / f"{model}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_scores.csv"
     )
 
     with open(
@@ -123,7 +123,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "models"
-        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_model.pkl",
+        / f"{model}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
@@ -133,7 +133,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "inspectors"
-        / f"{scores['model'][0]}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_inspector.pkl",
+        / f"{model}_in_sample_classify_mental_lag_{lag}_parcel_{parcel}_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)
@@ -177,7 +177,7 @@ for model in models:
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=-1,
+        n_jobs=20,
         seed=state,
     )
 
@@ -186,7 +186,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "dataframes"
-        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_scores.csv"
+        / f"{model}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_scores.csv"
     )
 
     with open(
@@ -194,7 +194,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "models"
-        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_model.pkl",
+        / f"{model}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_model.pkl",
         "wb",
     ) as f:
         pickle.dump(estimator, f)
@@ -204,7 +204,7 @@ for model in models:
         / f"parcel_{parcel}"
         / "in"
         / "inspectors"
-        / f"{scores['model'][0]}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_inspector.pkl",
+        / f"{model}_in_sample_classify_alert_lag_{lag}_parcel_{parcel}_inspector.pkl",
         "wb",
     ) as f:
         pickle.dump(inspector, f)

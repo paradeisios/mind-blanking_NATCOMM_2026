@@ -1,4 +1,4 @@
-NJOBS=16
+NJOBS=1
 
 lags=`python list_lags.py`
 parcels=`python list_parcel.py`
