@@ -38,7 +38,7 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 n_estimators=n_estimators,
                 criterion=["entropy", "gini"],
                 max_depth=[5, 20],
-                max_features=["sqrt", "log"],
+                max_features=["sqrt", "log2"],
                 random_state=random_state,
                 name=model,
             )
@@ -49,7 +49,7 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 n_estimators=n_estimators,
                 criterion=["entropy", "gini"],
                 max_depth=[5, 20],
-                max_features=["sqrt", "log"],
+                max_features=["sqrt", "log2"],
                 random_state=random_state,
                 name=model,
             )
@@ -72,7 +72,7 @@ def get_creator(model, n_estimators=1000, random_state=2024):
                 BalancedRandomForestClassifier(),
                 criterion=["entropy", "gini"],
                 max_depth=[5, 20],
-                max_features=["sqrt", "log"],
+                max_features=["sqrt", "log2"],
                 name=model,
             )
 
