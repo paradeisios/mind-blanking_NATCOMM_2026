@@ -24,10 +24,9 @@ mental_pairs = list(itertools.combinations(mental_order, 2))
 # %%
 parcel = 100
 
-metric = "cosine_similarity"  # euclidean_distance or cosine similarity
 # %%
 item = "mental"  # mental or alert
-metric = "cosine_similarity"  # euclidean_distance or cosine similarity
+metric = "cosine_similarity"  # euclidean_distance or cosine_similarity
 
 file = (
     distances_dir / f"parcel_{parcel}" / f"results_{metric}_{item}_parcel_{parcel}.csv"
@@ -55,7 +54,7 @@ for cluster in clusters:
 
         for pattern in range(1, cluster + 1):
 
-            plot_offset = pattern * 0.5
+            plot_offset = pattern * offset_x
 
             tmp_pattern = tmp.query("centroid == @pattern")
             panova = tmp_pattern["panov"].unique()[0]
