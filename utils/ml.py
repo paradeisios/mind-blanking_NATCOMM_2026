@@ -55,7 +55,7 @@ def get_creator(model, n_estimators=1000, random_state=2024):
             )
         case "ada":
             creator.add(
-                "ada",
+                "adaboost",
                 n_estimators=n_estimators,
                 random_state=random_state,
                 name=model,
