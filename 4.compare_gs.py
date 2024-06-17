@@ -23,8 +23,8 @@ subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 atlas_list = [100]
 lags = [0, 1, 2]
 
-fit_events = False
-gs_included = False
+fit_events = [True, False]
+gs_included = [False]
 # %%
 pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
 
@@ -276,15 +276,19 @@ for parcel in atlas_list:
 
 to_analyze = ["mental", "alert"]
 
-for item in to_analyze:
-    for parcel in atlas_list:
-        for lag in lags:
-            assert (
-                out_dir
-                / f"parcel_{parcel}"
-                / f"lag_{lag}"
-                / f"gs_roi_per_{item}_lag_{lag}_parcel_{parcel}.csv"
-            ).exists()
+for gs in gs_included:
+    for fit in fit_events:
+        for item in to_analyze:
+            for parcel in atlas_list:
+                for lag in lags:
+                    assert (
+                        out_dir
+                        / f"parcel_{parcel}"
+                        / f"gs_{gs}"
+                        / f"fit_events_{fit}"
+                        / f"lag_{lag}"
+                        / f"gs_roi_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+                    ).exists()
 # %%
 mental_pairs = [
     ["MINDBLANK", "MINDWANDER"],
@@ -307,19 +311,19 @@ atlas_map_file = (
     / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.tsv"
 )
 
-
-for item, pairs in zip(to_analyze, [mental_pairs, alert_pairs]):
-    for parcel in atlas_list:
-        for lag in lags:
-            compare_gs_per_roi(
-                item=item,
-                gs_dir=out_dir,
-                pairs=pairs,
-                lag=lag,
-                parcel=parcel,
-                atlas_file=atlas_file,
-                atlas_map_file=atlas_map_file,
-            )
-
-
-# %%
+for gs in gs_included:
+    for fit in fit_events:
+        for item, pairs in zip(to_analyze, [mental_pairs, alert_pairs]):
+            for parcel in atlas_list:
+                for lag in lags:
+                    compare_gs_per_roi(
+                        item=item,
+                        gs_dir=out_dir,
+                        pairs=pairs,
+                        lag=lag,
+                        parcel=parcel,
+                        atlas_file=atlas_file,
+                        atlas_map_file=atlas_map_file,
+                        gs=gs,
+                        fit=fit,
+                    )

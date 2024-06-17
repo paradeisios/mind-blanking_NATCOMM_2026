@@ -81,12 +81,16 @@ def apply_norm_to_columns(group, parcel):
     return normed_columns
 
 
-def compare_gs_per_roi(item, gs_dir, pairs, lag, parcel, atlas_file, atlas_map_file):
+def compare_gs_per_roi(
+    item, gs_dir, pairs, lag, parcel, atlas_file, atlas_map_file, gs, fit
+):
 
     res_file = (
         gs_dir
         / f"parcel_{parcel}"
-        / f"results_roi_{item}_lag_{lag}_parcel_{parcel}.csv"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"results_roi_{item}_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
     )
     df = pd.read_csv(res_file)
 
@@ -117,8 +121,10 @@ def compare_gs_per_roi(item, gs_dir, pairs, lag, parcel, atlas_file, atlas_map_f
         out_name = (
             gs_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
             / f"lag_{lag}"
-            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}.nii.gz"
+            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.nii.gz"
         )
         nb.save(new_img, out_name)
 
@@ -140,7 +146,9 @@ def compare_gs_per_roi(item, gs_dir, pairs, lag, parcel, atlas_file, atlas_map_f
         out_name = (
             gs_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
             / f"lag_{lag}"
-            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}.csv"
+            / f"{pair[0]}-{pair[1]}_gs_per_roi_{item}_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
         )
         df_sign.to_csv(out_name, index=None)
