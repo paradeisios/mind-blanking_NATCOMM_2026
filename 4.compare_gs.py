@@ -23,7 +23,7 @@ subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 atlas_list = [100]
 lags = [0, 1, 2]
 
-fit_events = True
+fit_events = False
 gs_included = False
 # %%
 pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
@@ -71,12 +71,21 @@ for lag in lags:
 
         df = pd.concat(dfs)
         df = df.replace({"report": {"NORECALL": "MINDBLANK"}})
-        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        (
+            out_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
+            / f"lag_{lag}"
+        ).mkdir(exist_ok=True, parents=True)
+
         df.to_csv(
             out_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
             / f"lag_{lag}"
-            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}.csv",
+            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.csv",
             index=None,
         )
 pbar.close()
@@ -126,12 +135,21 @@ for lag in lags:
                 )
 
         df = pd.concat(dfs)
-        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        (
+            out_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
+            / f"lag_{lag}"
+        ).mkdir(exist_ok=True, parents=True)
+
         df.to_csv(
             out_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
             / f"lag_{lag}"
-            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}.csv",
+            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.csv",
             index=None,
         )
 pbar.close()
@@ -176,15 +194,23 @@ for parcel in atlas_list:
 
         df = df.replace({"state": {"NORECALL": "MINDBLANK"}})
 
-        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        (
+            out_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
+            / f"lag_{lag}"
+        ).mkdir(exist_ok=True, parents=True)
+
         df.to_csv(
             out_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
             / f"lag_{lag}"
-            / f"gs_roi_per_mental_lag_{lag}_parcel_{parcel}.csv",
+            / f"gs_roi_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.csv",
             index=None,
         )
-
 # %%
 for parcel in atlas_list:
     for lag in lags:
@@ -226,12 +252,21 @@ for parcel in atlas_list:
             {"state": {"ExAlert": "Alert"}, "state": {"ExSleepy", "Sleepy"}}
         )
 
-        (out_dir / f"parcel_{parcel}" / f"lag_{lag}").mkdir(exist_ok=True, parents=True)
+        (
+            out_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
+            / f"lag_{lag}"
+        ).mkdir(exist_ok=True, parents=True)
+
         df.to_csv(
             out_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs_included}"
+            / f"fit_events_{fit_events}"
             / f"lag_{lag}"
-            / f"gs_roi_per_alert_lag_{lag}_parcel_{parcel}.csv",
+            / f"gs_roi_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.csv",
             index=None,
         )
 

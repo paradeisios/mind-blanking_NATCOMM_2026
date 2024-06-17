@@ -67,7 +67,7 @@ atlas_list = [100]
 
 TR = 1.56
 
-fit_events = True
+fit_events = False
 gs = False
 cleaner = False
 

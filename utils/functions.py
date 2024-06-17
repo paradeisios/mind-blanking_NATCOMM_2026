@@ -244,7 +244,9 @@ def fit_first_level_glm(
     out_dir = Path(f"/data/project/mb_monash/bids/derivatives/first_level/{sub}/{run}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    out_name = out_dir / f"{sub}_{run}_events_{fit_events}_glm_residuals.nii.gz"
+    out_name = (
+        out_dir / f"{sub}_{run}_fit_events_{fit_events}_gs_{gs}_glm_residuals.nii.gz"
+    )
 
     nb.save(fmri_glm.residuals[0], out_name)
 
