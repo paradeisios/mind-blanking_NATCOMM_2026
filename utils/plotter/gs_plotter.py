@@ -191,8 +191,10 @@ for parcel in parcels:
             img_file = (
                 gs_dir
                 / f"parcel_{parcel}"
+                / f"gs_{gs}"
+                / f"fit_events_{fit}"
                 / f"lag_{lag}"
-                / f"{pair[0]}-{pair[1]}_gs_per_roi_mental_lag_{lag}_parcel_{parcel}.png"
+                / f"{pair[0]}-{pair[1]}_gs_per_roi_mental_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png"
             )
             img = mpimg.imread(img_file)
             a[ii, jj].imshow(img)
@@ -203,7 +205,12 @@ for parcel in parcels:
     f.tight_layout()
 
     f.savefig(
-        gs_dir / f"parcel_{parcel}" / f"gs_roi_mental_parcel_{parcel}.png", dpi=300
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"gs_roi_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
+        dpi=300,
     )
 
 # %%
@@ -213,8 +220,10 @@ for ii, parcel in enumerate(parcels):
         img_file = (
             gs_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
             / f"lag_{lag}"
-            / f"Alert-Sleepy_gs_per_roi_alert_lag_{lag}_parcel_{parcel}.png"
+            / f"Alert-Sleepy_gs_per_roi_alert_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png"
         )
         img = mpimg.imread(img_file)
         a[jj].imshow(img)
@@ -222,5 +231,12 @@ for ii, parcel in enumerate(parcels):
         a[jj].axis("off")
 f.suptitle("Alert - Sleepy", fontsize=20)
 f.tight_layout()
-f.savefig(gs_dir / f"parcel_{parcel}" / f"gs_roi_alert_parcel_{parcel}.png", dpi=300)
+f.savefig(
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"gs_roi_alert_parcel_{parcel}.png",
+    dpi=300,
+)
 # %%
