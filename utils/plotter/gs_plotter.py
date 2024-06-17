@@ -25,13 +25,28 @@ atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 parcels = [100]
 lags = [0, 1, 2]
 
+gs = False
+fit = False
+
 parcel = 100
 
+# %%
+
 pvals_mental = (
-    gs_dir / f"parcel_{parcel}" / f"results_global_mental_parcel_{parcel}.csv"
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"results_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
 )
 pvals_mental = pd.read_csv(pvals_mental)
-pvals_alert = gs_dir / f"parcel_{parcel}" / f"results_global_alert_parcel_{parcel}.csv"
+pvals_alert = (
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"results_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+)
 pvals_alert = pd.read_csv(pvals_alert)
 
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
@@ -50,8 +65,10 @@ for ii, parcel in enumerate(parcels):
         file = (
             gs_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
             / f"lag_{lag}"
-            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}.csv"
+            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
         )
         df = pd.read_csv(file)
 
@@ -93,7 +110,12 @@ for ii, parcel in enumerate(parcels):
 
 f.tight_layout()
 f.savefig(
-    gs_dir / f"parcel_{parcel}" / f"gs_global_mental_parcel_{parcel}.png", dpi=300
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"gs_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
+    dpi=300,
 )
 
 # %%
@@ -106,8 +128,10 @@ for ii, parcel in enumerate(parcels):
         file = (
             gs_dir
             / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
             / f"lag_{lag}"
-            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}.csv"
+            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
         )
         df = pd.read_csv(file)
 
@@ -148,7 +172,14 @@ for ii, parcel in enumerate(parcels):
         a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
 
 f.tight_layout()
-f.savefig(gs_dir / f"parcel_{parcel}" / f"gs_global_alert_parcel_{parcel}.png", dpi=300)
+f.savefig(
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"gs_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
+    dpi=300,
+)
 # %%
 for parcel in parcels:
     pairs = list(itertools.combinations(mental_order, 2))
