@@ -40,7 +40,7 @@ parser.add_argument(
     nargs=1,
     type=bool,
     help="Select roi with events fit.",
-    default=True,
+    default=False,
 )
 
 args = parser.parse_args()
@@ -74,7 +74,15 @@ data = df.filter(like="conn").values
 kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200, random_state=state).fit(
     data
 )
-(kmeans_dir / f"parcel_{parcel}").mkdir(parents=True, exist_ok=True)
-with open(kmeans_dir / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl", "wb") as f:
+(kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
+    parents=True, exist_ok=True
+)
+with open(
+    kmeans_dir
+    / f"kmeans_model_parcel_{parcel}_k_{cluster}_gs_{gs}_fit_events_{fit}.pkl",
+    "wb",
+) as f:
     pickle.dump(kmeans, f)
+
+print(fit, gs)
 # %%
