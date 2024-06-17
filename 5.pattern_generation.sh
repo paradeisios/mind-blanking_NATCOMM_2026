@@ -3,6 +3,7 @@ NJOBS=16
 subs=`python list_subject.py`
 parcels=`python list_parcel.py`
 
+
 n_subs=`echo $subs | wc -w`
 n_parcels=`echo $parcels | wc -w`
 
@@ -13,6 +14,6 @@ read -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]
 then
-    parallel -j $NJOBS --joblog parcellation_job.log --resume --resume-failed --tag --delay 1 python 5.pattern_generation.py --sub={1}  --parcel={2} ::: $subs ::: $parcels
+    parallel -j $NJOBS --joblog parcellation_job.log --resume --resume-failed --tag --delay 1 python 5.pattern_generation.py --sub={1}  --parcel={2} ::: $subs ::: $parcels 
 
 fi

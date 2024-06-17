@@ -58,6 +58,8 @@ if isinstance(gs, list):
 
 if isinstance(fit, list):
     fit = fit[0]
+
+print(gs, fit)
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 roi_dir = bids_dir / "derivatives" / "roi"
@@ -92,7 +94,6 @@ alert_lag2 = []
 
 runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
 for run in runs:
-    print()
     roi_file = list(
         (roi_dir / sub).glob(
             f"Sig_file_{sub}_run_0{run}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.txt"
@@ -163,9 +164,11 @@ patt_df["alert_lag2"] = np.concatenate(alert_lag2)
 out_name = (
     out_dir
     / f"parcel_{100}"
-    / f"{sub}_parcel_{parcel}_gs_{gs}_fit-events_{fit}_patterns.csv.gz"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"{sub}_parcel_{parcel}_gs_{gs}_fit_events_{fit}_patterns.csv.gz"
 )
-(out_dir / f"parcel_{100}").mkdir(parents=True, exist_ok=True)
+(out_dir / f"parcel_{100}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
+    parents=True, exist_ok=True
+)
 patt_df.to_csv(out_name, index=None, compression="gzip")
-# %%
-print(f"Subject {sub}, Parcel {parcel} done")
