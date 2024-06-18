@@ -31,6 +31,9 @@ plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis", "SubCort"]
 # %%
 parcels = [100]
 clusters = [3, 4, 5, 6, 7]
+
+gs = False
+fit = False
 # %%
 for parcel in parcels:
     for cluster in clusters:
@@ -39,7 +42,9 @@ for parcel in parcels:
         with open(
             kmeans_dir
             / f"parcel_{parcel}"
-            / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl",
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
+            / f"kmeans_model_parcel_{parcel}_k_{cluster}_gs_{gs}_fit_events_{fit}.pkl",
             "rb",
         ) as model:
             kmeans = pickle.load(model)
@@ -135,7 +140,9 @@ for parcel in parcels:
         f.savefig(
             kmeans_dir
             / f"parcel_{parcel}"
-            / f"patterns_parcel_{parcel}_cluster_{cluster}.png",
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
+            / f"patterns_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit_events_{fit}.png",
             dpi=300,
         )
 # %%

@@ -40,7 +40,7 @@ parser.add_argument(
     nargs=1,
     type=bool,
     help="Select roi with events fit.",
-    default=False,
+    default=True,
 )
 
 args = parser.parse_args()

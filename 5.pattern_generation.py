@@ -163,7 +163,7 @@ patt_df["alert_lag2"] = np.concatenate(alert_lag2)
 
 out_name = (
     out_dir
-    / f"parcel_{100}"
+    / f"parcel_{parcel}"
     / f"gs_{gs}"
     / f"fit_events_{fit}"
     / f"{sub}_parcel_{parcel}_gs_{gs}_fit_events_{fit}_patterns.csv.gz"
