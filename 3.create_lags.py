@@ -10,10 +10,12 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 out_dir = bids_dir / "derivatives" / "analysis" / "lags"
 out_dir.mkdir(exist_ok=True, parents=True)
 
-lags = [0, 1, 2, 3]
+lags = [0, 1, 2]
 # %%
 subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 TR = 1.56
+
+length = np.round(10 / 1.56).astype(int)
 # %%
 for lag in lags:
     for sub in subject_list:
@@ -33,28 +35,30 @@ for lag in lags:
             events["duration"] = np.floor((events["duration"] / TR)).astype(int)
 
             # get mental state reports
+            pattern = "|".join(["MINDBLANK", "MINDWANDER", "ONTASK", "NORECALL"])
             state_events = events.query(
-                "trial_type.str.contains('State') and not trial_type.str.contains('Sleepy') and not trial_type.str.contains('Alert')"
+                "trial_type.str.contains(@pattern)", engine="python"
             )
 
             state_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in state_events.iterrows():
                 onset = row["onset"] + lag
-                state_array[onset : onset + 4] = (
+                state_array[onset : onset + length] = (
                     row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
             # get alert reports
+            pattern = "|".join(["ExAlert", "Alert", "Sleepy", "ExSleepy"])
             alert_events = events.query(
-                "trial_type.str.contains('State') and  (trial_type.str.contains('Sleepy') or  trial_type.str.contains('Alert'))"
+                "trial_type.str.contains(@pattern)", engine="python"
             )
 
             alert_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in alert_events.iterrows():
                 onset = row["onset"] + lag
-                alert_array[onset : onset + 4] = (
+                alert_array[onset : onset + length] = (
                     row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
@@ -84,28 +88,26 @@ for lag in lags:
     events["duration"] = np.floor((events["duration"] / TR)).astype(int)
 
     # get mental state reports
-    state_events = events.query(
-        "trial_type.str.contains('State') and not trial_type.str.contains('Q3')"
-    )
+    pattern = "|".join(["MINDBLANK", "MINDWANDER", "ONTASK", "NORECALL"])
+    state_events = events.query("trial_type.str.contains(@pattern)", engine="python")
 
     state_array = np.repeat("-1", img_scans).astype(object)
 
     for ii, row in state_events.iterrows():
         onset = row["onset"] + lag
-        state_array[onset : onset + 4] = (
+        state_array[onset : onset + length] = (
             row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
         )
 
     # get alert reports
-    alert_events = events.query(
-        "trial_type.str.contains('Q3') and trial_type.str.contains('State') and not trial_type.str.contains('Resp')"
-    )
+    pattern = "|".join(["ExAlert", "Alert", "Sleepy", "ExSleepy"])
+    alert_events = events.query("trial_type.str.contains(@pattern)", engine="python")
 
     alert_array = np.repeat("-1", img_scans).astype(object)
 
     for ii, row in alert_events.iterrows():
         onset = row["onset"] + lag
-        alert_array[onset : onset + 4] = (
+        alert_array[onset : onset + length] = (
             row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
         )
 
