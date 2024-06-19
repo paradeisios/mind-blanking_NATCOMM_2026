@@ -29,33 +29,33 @@ for lag in lags:
             img = nb.load(img_file)
             img_scans = img.shape[-1]
 
-            events["Onset"] = np.floor((events["Onset"] / TR)).astype(int)
-            events["Duration"] = np.floor((events["Duration"] / TR)).astype(int)
+            events["onset"] = np.floor((events["onset"] / TR)).astype(int)
+            events["duration"] = np.floor((events["duration"] / TR)).astype(int)
 
             # get mental state reports
             state_events = events.query(
-                "Type.str.contains('State') and not Type.str.contains('Sleepy') and not  Type.str.contains('Alert')"
+                "trial_type.str.contains('State') and not trial_type.str.contains('Sleepy') and not trial_type.str.contains('Alert')"
             )
 
             state_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in state_events.iterrows():
-                onset = row["Onset"] + lag
+                onset = row["onset"] + lag
                 state_array[onset : onset + 4] = (
-                    row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
+                    row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
             # get alert reports
             alert_events = events.query(
-                "Type.str.contains('State') and  (Type.str.contains('Sleepy') or  Type.str.contains('Alert'))"
+                "trial_type.str.contains('State') and  (trial_type.str.contains('Sleepy') or  trial_type.str.contains('Alert'))"
             )
 
             alert_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in alert_events.iterrows():
-                onset = row["Onset"] + lag
+                onset = row["onset"] + lag
                 alert_array[onset : onset + 4] = (
-                    row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
+                    row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
 
             state_df = pd.DataFrame(state_array)
@@ -80,33 +80,33 @@ for lag in lags:
     img = nb.load(img_file)
     img_scans = img.shape[-1]
 
-    events["Onset"] = np.floor((events["Onset"] / TR)).astype(int)
-    events["Duration"] = np.floor((events["Duration"] / TR)).astype(int)
+    events["onset"] = np.floor((events["onset"] / TR)).astype(int)
+    events["duration"] = np.floor((events["duration"] / TR)).astype(int)
 
     # get mental state reports
     state_events = events.query(
-        "Type.str.contains('State') and not Type.str.contains('Q3')"
+        "trial_type.str.contains('State') and not trial_type.str.contains('Q3')"
     )
 
     state_array = np.repeat("-1", img_scans).astype(object)
 
     for ii, row in state_events.iterrows():
-        onset = row["Onset"] + lag
+        onset = row["onset"] + lag
         state_array[onset : onset + 4] = (
-            row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
+            row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
         )
 
     # get alert reports
     alert_events = events.query(
-        "Type.str.contains('Q3') and Type.str.contains('State') and not Type.str.contains('Resp')"
+        "trial_type.str.contains('Q3') and trial_type.str.contains('State') and not trial_type.str.contains('Resp')"
     )
 
     alert_array = np.repeat("-1", img_scans).astype(object)
 
     for ii, row in alert_events.iterrows():
-        onset = row["Onset"] + lag
+        onset = row["onset"] + lag
         alert_array[onset : onset + 4] = (
-            row["Type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
+            row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
         )
 
     state_df = pd.DataFrame(state_array)

@@ -16,7 +16,7 @@ from nipype import (
 )
 
 
-from nipype.interfaces.fsl import ApplyMask, ImageMaths
+from nipype.interfaces.fsl import ApplyMask, GLM
 
 from nipype import config, logging
 
@@ -67,21 +67,26 @@ atlas_list = [100]
 
 TR = 1.56
 
-fit_events = False
+fit_events = [True, False]
 gs = False
 cleaner = False
 
 # %%
-for subject in subject_list_full:
-    subject_list = [subject]
+for subject_list in subject_list_full:
+
+    subject_list = [subject_list]
+
     infosource = Node(
-        IdentityInterface(fields=["subject_list", "run_list", "atlas_list"]),
+        IdentityInterface(
+            fields=["subject_list", "run_list", "atlas_list", "fit_events"]
+        ),
         name="infosource",
     )
     infosource.iterables = [
         ("subject_list", subject_list),
         ("run_list", run_list),
         ("atlas_list", atlas_list),
+        ("fit_events", fit_events),
     ]
 
     templates = {
@@ -98,24 +103,33 @@ for subject in subject_list_full:
     sink = Node(DataSink(), name="sink")
     sink.inputs.base_directory = str(deriv_dir)
 
-    glm = Node(
+    desmat = Node(
         Function(
             input_names=[
-                "func",
+                "subject_list",
+                "run_list",
                 "conf_file",
                 "events_file",
-                "TR",
                 "fit_events",
+                "TR",
+                "res_dir",
                 "gs",
             ],
-            output_names=["glm_res"],
-            function=fit_first_level_glm,
+            output_names=["out_name"],
+            function=create_design_matrix,
         ),
-        name="glm",
+        name="desmat",
     )
-    glm.inputs.TR = TR
-    glm.inputs.fit_events = fit_events
-    glm.inputs.gs = False
+
+    desmat.inputs.TR = TR
+    desmat.inputs.res_dir = deriv_dir
+    desmat.inputs.gs = gs
+
+    glm = Node(GLM(), name="glm")
+    glm.inputs.out_res_name = "glm_res.nii"
+    glm.inputs.out_file = "glm.nii"
+    glm.inputs.demean = False
+    glm.inputs.output_type = "NIFTI"
 
     bpf = Node(
         Function(
@@ -161,7 +175,6 @@ for subject in subject_list_full:
     )
     roi_t.inputs.res_dir = deriv_dir
     roi_t.inputs.gs = gs
-    roi_t.inputs.fit_events = fit_events
 
     clean = Node(
         Function(
@@ -185,27 +198,34 @@ for subject in subject_list_full:
     denoise_wf.connect(infosource, "run_list", selectfiles, "run_list")
     denoise_wf.connect(infosource, "atlas_list", selectfiles, "atlas_list")
 
-    denoise_wf.connect(selectfiles, "func", glm, "func")
-    denoise_wf.connect(selectfiles, "events_file", glm, "events_file")
-    denoise_wf.connect(selectfiles, "conf_file", glm, "conf_file")
+    denoise_wf.connect(infosource, "subject_list", desmat, "subject_list")
+    denoise_wf.connect(infosource, "run_list", desmat, "run_list")
+    denoise_wf.connect(infosource, "fit_events", desmat, "fit_events")
+    denoise_wf.connect(selectfiles, "events_file", desmat, "events_file")
+    denoise_wf.connect(selectfiles, "conf_file", desmat, "conf_file")
 
     denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
     denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
 
-    denoise_wf.connect(glm, "glm_res", bpf, "signal")
+    denoise_wf.connect(selectfiles, "func", glm, "in_file")
+    denoise_wf.connect(desmat, "out_name", glm, "design")
+    denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
+
+    denoise_wf.connect(glm, "out_res", bpf, "signal")
 
     denoise_wf.connect(infosource, "subject_list", roi_t, "subject_list")
     denoise_wf.connect(infosource, "run_list", roi_t, "run_list")
     denoise_wf.connect(infosource, "atlas_list", roi_t, "atlas_list")
+    denoise_wf.connect(infosource, "fit_events", roi_t, "fit_events")
     denoise_wf.connect(selectfiles, "atlas_file", roi_t, "atlas_file")
     denoise_wf.connect(bpf, "out_files", roi_t, "func")
     denoise_wf.connect(mask, "out_file", roi_t, "mask")
 
-    denoise_wf.connect(mask, "out_file", sink, "final_mask")
-
     if cleaner:
         denoise_wf.connect(infosource, "subject_list", clean, "subject_list")
         denoise_wf.connect(infosource, "run_list", clean, "run_list")
+        denoise_wf.connect(infosource, "atlas_list", clean, "atlas_list")
+        denoise_wf.connect(infosource, "fit_events", clean, "fit_events")
         denoise_wf.connect(roi_t, "done", clean, "out_name")
 
     denoise_wf.write_graph(
@@ -218,5 +238,7 @@ for subject in subject_list_full:
         simple_form=True,
         dotfilename=deriv_dir / "denoise_pipeline_flat.png",
     )
-    denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 12})
+    denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 4})
+
+    shutil.rmtree((deriv_dir / "denoise_wf"), ignore_errors=False, onerror=None)
 # %%

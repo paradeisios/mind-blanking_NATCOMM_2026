@@ -1,13 +1,18 @@
-def filter_confound_file(confounds, res_dir, gs=False):
+def create_design_matrix(
+    subject_list, run_list, conf_file, events_file, fit_events, TR, res_dir, gs
+):
 
-    import string
-    import random
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+
     import pandas as pd
     import numpy as np
 
     from scipy.special import legendre
 
-    df = pd.read_csv(confounds, sep="\t")
+    from nilearn.glm.first_level import compute_regressor
+
+    df = pd.read_csv(conf_file, sep="\t")
 
     outliers = [x for x in df.columns if "motion_outlier" in x]
 
@@ -21,37 +26,82 @@ def filter_confound_file(confounds, res_dir, gs=False):
     csfnoise = ["c_comp_cor_{:02d}".format(x) for x in range(5)]
     wmnoise = ["w_comp_cor_{:02d}".format(x) for x in range(5)]
 
-    # standardize
-    to_norm = df[realign_params + csfnoise + wmnoise]
-    to_norm = to_norm.fillna(0)
-    df_norm = (to_norm - to_norm.mean()) / to_norm.std()
+    to_detrend = df[realign_params + csfnoise + wmnoise]
+    to_detrend = to_detrend.fillna(0)
+    to_detrend = (to_detrend - to_detrend.mean()) / to_detrend.std()
 
     # detrend
-    for col in range(df_norm.shape[1]):
+    bad_columns = np.where(df[outliers] != 0)[0]
+    for col in range(to_detrend.shape[1]):
 
-        colvals = df_norm.iloc[:, col]
+        # detrend all with line from non outliers
+        colvals = to_detrend.iloc[:, col].drop(bad_columns)
 
         a, b = np.polyfit(np.array(range(len(colvals))), colvals, 1)
-        line = a * np.array(range(len(colvals))) + b
-        df_norm.iloc[:, col] = df_norm.iloc[:, col] - line
+        line = a * np.array(range(len(to_detrend.iloc[:, col]))) + b
+        to_detrend.iloc[:, col] = to_detrend.iloc[:, col] - line
 
     # demean and detrend
     const = legendre(0)(np.linspace(-1, 1, df.shape[0])[:, None])
     line = legendre(1)(np.linspace(-1, 1, df.shape[0])[:, None])
 
+    desmat = np.c_[const, line, to_detrend.values, df[outliers].values]
+
     if gs:
-        vals = np.c_[const, line, df_norm.values, df[outliers].vals, df["gs"].values]
-    else:
-        vals = np.c_[const, line, df_norm.values, df[outliers].values]
+        desmat = np.c_[desmat, df["global_signal"].values]
 
-    letters = string.ascii_lowercase
-    name = "".join(random.choice(letters) for i in range(6))
-    out_name = res_dir / "tmp" / name
-    out_name.mkdir(exist_ok=True, parents=True)
-    np.savetxt(out_name / f"{confounds.split('_')[3]}_desmat.txt", vals)
+    if fit_events:
 
-    confound_txt = str(out_name / f"{confounds.split('_')[3]}_desmat.txt")
-    return confound_txt
+        events_desmat = np.zeros(desmat.shape[0])
+
+        events = pd.read_csv(events_file, sep="\t")
+        events = events.loc[
+            ~np.isin(
+                events["trial_type"],
+                [
+                    "ONTASK",
+                    "MINDWANDER",
+                    "MINDBLANK",
+                    "NORECALL",
+                    "Alert",
+                    "ExAlert",
+                    "Sleepy",
+                    "ExSleepy",
+                ],
+            )
+        ]
+        frame_times = np.arange(events_desmat.shape[0]) * TR
+
+        for ii, group in events.groupby("trial_type"):
+            mat = np.array(
+                [group.onset, group.duration, np.ones_like(group.onset.values)]
+            )
+
+            tmp, _ = compute_regressor(
+                mat, hrf_model="spm", frame_times=frame_times, min_onset=0
+            )
+            events_desmat = np.c_[events_desmat, tmp.flatten()]
+        events_desmat = events_desmat[:, 1:]
+        desmat = np.c_[events_desmat, desmat]
+
+    out_dir = res_dir / "desmat" / subject_list / run_list
+    out_dir.mkdir(exist_ok=True, parents=True)
+    out_name = (
+        out_dir
+        / f"{subject_list}_run-{run_list}_gs_{gs}_fit_events_{fit_events}_desmat.txt"
+    )
+    plot_name = (
+        out_dir
+        / f"{subject_list}_run-{run_list}_gs_{gs}_fit_events_{fit_events}_desmat.png"
+    )
+
+    np.savetxt(out_name, desmat)
+    f, a = plt.subplots(figsize=(15, 8))
+
+    sns.heatmap(desmat, cmap="Greys")
+    f.savefig(plot_name)
+
+    return str(out_name)
 
 
 def bandpass_filter(signal, lowpass_freq, highpass_freq, TR, kind="butter", order=4):
@@ -253,12 +303,16 @@ def fit_first_level_glm(
     return out_name
 
 
-def clean_space(out_name, subject_list, run_list, res_dir):
+def clean_space(out_name, subject_list, run_list, atlas_list, fit_events, res_dir):
 
     from pathlib import Path
     import shutil
 
-    dir_to_remove = res_dir / "first_level" / subject_list / run_list
+    dir_to_remove = (
+        res_dir
+        / "denoise_wf"
+        / f"_atlas_list_{atlas_list}_fit_events_{fit_events}_run_list_{run_list}_subject_list_{subject_list}"
+    )
 
     shutil.rmtree(dir_to_remove, ignore_errors=False, onerror=None)
 
