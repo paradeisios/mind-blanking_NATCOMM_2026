@@ -15,7 +15,7 @@ lags = [0, 1, 2]
 subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 TR = 1.56
 
-length = np.round(10 / 1.56).astype(int)
+length = np.round(6 / 1.56).astype(int)
 # %%
 for lag in lags:
     for sub in subject_list:

@@ -47,9 +47,12 @@ def create_design_matrix(
 
     desmat = np.c_[const, line, to_detrend.values, df[outliers].values]
 
+    names = ["constant", "detrend"] + to_detrend.columns.values.tolist() + outliers
+
     if gs:
         desmat = np.c_[desmat, df["global_signal"].values]
 
+    
     if fit_events:
 
         events_desmat = np.zeros(desmat.shape[0])
@@ -83,6 +86,15 @@ def create_design_matrix(
             events_desmat = np.c_[events_desmat, tmp.flatten()]
         events_desmat = events_desmat[:, 1:]
         desmat = np.c_[events_desmat, desmat]
+
+        f,a = plt.subplots()
+        sns.heatmap(desmat,cbar=False,ax=a)
+        a.set_yticks([])
+        a.set_xticks(np.arange(desmat.shape[-1]))
+
+        a.set_xticklabels(names, rotation = 80)
+        a.tick_params(axis='x', labelsize=7)
+
 
     out_dir = res_dir / "desmat" / subject_list / run_list
     out_dir.mkdir(exist_ok=True, parents=True)
@@ -405,3 +417,17 @@ def get_subject_info(events_file, conf_file, gs=False):
         regressors=confounds.values,
     )
     return subject_info
+
+
+def str2bool(value):
+
+    import argparse
+
+    if isinstance(value, bool):
+        return value
+    if value.lower() in ("yes", "true", "t", "y", "1"):
+        return True
+    elif value.lower() in ("no", "false", "f", "n", "0"):
+        return False
+    else:
+        raise argparse.ArgumentTypeError("Boolean value expected.")

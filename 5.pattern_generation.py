@@ -1,5 +1,6 @@
 # %%
 from utils.patterns import *
+from utils.functions import str2bool
 
 import pandas as pd
 import numpy as np
@@ -23,22 +24,19 @@ parser.add_argument(
     "--parcel", metavar="parcel", nargs=1, type=int, help="Parcellation to choose."
 )
 
+
 parser.add_argument(
     "--gs",
-    metavar="gs",
-    nargs=1,
-    type=bool,
-    help="Select roi with gs regressed.",
-    default=False,
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with gs regressed",
 )
 
 parser.add_argument(
     "--fit",
-    metavar="fit",
-    nargs=1,
-    type=bool,
-    help="Select roi with events fit.",
-    default=True,
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with events fit",
 )
 
 args = parser.parse_args()

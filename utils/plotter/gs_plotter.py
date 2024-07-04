@@ -26,7 +26,7 @@ parcels = [100]
 lags = [0, 1, 2]
 
 gs = False
-fit = False
+fit = True
 
 parcel = 100
 
@@ -85,7 +85,7 @@ for ii, parcel in enumerate(parcels):
         ]
 
         # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": mental_order}
+        plot_params = {"data": df, "x": "report", "y": "gs_std", "order": mental_order}
         sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
         # setup annotator
@@ -148,7 +148,7 @@ for ii, parcel in enumerate(parcels):
         ]
 
         # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_norm", "order": alert_order}
+        plot_params = {"data": df, "x": "report", "y": "gs_std", "order": alert_order}
         sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
         # setup annotator

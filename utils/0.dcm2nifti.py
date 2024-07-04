@@ -119,7 +119,7 @@ make_readme(bids_dir)
 
 # %%
 
-seconds = 10
+seconds = 6
 
 bad = {}
 

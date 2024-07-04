@@ -38,21 +38,10 @@ cluster = 4
 #     np.unique(labels, return_counts=True)[1]
 # )
 # T = conn.shape[0]
-parcel_pattern_dir = pattern_dir / f"parcel_{100}"
-df = get_pattern_dataset(parcel, parcel_pattern_dir, gs=False, fit=True)
+parcel_pattern_dir = pattern_dir / f"parcel_{100}" / f"gs_{gs}" / f"fit_events_{fit}"
+df = get_pattern_dataset(parcel, pattern_dir, gs=gs, fit=fit)
 
 conn = df.filter(like="conn")
-
-with open(
-    kmeans_dir / f"parcel_{parcel}" / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl",
-    "rb",
-) as f:
-    model = pickle.load(f)
-
-labels = model.labels_
-rates = np.unique(labels, return_counts=True)[1] / np.sum(
-    np.unique(labels, return_counts=True)[1]
-)
 
 # %%
 for cluster in clusters:
@@ -60,7 +49,9 @@ for cluster in clusters:
     with open(
         kmeans_dir
         / f"parcel_{parcel}"
-        / f"kmeans_model_parcel_{parcel}_k_{cluster}.pkl",
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"kmeans_model_parcel_{parcel}_k_{cluster}_gs_{gs}_fit_events_{fit}.pkl",
         "rb",
     ) as f:
         model = pickle.load(f)
@@ -127,11 +118,15 @@ for cluster in clusters:
     res = pd.concat(dfs)
     res = res.replace("NORECALL", "MINDBLANK")
 
-    (distances_dir / f"parcel_{parcel}").mkdir(exist_ok=True, parents=True)
+    (distances_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
+        exist_ok=True, parents=True
+    )
 
     res.to_csv(
         distances_dir
         / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
         / f"distances_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit-events_{fit}.csv"
     )
 

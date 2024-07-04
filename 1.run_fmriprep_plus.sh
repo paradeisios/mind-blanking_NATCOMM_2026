@@ -7,8 +7,7 @@ output_space=MNI152NLin2009cAsym
 resolution=res-2
 n_cpus=8
 
-#for subj in $(ls $bids_root_dir | grep "^sub")
-for subj in sub-207
+for subj in $(ls $bids_root_dir | grep "^sub")
 do
 
 fmriprep-docker $bids_root_dir $output_dir \

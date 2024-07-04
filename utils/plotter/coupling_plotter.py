@@ -23,18 +23,24 @@ mental_pairs = list(itertools.combinations(mental_order, 2))
 
 # %%
 parcel = 100
+gs = False
+fit = True
 
 # %%
 item = "mental"  # mental or alert
 metric = "cosine_similarity"  # euclidean_distance or cosine_similarity
 
 file = (
-    distances_dir / f"parcel_{parcel}" / f"results_{metric}_{item}_parcel_{parcel}.csv"
+    distances_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"results_{metric}_{item}_parcel_{parcel}.csv"
 )
 
 df = pd.read_csv(file)
 # %%
-clusters = [3, 4, 5, 6, 7]
+clusters = [4]
 parcels = [100]
 lags = [0, 1, 2]
 

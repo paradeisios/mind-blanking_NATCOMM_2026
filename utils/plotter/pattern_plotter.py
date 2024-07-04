@@ -30,7 +30,7 @@ plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis", "SubCort"]
 
 # %%
 parcels = [100]
-clusters = [3, 4, 5, 6, 7]
+clusters = [4]
 
 gs = False
 fit = False
@@ -79,16 +79,16 @@ for parcel in parcels:
         for i in range(cluster):
             cents[:, :, i] = patts[new_order, :, i][:, new_order]
 
-        stability_order = np.array(
-            [np.std(cents[:, :, i]) for i in range(cents.shape[2])]
-        )
+        # stability_order = np.array(
+        #     [np.std(cents[:, :, i]) for i in range(cents.shape[2])]
+        # )
 
         # plot matrixes
         f, a = plt.subplots(1, cluster, figsize=(20, 5))
 
-        for i, order in enumerate(stability_order.argsort()[::-1]):
+        for i in range(cluster):
             sns.heatmap(
-                cents[:, :, order],
+                cents[:, :, i],
                 cmap="RdBu_r",
                 ax=a[i],
                 vmin=-1,
@@ -99,7 +99,7 @@ for parcel in parcels:
             a[i].set_yticks(list(inds.values()), plot_names)
             a[i].set_xticks(list(inds.values()), plot_names)
 
-            a[i].tick_params(axis="both", which="major", labelsize=12)
+            a[i].tick_params(axis="both", which="major", labelsize=10)
 
             a[i].set_xticklabels(a[i].get_xticklabels(), rotation=45)
             a[i].set_yticklabels(a[i].get_yticklabels(), rotation=15)
@@ -135,7 +135,7 @@ for parcel in parcels:
                     linewidth=2,
                 )
 
-        f.suptitle(f"Parcel={parcel}, k={cluster}", fontsize=20)
+        f.suptitle(f"Parcel={parcel}, k={cluster}, fit events = {fit}", fontsize=20)
         f.tight_layout()
         f.savefig(
             kmeans_dir
