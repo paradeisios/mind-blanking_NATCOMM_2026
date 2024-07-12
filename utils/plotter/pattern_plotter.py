@@ -33,7 +33,7 @@ parcels = [100]
 clusters = [4]
 
 gs = False
-fit = False
+fit = True
 # %%
 for parcel in parcels:
     for cluster in clusters:

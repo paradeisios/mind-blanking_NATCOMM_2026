@@ -52,7 +52,6 @@ def create_design_matrix(
     if gs:
         desmat = np.c_[desmat, df["global_signal"].values]
 
-    
     if fit_events:
 
         events_desmat = np.zeros(desmat.shape[0])
@@ -86,15 +85,6 @@ def create_design_matrix(
             events_desmat = np.c_[events_desmat, tmp.flatten()]
         events_desmat = events_desmat[:, 1:]
         desmat = np.c_[events_desmat, desmat]
-
-        f,a = plt.subplots()
-        sns.heatmap(desmat,cbar=False,ax=a)
-        a.set_yticks([])
-        a.set_xticks(np.arange(desmat.shape[-1]))
-
-        a.set_xticklabels(names, rotation = 80)
-        a.tick_params(axis='x', labelsize=7)
-
 
     out_dir = res_dir / "desmat" / subject_list / run_list
     out_dir.mkdir(exist_ok=True, parents=True)
@@ -208,8 +198,11 @@ def fit_first_level_glm(
     conf_file,
     events_file,
     TR,
-    fit_events=False,
-    gs=False,
+    fit_events,
+    gs,
+    subject_list,
+    run_list,
+    mask
 ):
 
     import pandas as pd
@@ -238,9 +231,7 @@ def fit_first_level_glm(
 
     to_detrend = df[realign_params + csfnoise + wmnoise]
     to_detrend = to_detrend.fillna(0)
-    # standardize BUT TRY WITH COMMENT OUT
-    # to_norm = to_norm.fillna(0)
-    # df_norm = (to_norm - to_norm.mean()) / to_norm.std()
+    to_detrend = (to_detrend - to_detrend.mean()) / to_detrend.std()
 
     # detrend
     bad_columns = np.where(df[outliers] != 0)[0]
@@ -293,21 +284,18 @@ def fit_first_level_glm(
     )
 
     fmri_glm = FirstLevelModel(
-        mask_img=None,
+        mask_img=mask,
         minimize_memory=False,
         drift_model=None,
         high_pass=None,
     )
     fmri_glm = fmri_glm.fit(func, design_matrices=desmat)
 
-    sub = func.split("/")[-3]
-    run = func.split("/")[-1].split("_")[2]
-
-    out_dir = Path(f"/data/project/mb_monash/bids/derivatives/first_level/{sub}/{run}")
+    out_dir = Path(f"/data/project/mb_monash/bids/derivatives/first_level/{subject_list}/{run_list}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     out_name = (
-        out_dir / f"{sub}_{run}_fit_events_{fit_events}_gs_{gs}_glm_residuals.nii.gz"
+        out_dir / f"{subject_list}_{run_list}_fit_events_{fit_events}_gs_{gs}_glm_residuals.nii.gz"
     )
 
     nb.save(fmri_glm.residuals[0], out_name)

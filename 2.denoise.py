@@ -71,6 +71,7 @@ fit_events = [True, False]
 gs = False
 cleaner = False
 
+fsl = True
 # %%
 for subject_list in subject_list_full:
 
@@ -103,6 +104,7 @@ for subject_list in subject_list_full:
     sink = Node(DataSink(), name="sink")
     sink.inputs.base_directory = str(deriv_dir)
 
+    ############################# for FSL GLM ########################
     desmat = Node(
         Function(
             input_names=[
@@ -130,6 +132,29 @@ for subject_list in subject_list_full:
     glm.inputs.out_file = "glm.nii"
     glm.inputs.demean = False
     glm.inputs.output_type = "NIFTI"
+    ######################################################################
+
+    ############################# for NILEARN GLM ########################
+
+    glm = Node(
+        Function(
+            input_names=[
+                "func",
+                "conf_file",
+                "events_file",
+                "TR",
+                "fit_events",
+                "gs",
+                "subject_list",
+                "run_list",
+                "mask"
+            ],
+            output_names=["glm_res"],
+            function=fit_first_level_glm,
+        ),
+        name="glm",
+    )
+    ######################################################################
 
     bpf = Node(
         Function(
@@ -198,18 +223,27 @@ for subject_list in subject_list_full:
     denoise_wf.connect(infosource, "run_list", selectfiles, "run_list")
     denoise_wf.connect(infosource, "atlas_list", selectfiles, "atlas_list")
 
-    denoise_wf.connect(infosource, "subject_list", desmat, "subject_list")
-    denoise_wf.connect(infosource, "run_list", desmat, "run_list")
-    denoise_wf.connect(infosource, "fit_events", desmat, "fit_events")
-    denoise_wf.connect(selectfiles, "events_file", desmat, "events_file")
-    denoise_wf.connect(selectfiles, "conf_file", desmat, "conf_file")
+    if fsl:
+        denoise_wf.connect(infosource, "subject_list", desmat, "subject_list")
+        denoise_wf.connect(infosource, "run_list", desmat, "run_list")
+        denoise_wf.connect(infosource, "fit_events", desmat, "fit_events")
+        denoise_wf.connect(selectfiles, "events_file", desmat, "events_file")
+        denoise_wf.connect(selectfiles, "conf_file", desmat, "conf_file")
 
-    denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
-    denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
+        denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
+        denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
+        denoise_wf.connect(selectfiles, "func", glm, "in_file")
+        denoise_wf.connect(desmat, "out_name", glm, "design")
+        denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
 
-    denoise_wf.connect(selectfiles, "func", glm, "in_file")
-    denoise_wf.connect(desmat, "out_name", glm, "design")
-    denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
+    else:
+        denoise_wf.connect(infosource, "subject_list", glm, "subject_list")
+        denoise_wf.connect(infosource, "run_list", glm, "run_list")
+        denoise_wf.connect(infosource, "fit_events", glm, "fit_events")
+        denoise_wf.connect(selectfiles, "events_file", glm, "events_file")
+        denoise_wf.connect(selectfiles, "conf_file", glm, "conf_file")
+        denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
+
 
     denoise_wf.connect(glm, "out_res", bpf, "signal")
 
