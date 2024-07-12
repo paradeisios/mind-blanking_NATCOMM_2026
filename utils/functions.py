@@ -202,7 +202,6 @@ def fit_first_level_glm(
     gs,
     subject_list,
     run_list,
-    mask
 ):
 
     import pandas as pd
@@ -284,18 +283,21 @@ def fit_first_level_glm(
     )
 
     fmri_glm = FirstLevelModel(
-        mask_img=mask,
+        mask_img=None,
         minimize_memory=False,
         drift_model=None,
         high_pass=None,
     )
     fmri_glm = fmri_glm.fit(func, design_matrices=desmat)
 
-    out_dir = Path(f"/data/project/mb_monash/bids/derivatives/first_level/{subject_list}/{run_list}")
+    out_dir = Path(
+        f"/data/project/mb_monash/bids/derivatives/first_level/{subject_list}/{run_list}"
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     out_name = (
-        out_dir / f"{subject_list}_{run_list}_fit_events_{fit_events}_gs_{gs}_glm_residuals.nii.gz"
+        out_dir
+        / f"{subject_list}_{run_list}_fit_events_{fit_events}_gs_{gs}_glm_residuals.nii.gz"
     )
 
     nb.save(fmri_glm.residuals[0], out_name)

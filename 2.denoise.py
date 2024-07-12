@@ -147,7 +147,6 @@ for subject_list in subject_list_full:
                 "gs",
                 "subject_list",
                 "run_list",
-                "mask"
             ],
             output_names=["glm_res"],
             function=fit_first_level_glm,
@@ -243,7 +242,6 @@ for subject_list in subject_list_full:
         denoise_wf.connect(selectfiles, "events_file", glm, "events_file")
         denoise_wf.connect(selectfiles, "conf_file", glm, "conf_file")
         denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
-
 
     denoise_wf.connect(glm, "out_res", bpf, "signal")
 
