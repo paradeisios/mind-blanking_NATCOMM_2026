@@ -136,23 +136,23 @@ for subject_list in subject_list_full:
 
     ############################# for NILEARN GLM ########################
 
-    glm = Node(
-        Function(
-            input_names=[
-                "func",
-                "conf_file",
-                "events_file",
-                "TR",
-                "fit_events",
-                "gs",
-                "subject_list",
-                "run_list",
-            ],
-            output_names=["glm_res"],
-            function=fit_first_level_glm,
-        ),
-        name="glm",
-    )
+    # glm = Node(
+    #     Function(
+    #         input_names=[
+    #             "func",
+    #             "conf_file",
+    #             "events_file",
+    #             "TR",
+    #             "fit_events",
+    #             "gs",
+    #             "subject_list",
+    #             "run_list",
+    #         ],
+    #         output_names=["glm_res"],
+    #         function=fit_first_level_glm,
+    #     ),
+    #     name="glm",
+    # )
     ######################################################################
 
     bpf = Node(

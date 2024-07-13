@@ -165,8 +165,8 @@ for file in list(raw.glob("Timing2/*")):
         stop = stop.iloc[:-1, :]
     if sub == "sub-207" and run == "2":
         stop = stop.iloc[:-1, :]
-    # if sub == "sub-207" and run == "22":
-    #     resp = stop.iloc[1:, :]
+    if sub == "sub-207" and run == "22":
+        resp = resp.iloc[1:, :]
 
     print(sub, run, resp.shape == stop.shape)
 
