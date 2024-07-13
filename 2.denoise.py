@@ -105,54 +105,57 @@ for subject_list in subject_list_full:
     sink.inputs.base_directory = str(deriv_dir)
 
     ############################# for FSL GLM ########################
-    desmat = Node(
-        Function(
-            input_names=[
-                "subject_list",
-                "run_list",
-                "conf_file",
-                "events_file",
-                "fit_events",
-                "TR",
-                "res_dir",
-                "gs",
-            ],
-            output_names=["out_name"],
-            function=create_design_matrix,
-        ),
-        name="desmat",
-    )
+    # desmat = Node(
+    #     Function(
+    #         input_names=[
+    #             "subject_list",
+    #             "run_list",
+    #             "conf_file",
+    #             "events_file",
+    #             "fit_events",
+    #             "TR",
+    #             "res_dir",
+    #             "gs",
+    #         ],
+    #         output_names=["out_name"],
+    #         function=create_design_matrix,
+    #     ),
+    #     name="desmat",
+    # )
 
-    desmat.inputs.TR = TR
-    desmat.inputs.res_dir = deriv_dir
-    desmat.inputs.gs = gs
+    # desmat.inputs.TR = TR
+    # desmat.inputs.res_dir = deriv_dir
+    # desmat.inputs.gs = gs
 
-    glm = Node(GLM(), name="glm")
-    glm.inputs.out_res_name = "glm_res.nii"
-    glm.inputs.out_file = "glm.nii"
-    glm.inputs.demean = False
-    glm.inputs.output_type = "NIFTI"
+    # glm = Node(GLM(), name="glm")
+    # glm.inputs.out_res_name = "glm_res.nii"
+    # glm.inputs.out_file = "glm.nii"
+    # glm.inputs.demean = False
+    # glm.inputs.output_type = "NIFTI"
     ######################################################################
 
     ############################# for NILEARN GLM ########################
 
-    # glm = Node(
-    #     Function(
-    #         input_names=[
-    #             "func",
-    #             "conf_file",
-    #             "events_file",
-    #             "TR",
-    #             "fit_events",
-    #             "gs",
-    #             "subject_list",
-    #             "run_list",
-    #         ],
-    #         output_names=["glm_res"],
-    #         function=fit_first_level_glm,
-    #     ),
-    #     name="glm",
-    # )
+    glm = Node(
+        Function(
+            input_names=[
+                "func",
+                "conf_file",
+                "events_file",
+                "TR",
+                "fit_events",
+                "gs",
+                "subject_list",
+                "run_list",
+            ],
+            output_names=["glm_res"],
+            function=fit_first_level_glm,
+        ),
+        name="glm",
+    )
+    glm.inputs.TR = TR
+    glm.inputs.gs = False
+
     ######################################################################
 
     bpf = Node(
@@ -222,6 +225,9 @@ for subject_list in subject_list_full:
     denoise_wf.connect(infosource, "run_list", selectfiles, "run_list")
     denoise_wf.connect(infosource, "atlas_list", selectfiles, "atlas_list")
 
+    denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
+    denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
+
     if fsl:
         denoise_wf.connect(infosource, "subject_list", desmat, "subject_list")
         denoise_wf.connect(infosource, "run_list", desmat, "run_list")
@@ -229,8 +235,6 @@ for subject_list in subject_list_full:
         denoise_wf.connect(selectfiles, "events_file", desmat, "events_file")
         denoise_wf.connect(selectfiles, "conf_file", desmat, "conf_file")
 
-        denoise_wf.connect(selectfiles, "atlas_file", mask, "in_file")
-        denoise_wf.connect(selectfiles, "subj_space_mask", mask, "mask_file")
         denoise_wf.connect(selectfiles, "func", glm, "in_file")
         denoise_wf.connect(desmat, "out_name", glm, "design")
         denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
@@ -241,7 +245,7 @@ for subject_list in subject_list_full:
         denoise_wf.connect(infosource, "fit_events", glm, "fit_events")
         denoise_wf.connect(selectfiles, "events_file", glm, "events_file")
         denoise_wf.connect(selectfiles, "conf_file", glm, "conf_file")
-        denoise_wf.connect(selectfiles, "subj_space_mask", glm, "mask")
+        denoise_wf.connect(selectfiles, "func", glm, "func")
 
     denoise_wf.connect(glm, "out_res", bpf, "signal")
 
