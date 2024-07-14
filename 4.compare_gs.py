@@ -161,7 +161,7 @@ for fit_events in fit_events_list:
 ################## EXAMINE MENTAL STATE PER ROI ##################
 for fit_events in fit_events_list:
     for parcel in atlas_list:
-        for lag in lags:
+        for lag in [0, 1, 2]:
             dfs = []
             for sub in subject_list:
 
@@ -319,10 +319,10 @@ atlas_map_file = (
 
 gs_dir = out_dir
 for gs in [False]:
-    for fit in [True]:
+    for fit in [True, False]:
         for item, pairs in zip(to_analyze, [mental_pairs, alert_pairs]):
             for parcel in atlas_list:
-                for lag in [1, 2]:
+                for lag in [0, 1, 2]:
                     print(fit, item, parcel, lag)
                     res_file = (
                         gs_dir

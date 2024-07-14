@@ -26,7 +26,7 @@ parcels = [100]
 lags = [0, 1, 2]
 
 gs = False
-fit = True
+fit = False
 
 parcel = 100
 
