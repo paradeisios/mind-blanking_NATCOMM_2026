@@ -43,7 +43,7 @@ for lag in lags:
             state_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in state_events.iterrows():
-                onset = row["onset"] + lag
+                onset = row["onset"] + lag - 1
                 state_array[onset : onset + length] = (
                     row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
@@ -57,7 +57,7 @@ for lag in lags:
             alert_array = np.repeat("-1", img_scans).astype(object)
 
             for ii, row in alert_events.iterrows():
-                onset = row["onset"] + lag
+                onset = row["onset"] + lag - 1
                 alert_array[onset : onset + length] = (
                     row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
                 )
@@ -71,52 +71,3 @@ for lag in lags:
             alert_df.to_csv(
                 out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.csv", index=None
             )
-
-
-# %%
-sub = "sub-207"
-run = 22
-for lag in lags:
-    event_file = list((bids_dir / sub / "func").glob(f"*_run-0{run}_events.tsv"))[0]
-    events = pd.read_csv(event_file, sep="\t")
-
-    img_file = list((bids_dir / sub / "func").glob(f"*_run-0{run}_*.nii.gz"))[0]
-    img = nb.load(img_file)
-    img_scans = img.shape[-1]
-
-    events["onset"] = np.floor((events["onset"] / TR)).astype(int)
-    events["duration"] = np.floor((events["duration"] / TR)).astype(int)
-
-    # get mental state reports
-    pattern = "|".join(["MINDBLANK", "MINDWANDER", "ONTASK", "NORECALL"])
-    state_events = events.query("trial_type.str.contains(@pattern)", engine="python")
-
-    state_array = np.repeat("-1", img_scans).astype(object)
-
-    for ii, row in state_events.iterrows():
-        onset = row["onset"] + lag
-        state_array[onset : onset + length] = (
-            row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
-        )
-
-    # get alert reports
-    pattern = "|".join(["ExAlert", "Alert", "Sleepy", "ExSleepy"])
-    alert_events = events.query("trial_type.str.contains(@pattern)", engine="python")
-
-    alert_array = np.repeat("-1", img_scans).astype(object)
-
-    for ii, row in alert_events.iterrows():
-        onset = row["onset"] + lag
-        alert_array[onset : onset + length] = (
-            row["trial_type"].split("_")[0] + f"_{sub}_{run}_{lag}_{ii}"
-        )
-
-    state_df = pd.DataFrame(state_array)
-    alert_df = pd.DataFrame(alert_array)
-
-    state_df.to_csv(
-        out_dir / f"{sub}_run-0{run}_lag_{lag}_mental_array.csv", index=None
-    )
-    alert_df.to_csv(out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.csv", index=None)
-
-# %%

@@ -12,7 +12,7 @@ from utils.gs import *
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "roi"
+roi_dir = bids_dir / "derivatives" / "roi" / "roi_from_fsl"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 out_dir = bids_dir / "derivatives" / "analysis" / "global_signal"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"

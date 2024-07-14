@@ -71,7 +71,7 @@ fit_events = [True, False]
 gs = False
 cleaner = False
 
-fsl = True
+fsl = False
 # %%
 for subject_list in subject_list_full:
 
@@ -134,7 +134,7 @@ for subject_list in subject_list_full:
     # glm.inputs.output_type = "NIFTI"
     ######################################################################
 
-    ############################# for NILEARN GLM ########################
+    # ############################# for NILEARN GLM ########################
 
     glm = Node(
         Function(
@@ -148,7 +148,7 @@ for subject_list in subject_list_full:
                 "subject_list",
                 "run_list",
             ],
-            output_names=["glm_res"],
+            output_names=["out_res"],
             function=fit_first_level_glm,
         ),
         name="glm",
@@ -277,4 +277,12 @@ for subject_list in subject_list_full:
     denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 4})
 
     shutil.rmtree((deriv_dir / "denoise_wf"), ignore_errors=False, onerror=None)
+
+    if not fsl:
+        shutil.rmtree(
+            (deriv_dir / "first_level" / f"{subject_list[0]}"),
+            ignore_errors=False,
+            onerror=None,
+        )
+
 # %%
