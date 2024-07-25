@@ -11,6 +11,8 @@ from pathlib import Path
 
 from argparse import ArgumentParser
 
+import emd
+
 state = 2024
 
 # %%
@@ -107,8 +109,14 @@ for run in runs:
 
     sig = sigf[:, sig.shape[1] : sig.shape[1] * 2]
 
+    # EMD
+    new_sig = np.zeros_like(sig)
+    for roi_series in range(sig.shape[0]):
+        imf = emd.sift.sift(sig[roi_series])
+        new_sig[roi_series] = imf[:, 0]
+
     # Hilbert transform of whole signal and calculating instantaneous phase
-    phi = np.angle(signal.hilbert(sig, axis=1))
+    phi = np.angle(signal.hilbert(new_sig, axis=1))
     T = sig.shape[1]
 
     for tpoint in range(phi.shape[1]):

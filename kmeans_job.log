@@ -1,1 +1,11 @@
 Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+2	:	1720963523.425	 16673.618	0	12	0	0	python 6.kmeans.py --cluster=3 --parcel=100 --fit=no --gs=no
+1	:	1720963522.331	 16742.372	0	11	0	0	python 6.kmeans.py --cluster=3 --parcel=100 --fit=yes --gs=no
+4	:	1720963525.485	 21737.382	0	12	0	0	python 6.kmeans.py --cluster=4 --parcel=100 --fit=no --gs=no
+3	:	1720963524.433	 24130.151	0	11	0	0	python 6.kmeans.py --cluster=4 --parcel=100 --fit=yes --gs=no
+8	:	1720963529.916	 25951.600	0	12	0	0	python 6.kmeans.py --cluster=6 --parcel=100 --fit=no --gs=no
+9	:	1720963530.956	 26058.303	0	11	0	0	python 6.kmeans.py --cluster=7 --parcel=100 --fit=yes --gs=no
+7	:	1720963528.849	 27701.444	0	11	0	0	python 6.kmeans.py --cluster=6 --parcel=100 --fit=yes --gs=no
+6	:	1720963527.650	 28491.445	0	12	0	0	python 6.kmeans.py --cluster=5 --parcel=100 --fit=no --gs=no
+10	:	1720963531.969	 28649.612	0	12	0	0	python 6.kmeans.py --cluster=7 --parcel=100 --fit=no --gs=no
+5	:	1720963526.530	 28657.315	0	11	0	0	python 6.kmeans.py --cluster=5 --parcel=100 --fit=yes --gs=no
