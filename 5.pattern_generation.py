@@ -62,7 +62,7 @@ if isinstance(fit, list):
 print(gs, fit)
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "roi" / "roi_from_fsl"
+roi_dir = bids_dir / "derivatives" / "roi"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 out_dir = bids_dir / "derivatives" / "analysis" / "patterns"

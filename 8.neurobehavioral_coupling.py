@@ -42,7 +42,7 @@ for fit in fit_events:
         pattern_dir / f"parcel_{100}" / f"gs_{gs}" / f"fit_events_{fit}"
     )
     df = get_pattern_dataset(parcel, pattern_dir, gs=gs, fit=fit)
-
+    df = df.reset_index()
     conn = df.filter(like="conn")
 
     for cluster in clusters:
@@ -80,7 +80,7 @@ for fit in fit_events:
                         "subject": [df["sub"].iloc[ii]],
                         "run": [df["run"].iloc[ii]],
                         "label": model.labels_[ii],
-                        "centroid": "P" + str(jj + 1),
+                        "centroid": "P" + str(jj),
                         "euc_dist": d_euc,
                         "cos_dist": d_cos,
                         "norm_euc": d_norm,

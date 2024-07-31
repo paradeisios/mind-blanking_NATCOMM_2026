@@ -28,7 +28,7 @@ def create_design_matrix(
 
     to_detrend = df[realign_params + csfnoise + wmnoise]
     to_detrend = to_detrend.fillna(0)
-    to_detrend = (to_detrend - to_detrend.mean()) / to_detrend.std()
+    # to_detrend = (to_detrend - to_detrend.mean()) / to_detrend.std()
 
     # detrend
     bad_columns = np.where(df[outliers] != 0)[0]
@@ -279,7 +279,11 @@ def fit_first_level_glm(
 
     frame_times = np.arange(confounds.shape[0]) * TR
     desmat = make_first_level_design_matrix(
-        frame_times=frame_times, events=events, add_regs=confounds, drift_model=None
+        frame_times=frame_times,
+        events=events,
+        add_regs=confounds,
+        drift_model=None,
+        hrf_model="spm",
     )
 
     fmri_glm = FirstLevelModel(

@@ -31,24 +31,6 @@ fit = False
 parcel = 100
 
 # %%
-
-pvals_mental = (
-    gs_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"results_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
-)
-pvals_mental = pd.read_csv(pvals_mental)
-pvals_alert = (
-    gs_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"results_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
-)
-pvals_alert = pd.read_csv(pvals_alert)
-
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
 mental_pairs = list(itertools.combinations(mental_order, 2))
 
@@ -56,130 +38,161 @@ alert_order = ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
 alert_pairs = list(itertools.combinations(alert_order, 2))
 
 # %%
-f, a = plt.subplots(1, len(lags), figsize=(20, 8))
+for fit in [True, False]:
 
-for ii, parcel in enumerate(parcels):
+    pvals_mental = (
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"results_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+    )
+    pvals_mental = pd.read_csv(pvals_mental)
 
-    for jj, lag in enumerate(lags):
-        # data io
-        file = (
-            gs_dir
-            / f"parcel_{parcel}"
-            / f"gs_{gs}"
-            / f"fit_events_{fit}"
-            / f"lag_{lag}"
-            / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
-        )
-        df = pd.read_csv(file)
+    f, a = plt.subplots(1, len(lags), figsize=(20, 8))
 
-        # create the pvals
-        annot_df = pvals_mental.loc[
-            (pvals_mental["parcel"] == parcel) & (pvals_mental["lag"] == lag)
-        ]
+    for ii, parcel in enumerate(parcels):
 
-        pvals = [
-            annot_df.query(
-                "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
-            )["pvalue"].values[0]
-            for pair in mental_pairs
-        ]
+        for jj, lag in enumerate(lags):
+            # data io
+            file = (
+                gs_dir
+                / f"parcel_{parcel}"
+                / f"gs_{gs}"
+                / f"fit_events_{fit}"
+                / f"lag_{lag}"
+                / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+            )
+            df = pd.read_csv(file)
 
-        # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_std", "order": mental_order}
-        sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
+            # create the pvals
+            annot_df = pvals_mental.loc[
+                (pvals_mental["parcel"] == parcel) & (pvals_mental["lag"] == lag)
+            ]
 
-        # setup annotator
-        annotator = Annotator(a[jj], mental_pairs, **plot_params)
-        annotator.configure(
-            test=None,
-            loc="inside",
-            text_format="simple",
-            hide_non_significant=True,
-        )
-        annotator.set_pvalues(pvals)
-        annotator.annotate()
+            pvals = [
+                annot_df.query(
+                    "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+                )["pvalue"].values[0]
+                for pair in mental_pairs
+            ]
 
-        if jj == 0:
-            a[jj].set_ylabel("Global Signal Amplitude")
-        else:
-            a[jj].set_ylabel("")
-        a[jj].set_xlabel("")
+            # setup plot
+            plot_params = {
+                "data": df,
+                "x": "report",
+                "y": "gs_std",
+                "order": mental_order,
+            }
+            sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
-        model_p = np.round(annot_df["panov"].unique(), 3)
-        a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+            # setup annotator
+            annotator = Annotator(a[jj], mental_pairs, **plot_params)
+            annotator.configure(
+                test=None,
+                loc="inside",
+                text_format="simple",
+                hide_non_significant=True,
+            )
+            annotator.set_pvalues(pvals)
+            annotator.annotate()
 
-f.tight_layout()
-f.savefig(
-    gs_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"gs_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
-    dpi=300,
-)
+            if jj == 0:
+                a[jj].set_ylabel("Global Signal Amplitude")
+            else:
+                a[jj].set_ylabel("")
+            a[jj].set_xlabel("")
+
+            model_p = np.round(annot_df["panov"].unique(), 3)
+            a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+
+    f.tight_layout()
+    f.savefig(
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"gs_global_mental_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
+        dpi=300,
+    )
 
 # %%
-f, a = plt.subplots(1, len(lags), figsize=(20, 8))
+for fit in [True, False]:
+    f, a = plt.subplots(1, len(lags), figsize=(20, 8))
 
-for ii, parcel in enumerate(parcels):
+    pvals_alert = (
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"results_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+    )
+    pvals_alert = pd.read_csv(pvals_alert)
 
-    for jj, lag in enumerate(lags):
-        # data io
-        file = (
-            gs_dir
-            / f"parcel_{parcel}"
-            / f"gs_{gs}"
-            / f"fit_events_{fit}"
-            / f"lag_{lag}"
-            / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
-        )
-        df = pd.read_csv(file)
+    for ii, parcel in enumerate(parcels):
 
-        # create the pvals
-        annot_df = pvals_alert.loc[
-            (pvals_alert["parcel"] == parcel) & (pvals_alert["lag"] == lag)
-        ]
+        for jj, lag in enumerate(lags):
+            # data io
+            file = (
+                gs_dir
+                / f"parcel_{parcel}"
+                / f"gs_{gs}"
+                / f"fit_events_{fit}"
+                / f"lag_{lag}"
+                / f"gs_global_per_alert_lag_{lag}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+            )
+            df = pd.read_csv(file)
 
-        pvals = [
-            annot_df.query(
-                "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
-            )["pvalue"].values[0]
-            for pair in alert_pairs
-        ]
+            # create the pvals
+            annot_df = pvals_alert.loc[
+                (pvals_alert["parcel"] == parcel) & (pvals_alert["lag"] == lag)
+            ]
 
-        # setup plot
-        plot_params = {"data": df, "x": "report", "y": "gs_std", "order": alert_order}
-        sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
+            pvals = [
+                annot_df.query(
+                    "contrast.str.contains(@pair[0]) and contrast.str.contains(@pair[1])"
+                )["pvalue"].values[0]
+                for pair in alert_pairs
+            ]
 
-        # setup annotator
-        annotator = Annotator(a[jj], alert_pairs, **plot_params)
-        annotator.configure(
-            test=None,
-            loc="inside",
-            text_format="simple",
-            hide_non_significant=True,
-        )
-        annotator.set_pvalues(pvals)
-        annotator.annotate()
+            # setup plot
+            plot_params = {
+                "data": df,
+                "x": "report",
+                "y": "gs_std",
+                "order": alert_order,
+            }
+            sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
 
-        if jj == 0:
-            a[jj].set_ylabel("Global Signal Amplitude")
-        else:
-            a[jj].set_ylabel("")
-        a[jj].set_xlabel("")
+            # setup annotator
+            annotator = Annotator(a[jj], alert_pairs, **plot_params)
+            annotator.configure(
+                test=None,
+                loc="inside",
+                text_format="simple",
+                hide_non_significant=True,
+            )
+            annotator.set_pvalues(pvals)
+            annotator.annotate()
 
-        model_p = np.round(annot_df["panov"].unique(), 3)
-        a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+            if jj == 0:
+                a[jj].set_ylabel("Global Signal Amplitude")
+            else:
+                a[jj].set_ylabel("")
+            a[jj].set_xlabel("")
 
-f.tight_layout()
-f.savefig(
-    gs_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"gs_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
-    dpi=300,
-)
+            model_p = np.round(annot_df["panov"].unique(), 3)
+            a[jj].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
+
+    f.tight_layout()
+    f.savefig(
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"gs_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.png",
+        dpi=300,
+    )
 # %%
 for parcel in parcels:
     pairs = list(itertools.combinations(mental_order, 2))
