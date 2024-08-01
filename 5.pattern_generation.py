@@ -72,7 +72,7 @@ out_dir.mkdir(parents=True, exist_ok=True)
 lags = [0, 1, 2]
 TR = 1.56
 
-true_parcel = parcel + 19  # account for subcortical
+true_parcel = parcel + 0  # account for subcortical by adding 19
 # %%
 idx = np.where(
     np.tril(np.ones((true_parcel, true_parcel)), k=-1)

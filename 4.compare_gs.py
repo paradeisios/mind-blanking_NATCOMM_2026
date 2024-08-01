@@ -308,16 +308,29 @@ alert_pairs = [
     ["Alert", "Sleepy"],
 ]
 
+
+# atlas_file = (
+#     atlas_dir
+#     / "with_subcortical"
+#     / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
+# )
+# atlas_map_file = (
+#     atlas_dir
+#     / "with_subcortical"
+#     / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.tsv"
+# )
+
 atlas_file = (
     atlas_dir
-    / "with_subcortical"
-    / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"
+    / "without_subcortical"
+    / f"tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.nii.gz"
 )
 atlas_map_file = (
     atlas_dir
-    / "with_subcortical"
-    / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks19Subcortical_dseg.tsv"
+    / "without_subcortical"
+    / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.tsv"
 )
+
 
 gs_dir = out_dir
 for gs in [False]:

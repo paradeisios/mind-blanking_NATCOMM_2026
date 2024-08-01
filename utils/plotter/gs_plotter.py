@@ -26,7 +26,7 @@ parcels = [100]
 lags = [0, 1, 2]
 
 gs = False
-fit = False
+fit_events = [True, False]
 
 parcel = 100
 
@@ -38,7 +38,7 @@ alert_order = ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
 alert_pairs = list(itertools.combinations(alert_order, 2))
 
 # %%
-for fit in [True, False]:
+for fit in fit_events:
 
     pvals_mental = (
         gs_dir
