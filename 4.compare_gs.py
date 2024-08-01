@@ -12,12 +12,13 @@ from utils.gs import *
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "roi" / "roi_from_fsl"
+roi_dir = bids_dir / "derivatives" / "roi"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 out_dir = bids_dir / "derivatives" / "analysis" / "global_signal"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 
 out_dir.mkdir(exist_ok=True, parents=True)
+
 # %%
 subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 atlas_list = [100]
@@ -25,6 +26,7 @@ lags = [0, 1, 2]
 
 fit_events_list = [True, False]
 gs_included = False
+
 # %%
 for fit_events in fit_events_list:
     pbar = tqdm(total=len(subject_list) * len(atlas_list) * len(lags) * 4)
@@ -184,7 +186,7 @@ for fit_events in fit_events_list:
                     tmp = pd.DataFrame(np.c_[gs.T, events])
                     dfs.append(tmp)
 
-            true_parcel = parcel + 19
+            true_parcel = parcel + 0  # set to 19 with subcortical
             df = pd.concat(dfs)
             df = df.loc[df[true_parcel] != "-1"]
             df = (
@@ -242,7 +244,7 @@ for fit_events in fit_events_list:
                     tmp = pd.DataFrame(np.c_[gs.T, events])
                     dfs.append(tmp)
 
-            true_parcel = parcel + 19
+            true_parcel = parcel + 0  # subcortical to 19
             df = pd.concat(dfs)
             df = df.loc[df[true_parcel] != "-1"]
             df = (
