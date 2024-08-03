@@ -1,6 +1,6 @@
 # %%
-from utils.ml import *
-from utils.functions import str2bool
+from utils.ml_helper import *
+from utils.denoise_helper import str2bool
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -66,16 +66,19 @@ kmeans_dir = bids_dir / "derivatives" / "analysis" / "kmeans"
 kmeans_dir.mkdir(parents=True, exist_ok=True)
 
 # %%
-
 df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
 data = df.filter(like="conn").values
 
+# %%
 kmeans = KMeans(n_clusters=cluster, n_init=500, max_iter=200, random_state=state).fit(
     data
 )
+
+# %%
 (kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
     parents=True, exist_ok=True
 )
+
 with open(
     kmeans_dir
     / f"parcel_{parcel}"

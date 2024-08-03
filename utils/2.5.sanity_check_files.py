@@ -7,7 +7,7 @@ import nibabel as nb
 from nipype.interfaces.fsl import GLM, ApplyMask
 from nipype.interfaces.afni import Bandpass
 
-from utils.functions import *
+from utils.denoise_helper import *
 
 from IPython.display import Image
 from pathlib import Path

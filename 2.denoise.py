@@ -15,12 +15,11 @@ from nipype import (
     DataSink,
 )
 
-
 from nipype.interfaces.fsl import ApplyMask, GLM
 
 from nipype import config, logging
 
-from utils.functions import *
+from utils.denoise_helper import *
 
 from IPython.display import Image
 

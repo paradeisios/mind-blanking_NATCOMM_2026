@@ -1,5 +1,5 @@
 # %%
-from utils.ml import *
+from utils.ml_helper import *
 
 from julearn import run_cross_validation
 from julearn.utils import configure_logging

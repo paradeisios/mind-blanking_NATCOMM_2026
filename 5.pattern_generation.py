@@ -1,6 +1,6 @@
 # %%
-from utils.patterns import *
-from utils.functions import str2bool
+from utils.pattern_helper import *
+from utils.parallel_helper import str2bool
 
 import pandas as pd
 import numpy as np

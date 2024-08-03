@@ -8,7 +8,7 @@ import nibabel as nb
 
 from tqdm import tqdm
 
-from utils.gs import *
+from utils.gs_helper import *
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")

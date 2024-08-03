@@ -1,6 +1,10 @@
 # %%
+from utils.distance_metrics import *
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
+
+from matplotlib.gridspec import GridSpec
+
 import seaborn as sns
 
 import pandas as pd
@@ -24,9 +28,8 @@ networks = [
     "Limbic",
     "SomMot",
     "Vis",
-    "Subcort",
 ]
-plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis", "SubCort"]
+plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis"]
 
 # %%
 parcels = [100]
@@ -175,3 +178,86 @@ for fit in fit_events:
         dpi=300,
     )
 # %%
+
+
+def plot_patterns(res, parcel, fit):
+
+    fig = plt.figure(figsize=(14, 14))
+    grid = GridSpec(len(clusters) + 2, max(clusters) + 1, figure=fig)
+
+    # plot every cluster
+    for ii, cluster in enumerate(clusters):
+
+        for jj in range(cluster):
+
+            # create tmp figure
+            tmp_ax = fig.add_subplot(grid[ii, jj])
+
+            # get data
+            patterns = res[f"cluster_{cluster}"]["new_centers"]
+            rate_df = res[f"cluster_{cluster}"]["new_rate_df"]
+
+            # create connectivity matrixes
+            idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
+            patts = np.zeros((parcel, parcel))
+            patts[idx] = patterns[jj]
+            patts = patts + patts.T
+
+            sns.heatmap(
+                patts,
+                cmap="RdBu_r",
+                vmin=-0.7,
+                vmax=0.7,
+                square=True,
+                cbar=False,
+                ax=tmp_ax,
+            )
+
+            tmp_ax.set_xticks([])
+            tmp_ax.set_yticks([])
+
+            if jj == 0:
+                tmp_ax.set_ylabel(f"{cluster} patterns", size=11)
+
+        tmp_ax = fig.add_subplot(grid[ii, jj + 1])
+        sns.boxplot(data=rate_df, x="pattern", y="rates", ax=tmp_ax, fill=None)
+        tmp_ax.set_yticks([])
+        tmp_ax.set_ylabel("Probability", size=11)
+        tmp_ax.set_xlabel("")
+        tmp_ax.spines["top"].set_visible(False)
+        tmp_ax.spines["right"].set_visible(False)
+
+    tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 0:2])
+    distance_from_4_0 = estimate_pattern_distances(res, clusters, cluster=4, pattern=0)
+    sns.heatmap(distance_from_4_0, ax=tmp_ax, cmap="turbo")
+    tmp_ax.set_ylabel("Number of k clusters")
+    tmp_ax.set_xlabel("")
+    tmp_ax.set_title("k=4,pattern=1")
+    xticks = tmp_ax.get_xticks()
+    new_xticks = xticks + 1
+    tmp_ax.set_xticklabels([str(int(label)) for label in new_xticks])
+    yticks = tmp_ax.get_yticks()
+    new_yticks = yticks + 3
+    tmp_ax.set_yticklabels([str(int(label)) for label in yticks])
+
+    tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 2:4])
+    distance_from_4_4 = estimate_pattern_distances(res, clusters, cluster=4, pattern=3)
+    sns.heatmap(distance_from_4_4, ax=tmp_ax, cmap="turbo")
+    tmp_ax.set_xlabel("")
+    tmp_ax.set_title("k=4,pattern=4")
+    xticks = tmp_ax.get_xticks()
+    new_xticks = xticks + 1
+    tmp_ax.set_xticklabels([str(int(label)) for label in new_xticks])
+    yticks = tmp_ax.get_yticks()
+    new_yticks = yticks + 3
+    tmp_ax.set_yticklabels([str(int(label)) for label in yticks])
+
+    tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 5:])
+    df = calculate_per_cluster_var(res)
+    sns.lineplot(x="clusters", y="variance", data=df, ax=tmp_ax)
+    tmp_ax.set_xlabel("N clusters")
+    tmp_ax.set_ylabel("Correlation variance")
+
+    fig.suptitle(
+        f"Parcel={parcel}, Fit events={fit}, Clustering method = Euclidean distance"
+    )

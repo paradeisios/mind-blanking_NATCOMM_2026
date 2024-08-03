@@ -1,0 +1,102 @@
+# %%
+from utils.io import get_pattern_dataset
+from utils.distance_metrics import *
+from utils.parallel_helper import str2bool
+from utils.kmeans_helper import *
+
+from argparse import ArgumentParser
+from pathlib import Path
+
+from pyclustering.utils.metric import distance_metric, type_metric
+
+# %%
+state = 2024
+
+# %%
+parser = ArgumentParser(description="Run kmeans")
+
+parser.add_argument(
+    "--parcel", metavar="parcel", nargs=1, type=str, help="Parcellation"
+)
+
+parser.add_argument(
+    "--cluster", metavar="cluster", nargs=1, type=int, help="Number of clusters to use"
+)
+
+parser.add_argument(
+    "--gs",
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with gs regressed",
+)
+
+parser.add_argument(
+    "--fit",
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with events fit",
+)
+
+args = parser.parse_args()
+parcel = args.parcel
+cluster = args.cluster
+gs = args.gs
+fit = args.fit
+
+
+if isinstance(parcel, list):
+    parcel = parcel[0]
+
+if isinstance(cluster, list):
+    cluster = cluster[0]
+
+if isinstance(gs, list):
+    gs = gs[0]
+
+if isinstance(fit, list):
+    fit = fit[0]
+
+# %%
+bids_dir = Path("/data/project/mb_monash/bids/")
+pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
+kmeans_dir = bids_dir / "derivatives" / "analysis" / "kmeans"
+atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
+
+
+kmeans_dir.mkdir(parents=True, exist_ok=True)
+
+gs = False
+parcel = 100
+
+# %%
+
+for fit in [True, False]:
+    df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+    df = df.reset_index()
+    data = df.filter(like="conn").values
+
+    res = {}
+    clusters = [3, 4, 5, 6, 7]
+
+    for cluster in clusters:
+
+        print(f"Working on cluster {cluster} ...")
+
+        metric = distance_metric(type_metric.EUCLIDEAN)
+
+        centroids, centers, labels = fit_kmeans(data, cluster, metric)
+
+        rate_df = get_participant_rates(df, labels)
+
+        new_centers, new_labels = reorder_patterns_by_metastability(centers, labels)
+
+        new_rate_df = get_participant_rates(df, new_labels)
+
+        res[f"cluster_{cluster}"] = {}
+        res[f"cluster_{cluster}"]["labels"] = labels
+        res[f"cluster_{cluster}"]["new_labels"] = new_labels
+        res[f"cluster_{cluster}"]["rate_df"] = rate_df
+        res[f"cluster_{cluster}"]["new_rate_df"] = new_rate_df
+        res[f"cluster_{cluster}"]["centers"] = centers
+        res[f"cluster_{cluster}"]["new_centers"] = new_centers
+# %%

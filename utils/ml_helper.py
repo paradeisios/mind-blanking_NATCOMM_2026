@@ -1,11 +1,11 @@
 from sklearn.model_selection._split import _RepeatedSplits
 from sklearn.model_selection import StratifiedGroupKFold
 
-from imblearn.ensemble import BalancedRandomForestClassifier
+# from imblearn.ensemble import BalancedRandomForestClassifier
 
-from julearn.pipeline import PipelineCreator
+# from julearn.pipeline import PipelineCreator
 
-from xgboost import XGBClassifier
+# from xgboost import XGBClassifier
 
 import pandas as pd
 
@@ -77,13 +77,3 @@ def get_creator(model, n_estimators=1000, random_state=2024):
             )
 
     return creator
-
-
-def get_pattern_dataset(parcel, pattern_dir, gs, fit):
-    files = (pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}").glob(
-        f"sub-*_parcel_{parcel}_gs_{gs}_fit_events_{fit}_patterns.csv.gz"
-    )
-    df = pd.concat(
-        [pd.read_csv(file, compression="gzip", low_memory=False) for file in files]
-    )
-    return df
