@@ -2,7 +2,6 @@ from utils.distance_metrics import *
 
 from pyclustering.cluster.kmeans import kmeans
 from pyclustering.cluster.center_initializer import kmeans_plusplus_initializer
-from pyclustering.utils.metric import distance_metric, type_metric
 
 from scipy.stats import pearsonr
 
@@ -11,13 +10,13 @@ import pandas as pd
 import numpy as np
 
 
-def fit_kmeans(data, cluster, metric):
+def fit_kmeans(data, cluster, metric, random_state=2024):
 
     initial_centers = kmeans_plusplus_initializer(
-        data, cluster, metric=metric
+        data, cluster, metric=metric, random_state=random_state
     ).initialize()
 
-    kmeans_instance = kmeans(data, initial_centers, metric=metric, itermax=500)
+    kmeans_instance = kmeans(data, initial_centers, metric=metric, itermax=1000)
 
     kmeans_instance.process()
 
@@ -69,16 +68,19 @@ def reorder_patterns_by_metastability(centers, labels):
     return new_centers, new_labels
 
 
-def estimate_pattern_distances(res, clusters, cluster=4, pattern=0):
+def estimate_pattern_distances(
+    res, clusters, cluster=4, pattern=0, metric_name="euclidean"
+):
 
-    sim = np.zeros((len(res), max(clusters)))
-
+    sim = np.zeros((5, max(clusters)))
     base_mat = res[f"cluster_{cluster}"]["new_centers"][pattern]
 
-    for ii in range(3, len(res) + 3):
+    metric = get_kmeans_metric(metric_name)
+
+    for ii in range(3, 8):
         for jj in range(len(res[f"cluster_{ii}"]["new_centers"])):
             comparison_mat = res[f"cluster_{ii}"]["new_centers"][jj]
-            sim[ii - 3, jj] = euclidean_distance(base_mat, comparison_mat)
+            sim[ii - 3, jj] = metric.get_function()(base_mat, comparison_mat)
 
     return sim
 
@@ -102,10 +104,13 @@ def calculate_per_cluster_var(res):
     variances = []
 
     for key in res.keys():
-        cluster = key.split("_")[-1]
-        clusters.append(cluster)
-        corr, var = inter_pattern_correlation(res, cluster)
-        variances.append(var)
+
+        if key.startswith("cluster"):
+
+            cluster = key.split("_")[-1]
+            clusters.append(cluster)
+            _, var = inter_pattern_correlation(res, cluster)
+            variances.append(var)
 
     return pd.DataFrame({"clusters": clusters, "variance": variances})
 

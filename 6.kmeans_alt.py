@@ -3,58 +3,58 @@ from utils.io import get_pattern_dataset
 from utils.distance_metrics import *
 from utils.parallel_helper import str2bool
 from utils.kmeans_helper import *
+from utils.plotter.pattern_plotter import plot_patterns
 
 from argparse import ArgumentParser
 from pathlib import Path
 
-from pyclustering.utils.metric import distance_metric, type_metric
+import random
+
+random.seed(2024)
 
 # %%
-state = 2024
+# parser = ArgumentParser(description="Run kmeans")
 
-# %%
-parser = ArgumentParser(description="Run kmeans")
+# parser.add_argument(
+#     "--parcel", metavar="parcel", nargs=1, type=str, help="Parcellation"
+# )
 
-parser.add_argument(
-    "--parcel", metavar="parcel", nargs=1, type=str, help="Parcellation"
-)
+# parser.add_argument(
+#     "--cluster", metavar="cluster", nargs=1, type=int, help="Number of clusters to use"
+# )
 
-parser.add_argument(
-    "--cluster", metavar="cluster", nargs=1, type=int, help="Number of clusters to use"
-)
+# parser.add_argument(
+#     "--gs",
+#     type=str2bool,
+#     nargs="?",
+#     help="Whether to load data with gs regressed",
+# )
 
-parser.add_argument(
-    "--gs",
-    type=str2bool,
-    nargs="?",
-    help="Whether to load data with gs regressed",
-)
+# parser.add_argument(
+#     "--fit",
+#     type=str2bool,
+#     nargs="?",
+#     help="Whether to load data with events fit",
+# )
 
-parser.add_argument(
-    "--fit",
-    type=str2bool,
-    nargs="?",
-    help="Whether to load data with events fit",
-)
-
-args = parser.parse_args()
-parcel = args.parcel
-cluster = args.cluster
-gs = args.gs
-fit = args.fit
+# args = parser.parse_args()
+# parcel = args.parcel
+# cluster = args.cluster
+# gs = args.gs
+# fit = args.fit
 
 
-if isinstance(parcel, list):
-    parcel = parcel[0]
+# if isinstance(parcel, list):
+#     parcel = parcel[0]
 
-if isinstance(cluster, list):
-    cluster = cluster[0]
+# if isinstance(cluster, list):
+#     cluster = cluster[0]
 
-if isinstance(gs, list):
-    gs = gs[0]
+# if isinstance(gs, list):
+#     gs = gs[0]
 
-if isinstance(fit, list):
-    fit = fit[0]
+# if isinstance(fit, list):
+#     fit = fit[0]
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -67,24 +67,26 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 
 gs = False
 parcel = 100
+clusters = [3, 4, 5, 6, 7]
+
+metric_name = "manhattan"
 
 # %%
-
 for fit in [True, False]:
+
     df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
     df = df.reset_index()
     data = df.filter(like="conn").values
 
     res = {}
-    clusters = [3, 4, 5, 6, 7]
 
     for cluster in clusters:
 
         print(f"Working on cluster {cluster} ...")
 
-        metric = distance_metric(type_metric.EUCLIDEAN)
+        metric = get_kmeans_metric(metric_name=metric_name)
 
-        centroids, centers, labels = fit_kmeans(data, cluster, metric)
+        centroids, centers, labels = fit_kmeans(data, cluster, metric=metric)
 
         rate_df = get_participant_rates(df, labels)
 
@@ -99,4 +101,10 @@ for fit in [True, False]:
         res[f"cluster_{cluster}"]["new_rate_df"] = new_rate_df
         res[f"cluster_{cluster}"]["centers"] = centers
         res[f"cluster_{cluster}"]["new_centers"] = new_centers
+
+        res["fit"] = fit
+        res["gs"] = gs
+        res["parcel"] = parcel
+
+    plot_patterns(res, metric_name=metric_name)
 # %%
