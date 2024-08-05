@@ -16,7 +16,7 @@ def fit_kmeans(data, cluster, metric, random_state=2024):
         data, cluster, metric=metric, random_state=random_state
     ).initialize()
 
-    kmeans_instance = kmeans(data, initial_centers, metric=metric, itermax=1000)
+    kmeans_instance = kmeans(data, initial_centers, metric=metric, itermax=200)
 
     kmeans_instance.process()
 
@@ -113,7 +113,3 @@ def calculate_per_cluster_var(res):
             variances.append(var)
 
     return pd.DataFrame({"clusters": clusters, "variance": variances})
-
-
-def pattern_divergence(A, B):
-    pass

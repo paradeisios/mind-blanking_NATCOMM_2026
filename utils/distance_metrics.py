@@ -1,4 +1,7 @@
+from utils.portrait_divergence import *
+
 import numpy as np
+import networkx as nx
 
 from pyclustering.utils.metric import distance_metric, type_metric
 
@@ -28,13 +31,38 @@ def manhattan_distance(A, B):
     return np.sum(np.abs(A - B))
 
 
+def portrait_divergence_from_vectors(A, B):
+
+    mat_A = vector_to_matrix(A)
+    mat_B = vector_to_matrix(B)
+
+    G_A = nx.from_numpy_array(mat_A)
+    G_B = nx.from_numpy_array(mat_B)
+
+    return portrait_divergence(G_A, G_B)
+
+
+def vector_to_matrix(A, parcel=100):
+
+    idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
+    patts = np.zeros((parcel, parcel))
+    patts[idx] = A
+    patts = patts + patts.T
+
+    return patts
+
+
 def get_kmeans_metric(metric_name):
 
     if metric_name == "euclidean":
-        metric = distance_metric(type_metric.USER_DEFINED, func=euclidean_distance)
+        metric = distance_metric(type_metric.EUCLIDEAN)
     elif metric_name == "manhattan":
-        metric = distance_metric(type_metric.USER_DEFINED, func=manhattan_distance)
+        metric = distance_metric(type_metric.MANHATTAN)
     elif metric_name == "cosine":
         metric = distance_metric(type_metric.USER_DEFINED, func=cosine_distance)
+    elif metric_name == "divergence":
+        metric = distance_metric(
+            type_metric.USER_DEFINED, func=portrait_divergence_from_vectors
+        )
 
     return metric

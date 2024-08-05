@@ -1,8 +1,8 @@
 # %%
 from utils.io import get_pattern_dataset
 from utils.distance_metrics import *
-from utils.parallel_helper import str2bool
 from utils.kmeans_helper import *
+from utils.parallel_helper import str2bool
 from utils.plotter.pattern_plotter import plot_patterns
 
 from argparse import ArgumentParser
@@ -69,7 +69,7 @@ gs = False
 parcel = 100
 clusters = [3, 4, 5, 6, 7]
 
-metric_name = "manhattan"
+metric_name = "divergence"
 
 # %%
 for fit in [True, False]:
