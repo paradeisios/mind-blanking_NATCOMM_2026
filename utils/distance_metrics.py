@@ -33,11 +33,8 @@ def manhattan_distance(A, B):
 
 def portrait_divergence_from_vectors(A, B):
 
-    mat_A = vector_to_matrix(A)
-    mat_B = vector_to_matrix(B)
-
-    G_A = nx.from_numpy_array(mat_A)
-    G_B = nx.from_numpy_array(mat_B)
+    G_A = nx.from_numpy_array(vector_to_matrix(A))
+    G_B = nx.from_numpy_array(vector_to_matrix(B))
 
     return portrait_divergence(G_A, G_B)
 
@@ -55,9 +52,9 @@ def vector_to_matrix(A, parcel=100):
 def get_kmeans_metric(metric_name):
 
     if metric_name == "euclidean":
-        metric = distance_metric(type_metric.EUCLIDEAN)
+        metric = distance_metric(type_metric.USER_DEFINED, func=euclidean_distance)
     elif metric_name == "manhattan":
-        metric = distance_metric(type_metric.MANHATTAN)
+        metric = distance_metric(type_metric.USER_DEFINED, func=manhattan_distance)
     elif metric_name == "cosine":
         metric = distance_metric(type_metric.USER_DEFINED, func=cosine_distance)
     elif metric_name == "divergence":

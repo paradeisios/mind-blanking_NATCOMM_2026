@@ -8,6 +8,8 @@ from utils.plotter.pattern_plotter import plot_patterns
 from argparse import ArgumentParser
 from pathlib import Path
 
+import scipy.io as sio
+
 import random
 
 random.seed(2024)
@@ -69,42 +71,52 @@ gs = False
 parcel = 100
 clusters = [3, 4, 5, 6, 7]
 
-metric_name = "divergence"
+metric_name = "euclidean"
 
 # %%
-for fit in [True, False]:
+for metric_name in ["euclidean", "cosine", "manhattan"]:
+    for fit in [True, False]:
 
-    df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
-    df = df.reset_index()
-    data = df.filter(like="conn").values
+        df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+        df = df.reset_index()
+        data = df.filter(like="conn").values
 
-    res = {}
+        res = {}
 
-    for cluster in clusters:
+        for cluster in clusters:
 
-        print(f"Working on cluster {cluster} ...")
+            print(f"Working on cluster {cluster} ...")
 
-        metric = get_kmeans_metric(metric_name=metric_name)
+            metric = get_kmeans_metric(metric_name=metric_name)
 
-        centroids, centers, labels = fit_kmeans(data, cluster, metric=metric)
+            centroids, centers, labels = fit_kmeans(data, cluster, metric=metric)
 
-        rate_df = get_participant_rates(df, labels)
+            rate_df = get_participant_rates(df, labels)
 
-        new_centers, new_labels = reorder_patterns_by_metastability(centers, labels)
+            new_centers, new_labels = reorder_patterns_by_metastability(centers, labels)
 
-        new_rate_df = get_participant_rates(df, new_labels)
+            new_rate_df = get_participant_rates(df, new_labels)
 
-        res[f"cluster_{cluster}"] = {}
-        res[f"cluster_{cluster}"]["labels"] = labels
-        res[f"cluster_{cluster}"]["new_labels"] = new_labels
-        res[f"cluster_{cluster}"]["rate_df"] = rate_df
-        res[f"cluster_{cluster}"]["new_rate_df"] = new_rate_df
-        res[f"cluster_{cluster}"]["centers"] = centers
-        res[f"cluster_{cluster}"]["new_centers"] = new_centers
+            res[f"cluster_{cluster}"] = {}
+            res[f"cluster_{cluster}"]["labels"] = labels
+            res[f"cluster_{cluster}"]["new_labels"] = new_labels
+            res[f"cluster_{cluster}"]["rate_df"] = rate_df
+            res[f"cluster_{cluster}"]["new_rate_df"] = new_rate_df
+            res[f"cluster_{cluster}"]["centers"] = centers
+            res[f"cluster_{cluster}"]["new_centers"] = new_centers
 
-        res["fit"] = fit
-        res["gs"] = gs
-        res["parcel"] = parcel
+            res["fit"] = fit
+            res["gs"] = gs
+            res["parcel"] = parcel
 
-    plot_patterns(res, metric_name=metric_name)
+            out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
+
+            out_dir.mkdir(parents=True, exist_ok=True)
+            out_name = (
+                out_dir
+                / f"kmeans_metric_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
+            )
+            sio.savemat(file_name=out_name, mdict=res)
+
+    # plot_patterns(res, metric_name=metric_name)
 # %%
