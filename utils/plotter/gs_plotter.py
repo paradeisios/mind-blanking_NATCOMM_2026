@@ -16,7 +16,7 @@ state = 2024
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "roi"
+roi_dir = bids_dir / "derivatives" / "roi" / "without_subcortical" / "from_nilearn"
 lag_dir = bids_dir / "derivatives" / "analysis" / "lags"
 gs_dir = bids_dir / "derivatives" / "analysis" / "global_signal"
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"

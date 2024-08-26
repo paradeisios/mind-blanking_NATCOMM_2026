@@ -2,9 +2,9 @@
 from utils.distance_metrics import *
 from utils.kmeans_helper import *
 
+
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
-
 from matplotlib.gridspec import GridSpec
 
 import seaborn as sns
@@ -246,8 +246,25 @@ def plot_patterns(res, metric_name="euclidean_distance"):
     tmp_ax.set_yticklabels([str(int(label)) for label in yticks])
 
     tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 5:])
-    df = calculate_per_cluster_var(res)
-    sns.lineplot(x="clusters", y="variance", data=df, ax=tmp_ax)
+    opt_cluster_df = calculate_per_cluster_var(res)
+    sns.lineplot(
+        x="clusters",
+        y="variance",
+        data=opt_cluster_df,
+        ax=tmp_ax,
+        label="Inter-Pattern Variance",
+    )
+    # sns.lineplot(
+    #     x="clusters",
+    #     y="variance",
+    #     data=opt_cluster_df,
+    #     ax=tmp_ax,
+    #     label="Calinski-Harabasz",
+    # )
+    # sns.lineplot(
+    #     x="clusters", y="variance", data=opt_cluster_df, ax=tmp_ax, label="Silhouette"
+    # )
+    tmp_ax.legend()
     tmp_ax.set_xlabel("N clusters")
     tmp_ax.set_ylabel("Correlation variance")
 

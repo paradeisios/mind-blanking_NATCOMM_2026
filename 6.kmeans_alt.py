@@ -70,11 +70,9 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 gs = False
 parcel = 100
 clusters = [3, 4, 5, 6, 7]
-
-metric_name = "euclidean"
-
+metric_names = ["manhattan"]
 # %%
-for metric_name in ["euclidean", "cosine", "manhattan"]:
+for metric_name in metric_names:
     for fit in [True, False]:
 
         df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
@@ -105,18 +103,20 @@ for metric_name in ["euclidean", "cosine", "manhattan"]:
             res[f"cluster_{cluster}"]["centers"] = centers
             res[f"cluster_{cluster}"]["new_centers"] = new_centers
 
-            res["fit"] = fit
-            res["gs"] = gs
-            res["parcel"] = parcel
+        res["data"] = data
+        res["fit"] = fit
+        res["gs"] = gs
+        res["parcel"] = parcel
+        res["metric_name"] = metric_name
 
-            out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
+        out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
 
-            out_dir.mkdir(parents=True, exist_ok=True)
-            out_name = (
-                out_dir
-                / f"kmeans_metric_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
-            )
-            sio.savemat(file_name=out_name, mdict=res)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_name = (
+            out_dir
+            / f"kmeans_metric_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
+        )
+        sio.savemat(file_name=out_name, mdict=res)
 
-    # plot_patterns(res, metric_name=metric_name)
+        plot_patterns(res, metric_name=metric_name)
 # %%

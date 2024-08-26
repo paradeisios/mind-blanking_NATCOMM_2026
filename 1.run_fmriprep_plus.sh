@@ -1,5 +1,5 @@
 bids_root_dir=/data/project/mb_monash/bids
-output_dir=${bids_root_dir}/derivatives
+output_dir=${bids_root_dir}/derivatives/fmriprep
 
 random_seed=2024
 smoothing_kernel=6
@@ -13,7 +13,7 @@ do
 fmriprep-docker $bids_root_dir $output_dir \
 participant \
 --participant-label $subj \
---fs-license-file ${output_dir}/licenses/license.txt \
+--fs-license-file=${output_dir}/licenses/license.txt \
 --output-spaces=${output_space}:${resolution} \
 --n_cpus=$n_cpus \
 --random-seed=$random_seed \

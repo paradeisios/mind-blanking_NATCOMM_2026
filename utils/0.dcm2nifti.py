@@ -7,7 +7,6 @@ import numpy as np
 
 from nipype.interfaces.dcm2nii import Dcm2niix
 
-from utils.constants import STIM_COLS, PROBE_COLS
 
 raw = Path("/data/project/mb_monash/raw")
 bids_dir = Path("/data/project/mb_monash/bids")
@@ -167,8 +166,6 @@ for file in list(raw.glob("Timing2/*")):
         stop = stop.iloc[:-1, :]
     if sub == "sub-207" and run == "22":
         resp = resp.iloc[1:, :]
-
-    print(sub, run, resp.shape == stop.shape)
 
     onset, duration, ttype = [], [], []
 

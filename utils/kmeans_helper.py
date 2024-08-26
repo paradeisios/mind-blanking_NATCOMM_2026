@@ -3,6 +3,8 @@ from utils.distance_metrics import *
 from pyclustering.cluster.kmeans import kmeans
 from pyclustering.cluster.center_initializer import kmeans_plusplus_initializer
 
+from sklearn import metrics
+
 from scipy.stats import pearsonr
 
 import pandas as pd
@@ -102,6 +104,8 @@ def calculate_per_cluster_var(res):
 
     clusters = []
     variances = []
+    # calinski = []
+    # silhouette = []
 
     for key in res.keys():
 
@@ -111,5 +115,24 @@ def calculate_per_cluster_var(res):
             clusters.append(cluster)
             _, var = inter_pattern_correlation(res, cluster)
             variances.append(var)
+            # calinski.append(
+            #     metrics.calinski_harabasz_score(
+            #         X=res["data"], labels=res[f"cluster_{cluster}"]["labels"]
+            #     )
+            # )
+            # silhouette.append(
+            #     metrics.silhouette_score(
+            #         X=res["data"],
+            #         labels=res[f"cluster_{cluster}"]["labels"],
+            #         metric=res["metric_name"],
+            #     )
+            # )
 
-    return pd.DataFrame({"clusters": clusters, "variance": variances})
+    return pd.DataFrame(
+        {
+            "clusters": clusters,
+            "variance": variances,
+            # "calinski": calinski,
+            # "silhouette": silhouette,
+        }
+    )

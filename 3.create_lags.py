@@ -16,6 +16,8 @@ subject_list = [x.name for x in bids_dir.glob("*") if x.name.startswith("sub")]
 TR = 1.56
 
 length = np.round(6 / 1.56).astype(int)
+
+
 # %%
 for lag in lags:
     for sub in subject_list:
@@ -66,8 +68,12 @@ for lag in lags:
             alert_df = pd.DataFrame(alert_array)
 
             state_df.to_csv(
-                out_dir / f"{sub}_run-0{run}_lag_{lag}_mental_array.csv", index=None
+                out_dir / f"{sub}_run-0{run}_lag_{lag}_mental_array.csv",
+                index=None,
             )
             alert_df.to_csv(
-                out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.csv", index=None
+                out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array.csv",
+                index=None,
             )
+
+# %%
