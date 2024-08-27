@@ -70,7 +70,7 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 gs = False
 parcel = 100
 clusters = [3, 4, 5, 6, 7]
-metric_names = ["manhattan"]
+metric_names = ["manhattan", "euclidean", "cosine"]
 # %%
 for metric_name in metric_names:
     for fit in [True, False]:

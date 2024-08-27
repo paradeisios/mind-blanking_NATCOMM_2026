@@ -27,7 +27,7 @@ fit_events = [True, False]
 
 parcel = 100
 
-metric_names = ["cosine", "manhattan"]
+metric_names = ["cosine", "manhattan","euclidean"]
 
 # %%
 for metric_name in metric_names:
