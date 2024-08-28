@@ -57,7 +57,7 @@ def get_kmeans_metric(metric_name):
         metric = distance_metric(type_metric.USER_DEFINED, func=manhattan_distance)
     elif metric_name == "cosine":
         metric = distance_metric(type_metric.USER_DEFINED, func=cosine_distance)
-    elif metric_name == "divergence":
+    elif metric_name == "portrait":
         metric = distance_metric(
             type_metric.USER_DEFINED, func=portrait_divergence_from_vectors
         )
