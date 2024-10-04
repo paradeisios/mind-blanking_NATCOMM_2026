@@ -46,6 +46,14 @@ def get_participant_rates(df, labels):
         sub_rates = np.unique(sub_labels, return_counts=True)[1] / np.sum(
             np.unique(sub_labels, return_counts=True)[1]
         )
+
+        # contigency if someone does not have one pattern
+        if not np.array_equal(np.unique(sub_labels), np.unique(labels)):
+            print(sub)
+            missing_values = list(set(np.unique(labels)) - set(np.unique(sub_labels)))
+            missing_values = [int(x) for x in missing_values]
+            sub_rates = np.insert(sub_rates, missing_values, 0)
+
         tmp = pd.DataFrame(
             {
                 "sub": sub,
@@ -71,25 +79,27 @@ def reorder_patterns_by_metastability(centers, labels):
 
 
 def estimate_pattern_distances(
-    res, clusters, cluster=4, pattern=0, metric_name="euclidean"
+    mat, metric_name, cluster_to_compare=5, pattern_to_compare=0
 ):
+    clusters = [int(x.split("_")[-1]) for x in mat.keys() if x.startswith("cluster")]
+    xshape = max(clusters) - min(clusters) + 1
+    sim = np.zeros((xshape, max(clusters)))
 
-    sim = np.zeros((5, max(clusters)))
-    base_mat = res[f"cluster_{cluster}"]["new_centers"][pattern]
+    base_mat = mat[f"cluster_{cluster_to_compare}"][0][0][5][pattern_to_compare]
 
     metric = get_kmeans_metric(metric_name)
 
-    for ii in range(3, 8):
-        for jj in range(len(res[f"cluster_{ii}"]["new_centers"])):
-            comparison_mat = res[f"cluster_{ii}"]["new_centers"][jj]
+    for ii in range(min(clusters), max(clusters) + 1):
+        for jj in range(len(mat[f"cluster_{ii}"][0][0][5])):
+            comparison_mat = mat[f"cluster_{ii}"][0][0][5][jj]
             sim[ii - 3, jj] = metric.get_function()(base_mat, comparison_mat)
 
     return sim
 
 
-def inter_pattern_correlation(res, cluster):
+def inter_pattern_correlation(mat, cluster):
 
-    patterns = res[f"cluster_{cluster}"]["new_centers"]
+    patterns = mat[f"cluster_{cluster}"][0][0][5]
 
     corr_mat = np.zeros((len(patterns), len(patterns)))
 
@@ -100,26 +110,27 @@ def inter_pattern_correlation(res, cluster):
     return corr_mat, np.var(corr_mat)
 
 
-def calculate_per_cluster_var(res):
+def calculate_per_cluster_var(mat):
 
     clusters = []
     variances = []
     # calinski = []
     # silhouette = []
 
-    for key in res.keys():
+    for key in mat.keys():
 
         if key.startswith("cluster"):
 
             cluster = key.split("_")[-1]
             clusters.append(cluster)
-            _, var = inter_pattern_correlation(res, cluster)
+            _, var = inter_pattern_correlation(mat, cluster)
             variances.append(var)
+
             # calinski.append(
             #     metrics.calinski_harabasz_score(
-            #         X=res["data"], labels=res[f"cluster_{cluster}"]["labels"]
+            #         X=mat["data"], labels=mat[f"cluster_{cluster}"][0][0][0][0]
             #     )
-            # )
+
             # silhouette.append(
             #     metrics.silhouette_score(
             #         X=res["data"],

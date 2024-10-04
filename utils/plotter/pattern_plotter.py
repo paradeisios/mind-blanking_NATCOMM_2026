@@ -1,4 +1,8 @@
 # %%
+import os
+
+os.chdir("..")
+
 from utils.distance_metrics import *
 from utils.kmeans_helper import *
 
@@ -21,9 +25,9 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 kmeans_dir = bids_dir / "derivatives" / "analysis" / "kmeans"
+
+
 # %%
-
-
 def ordering():
     networks = [
         "Default",
@@ -34,7 +38,36 @@ def ordering():
         "SomMot",
         "Vis",
     ]
-    plot_names = ["DMN", "DAttn", "VAttn", "Contr", "Limb", "SM", "Vis"]
+    plot_names = ["DMN", "DAN", "VAN", "CNT", "LMB", "SM", "VIS"]
+
+    return networks, plot_names
+
+
+def load_order_file():
+    order_fname = "/data/project/mb_monash/bids/derivatives/atlas/schaefer_2018/without_subcortical/tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.tsv"
+    return pd.read_csv(order_fname, sep="\t")
+
+
+def reorder_patters(patts):
+
+    networks, plot_names = ordering()
+    order = load_order_file()
+
+    # fix ordering
+    new_order = []
+    inds = {}
+    curr = 0
+    lims = {}
+    for network in networks:
+        new = order["name"].loc[order["name"].str.contains(network)].index.values
+        new_order.append(new)
+        inds[network] = int(len(new) / 2) + curr
+        lims[network] = [curr, len(new) + curr]
+        curr += len(new)
+    new_order = np.concatenate(new_order)
+    new_patt = patts[new_order, :][:, new_order]
+
+    return new_patt, lims, inds, plot_names
 
 
 # %%
@@ -167,11 +200,12 @@ def solo_plot():
 # %%
 
 
-def plot_patterns(res, metric_name="euclidean_distance"):
+def plot_patterns(mat):
 
-    clusters = [int(x.split("_")[-1]) for x in res.keys() if x.startswith("cluster")]
-    fit = res["fit"]
-    parcel = res["parcel"]
+    clusters = [int(x.split("_")[-1]) for x in mat.keys() if x.startswith("cluster")]
+    fit = True if mat["fit"][0][0] else False
+    parcel = mat["parcel"][0][0]
+    metric_name = mat["metric_name"][0]
 
     fig = plt.figure(figsize=(14, 14))
     grid = GridSpec(len(clusters) + 2, max(clusters) + 1, figure=fig)
@@ -185,8 +219,14 @@ def plot_patterns(res, metric_name="euclidean_distance"):
             tmp_ax = fig.add_subplot(grid[ii, jj])
 
             # get data
-            patterns = res[f"cluster_{cluster}"]["new_centers"]
-            rate_df = res[f"cluster_{cluster}"]["new_rate_df"]
+            patterns = mat[f"cluster_{cluster}"][0][0][5]
+            rate_df = pd.DataFrame(
+                [
+                    [row[0][0], row[1][0][0], row[2][0][0]]
+                    for row in mat[f"cluster_{cluster}"][0][0][3]
+                ],
+                columns=["Subject", "Value", "Label"],
+            )
 
             # create connectivity matrixes
             idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
@@ -194,8 +234,10 @@ def plot_patterns(res, metric_name="euclidean_distance"):
             patts[idx] = patterns[jj]
             patts = patts + patts.T
 
+            new_patt, lims, inds, plot_names = reorder_patters(patts)
+
             sns.heatmap(
-                patts,
+                new_patt,
                 cmap="RdBu_r",
                 vmin=-0.7,
                 vmax=0.7,
@@ -204,14 +246,18 @@ def plot_patterns(res, metric_name="euclidean_distance"):
                 ax=tmp_ax,
             )
 
-            tmp_ax.set_xticks([])
             tmp_ax.set_yticks([])
+
+            tmp_ax.set_xticks(list(inds.values()), plot_names)
+            tmp_ax.tick_params(axis="both", which="major", labelsize=7)
+            tmp_ax.set_xticklabels(tmp_ax.get_xticklabels(), rotation=55)
+            tmp_ax.xaxis.tick_top()
 
             if jj == 0:
                 tmp_ax.set_ylabel(f"{cluster} patterns", size=11)
 
         tmp_ax = fig.add_subplot(grid[ii, jj + 1])
-        sns.boxplot(data=rate_df, x="pattern", y="rates", ax=tmp_ax, fill=None)
+        sns.boxplot(data=rate_df, x="Label", y="Value", ax=tmp_ax, fill=None)
         tmp_ax.set_yticks([])
         tmp_ax.set_ylabel("Probability", size=11)
         tmp_ax.set_xlabel("")
@@ -219,52 +265,45 @@ def plot_patterns(res, metric_name="euclidean_distance"):
         tmp_ax.spines["right"].set_visible(False)
 
     tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 0:2])
-    distance_from_4_0 = estimate_pattern_distances(
-        res, clusters, cluster=4, pattern=0, metric_name=metric_name
+    distance_from_5_0 = estimate_pattern_distances(
+        mat,
+        metric_name,
     )
-    sns.heatmap(distance_from_4_0, ax=tmp_ax, cmap="turbo")
+    sns.heatmap(distance_from_5_0, ax=tmp_ax, cmap="turbo")
     tmp_ax.set_ylabel("Number of k clusters")
     tmp_ax.set_xlabel("")
-    tmp_ax.set_title("k=4,pattern=1")
+    tmp_ax.set_title("k=5,pattern=1")
     xticks = tmp_ax.get_xticks()
     new_xticks = xticks + 1
     tmp_ax.set_xticklabels([str(int(label)) for label in new_xticks])
     yticks = tmp_ax.get_yticks()
     new_yticks = yticks + 3
-    tmp_ax.set_yticklabels([str(int(label)) for label in yticks])
+    tmp_ax.set_yticklabels([str(int(label)) for label in new_yticks])
 
     tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 2:4])
-    distance_from_4_4 = estimate_pattern_distances(res, clusters, cluster=4, pattern=3)
-    sns.heatmap(distance_from_4_4, ax=tmp_ax, cmap="turbo")
+    distance_from_5_5 = estimate_pattern_distances(
+        mat, metric_name, pattern_to_compare=4
+    )
+    sns.heatmap(distance_from_5_5, ax=tmp_ax, cmap="turbo")
+    tmp_ax.set_ylabel("Number of k clusters")
     tmp_ax.set_xlabel("")
-    tmp_ax.set_title("k=4,pattern=4")
+    tmp_ax.set_title("k=5,pattern=5")
     xticks = tmp_ax.get_xticks()
     new_xticks = xticks + 1
     tmp_ax.set_xticklabels([str(int(label)) for label in new_xticks])
     yticks = tmp_ax.get_yticks()
     new_yticks = yticks + 3
-    tmp_ax.set_yticklabels([str(int(label)) for label in yticks])
+    tmp_ax.set_yticklabels([str(int(label)) for label in new_yticks])
 
     tmp_ax = fig.add_subplot(grid[ii + 1 : ii + 2, 5:])
-    opt_cluster_df = calculate_per_cluster_var(res)
+    opt_cluster_df = calculate_per_cluster_var(mat)
     sns.lineplot(
         x="clusters",
         y="variance",
         data=opt_cluster_df,
         ax=tmp_ax,
-        label="Inter-Pattern Variance",
     )
-    # sns.lineplot(
-    #     x="clusters",
-    #     y="variance",
-    #     data=opt_cluster_df,
-    #     ax=tmp_ax,
-    #     label="Calinski-Harabasz",
-    # )
-    # sns.lineplot(
-    #     x="clusters", y="variance", data=opt_cluster_df, ax=tmp_ax, label="Silhouette"
-    # )
-    tmp_ax.legend()
+
     tmp_ax.set_xlabel("N clusters")
     tmp_ax.set_ylabel("Correlation variance")
 
