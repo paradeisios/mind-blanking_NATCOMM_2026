@@ -53,6 +53,7 @@ def get_participant_rates(df, labels):
 
             tmp_rates = np.zeros_like(np.unique(labels))
             tmp_rates[np.unique(sub_labels).astype(int)] = sub_rates
+            sub_rates = tmp_rates
 
         tmp = pd.DataFrame(
             {
