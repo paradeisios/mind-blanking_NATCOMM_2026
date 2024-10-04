@@ -49,10 +49,10 @@ def get_participant_rates(df, labels):
 
         # contigency if someone does not have one pattern
         if not np.array_equal(np.unique(sub_labels), np.unique(labels)):
-            print(sub)
-            missing_values = list(set(np.unique(labels)) - set(np.unique(sub_labels)))
-            missing_values = [int(x) for x in missing_values]
-            sub_rates = np.insert(sub_rates, missing_values, 0)
+            print(sub, np.unique(sub_labels))
+
+            tmp_rates = np.zeros_like(np.unique(labels))
+            tmp_rates[np.unique(sub_labels).astype(int)] = sub_rates
 
         tmp = pd.DataFrame(
             {

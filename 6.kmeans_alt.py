@@ -137,7 +137,6 @@ for metric_name in metric_names:
     for fit in [True, False]:
 
         df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
-        df = df.reset_index()
 
         for run in df["run"].unique():
 

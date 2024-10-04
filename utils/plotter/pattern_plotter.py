@@ -198,8 +198,6 @@ def solo_plot():
 
 
 # %%
-
-
 def plot_patterns(mat, title):
 
     clusters = [int(x.split("_")[-1]) for x in mat.keys() if x.startswith("cluster")]
