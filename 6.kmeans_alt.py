@@ -181,7 +181,7 @@ for metric_name in metric_names:
             out_dir.mkdir(parents=True, exist_ok=True)
             out_name = (
                 out_dir
-                / f"kmeans_metric_run_{run}{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
+                / f"kmeans_metric_run_{run}_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
             )
             sio.savemat(file_name=out_name, mdict=res)
 
