@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
 import seaborn as sns
 
+import ptitprince as pt
 from statannotations.Annotator import Annotator
 
 sns.set_context("talk")
@@ -84,7 +85,14 @@ for fit in fit_events:
                 "y": "gs_std",
                 "order": mental_order,
             }
-            sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
+            pt.RainCloud(
+                **plot_params,
+                ax=a[jj],
+                edgecolor="white",
+                jitter=1,
+                bw=0.5,
+                width_viol=0.5,
+            )
 
             # setup annotator
             annotator = Annotator(a[jj], mental_pairs, **plot_params)
@@ -162,7 +170,14 @@ for fit in [True, False]:
                 "y": "gs_std",
                 "order": alert_order,
             }
-            sns.barplot(**plot_params, ax=a[jj], linewidth=5, capsize=0.2)
+            pt.RainCloud(
+                **plot_params,
+                ax=a[jj],
+                edgecolor="white",
+                jitter=1,
+                bw=0.5,
+                width_viol=0.5,
+            )
 
             # setup annotator
             annotator = Annotator(a[jj], alert_pairs, **plot_params)

@@ -43,13 +43,18 @@ for fit_events in fit_events_list:
                     lag_file = list(
                         lag_dir.glob(f"{sub}_run-0{run}_lag_{lag}_mental_array.csv")
                     )[0]
+                    # roi_file = list(
+                    #     (roi_dir / sub).glob(
+                    #         f"Sig_file_{sub}_run_0{run}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.txt"
+                    #     )
+                    # )[0]
+                    # gs = np.genfromtxt(roi_file).mean(0)
                     roi_file = list(
-                        (roi_dir / sub).glob(
-                            f"Sig_file_{sub}_run_0{run}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.txt"
+                        (bids_dir / "derivatives" / "fmriprep" / sub / "func").glob(
+                            f"{sub}_task-gonogo_run-0{run}_desc-confounds_timeseries.tsv"
                         )
                     )[0]
-
-                    gs = np.genfromtxt(roi_file).mean(0)
+                    gs = pd.read_csv(roi_file, sep="\t")["global_signal"].values
                     events = pd.read_csv(lag_file).values.reshape(-1)
 
                     gs_df = pd.DataFrame({"gs": gs, "report": events})
@@ -88,7 +93,7 @@ for fit_events in fit_events_list:
                 / f"gs_{gs_included}"
                 / f"fit_events_{fit_events}"
                 / f"lag_{lag}"
-                / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}.csv",
+                / f"gs_global_per_mental_lag_{lag}_parcel_{parcel}_gs_{gs_included}_fit_events_{fit_events}_from_whole_brain.csv",
                 index=None,
             )
     pbar.close()
