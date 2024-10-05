@@ -186,7 +186,7 @@ for metric_name in metric_names:
 
 # %%
 # Examine solo clustering of sessions
-for metric_name in ["cosine"]:
+for metric_name in ["manhattan"]:
 
     for fit in [True, False]:
 
