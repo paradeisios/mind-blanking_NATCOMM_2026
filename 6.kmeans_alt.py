@@ -185,3 +185,25 @@ for metric_name in metric_names:
             sio.savemat(file_name=out_name, mdict=res)
 
 # %%
+# Examine solo clustering of sessions
+for metric_name in ["cosine"]:
+
+    for fit in [True, False]:
+
+        df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+
+        for run in df["run"].unique():
+
+            out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
+
+            out_dir.mkdir(parents=True, exist_ok=True)
+            out_name = (
+                out_dir
+                / f"kmeans_metric_run_{run}_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
+            )
+
+            mat = sio.loadmat(out_name)
+            title = f"Run {run}, Metric {metric_name}, Fit {fit}, Parcel {parcel}"
+            plot_patterns(mat, title=title)
+
+# %%
