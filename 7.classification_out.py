@@ -108,7 +108,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "dataframes"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+                    / f"{model}_out_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
                 )
 
                 with open(
@@ -116,7 +116,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "models"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
+                    / f"{model}_out_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
                     "wb",
                 ) as f:
                     pickle.dump(estimator, f)
@@ -126,7 +126,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "inspectors"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
+                    / f"{model}_out_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
                     "wb",
                 ) as f:
                     pickle.dump(inspector, f)
@@ -186,7 +186,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "dataframes"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+                    / f"{model}_out_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
                 )
 
                 with open(
@@ -194,7 +194,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "models"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
+                    / f"{model}_out_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
                     "wb",
                 ) as f:
                     pickle.dump(estimator, f)
@@ -204,7 +204,7 @@ for gs in gs_opt:
                     / f"parcel_{parcel}"
                     / "out"
                     / "inspectors"
-                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
+                    / f"{model}_out_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
                     "wb",
                 ) as f:
                     pickle.dump(inspector, f)
