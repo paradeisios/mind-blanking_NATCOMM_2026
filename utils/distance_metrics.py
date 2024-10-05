@@ -14,13 +14,17 @@ def euclidean_distance(A, B):
     return np.linalg.norm(A - B, ord=2)
 
 
-def cosine_distance(A, B):
+def cosine_similarity(A, B):
     if isinstance(A, list):
         A = np.array(A)
     if isinstance(B, list):
         B = np.array(B)
     similarity = np.dot(A, B) / (np.linalg.norm(A) * np.linalg.norm(B))
-    return 1 - similarity
+    return similarity
+
+
+def cosine_distance(A, B):
+    return 1 - cosine_similarity(A, B)
 
 
 def manhattan_distance(A, B):
@@ -60,6 +64,10 @@ def get_kmeans_metric(metric_name):
     elif metric_name == "portrait":
         metric = distance_metric(
             type_metric.USER_DEFINED, func=portrait_divergence_from_vectors
+        )
+    elif metric_name == "cosine_similarity":
+        metric = distance_metric(
+            type_metric.USER_DEFINED, func=cosine_similarity
         )
 
     return metric
