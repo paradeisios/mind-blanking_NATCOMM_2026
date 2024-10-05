@@ -1,11 +1,11 @@
 from sklearn.model_selection._split import _RepeatedSplits
 from sklearn.model_selection import StratifiedGroupKFold
 
-# from imblearn.ensemble import BalancedRandomForestClassifier
+from imblearn.ensemble import BalancedRandomForestClassifier
 
-# from julearn.pipeline import PipelineCreator
+from julearn.pipeline import PipelineCreator
 
-# from xgboost import XGBClassifier
+from xgboost import XGBClassifier
 
 import pandas as pd
 
@@ -20,25 +20,25 @@ class RepeatedStratifiedGroupKFold(_RepeatedSplits):
         )
 
 
-def get_creator(model, n_estimators=1000, random_state=2024):
+def get_creator(model, random_state=2024):
     creator = PipelineCreator(problem_type="classification", apply_to="*")
     creator.add("zscore")
     match model:
         case "svm":
             creator.add(
                 "svm",
-                C=[1e-1, 1e1],
-                gamma=[1e-1, 1e1],
-                kernel=["rbf", "sigmoid"],
+                C=[1e-1,1e1],
+                gamma=[1e-1],
+                kernel=["sigmoid"],
                 name=model,
             )
         case "rf":
             creator.add(
                 "rf",
-                n_estimators=n_estimators,
-                criterion=["entropy", "gini"],
-                max_depth=[5, 20],
-                max_features=["sqrt", "log2"],
+                n_estimators=100,
+                criterion=["entropy","gini"],
+                max_depth=[5],
+                max_features=["sqrt"],
                 random_state=random_state,
                 name=model,
             )
@@ -46,34 +46,41 @@ def get_creator(model, n_estimators=1000, random_state=2024):
         case "et":
             creator.add(
                 "et",
-                n_estimators=n_estimators,
-                criterion=["entropy", "gini"],
-                max_depth=[5, 20],
-                max_features=["sqrt", "log2"],
+                n_estimators=100,
+                criterion=["entropy","gini"],
+                max_depth=[5],
+                max_features=["sqrt"],
                 random_state=random_state,
                 name=model,
             )
         case "ada":
             creator.add(
                 "adaboost",
-                n_estimators=n_estimators,
+                n_estimators=[100,200],
                 random_state=random_state,
                 name=model,
             )
         case "xgb":
             creator.add(
                 XGBClassifier(),
-                n_estimators=n_estimators,
+                n_estimators=[100,200],
                 random_state=random_state,
                 name=model,
             )
         case "brf":
             creator.add(
                 BalancedRandomForestClassifier(),
-                criterion=["entropy", "gini"],
-                max_depth=[5, 20],
-                max_features=["sqrt", "log2"],
+                criterion=["entropy","gini"],
+                max_depth=[5],
+                max_features=["sqrt"],
                 name=model,
             )
+        case "dummy":
+            creator.add(
+                "dummy",
+                strategy="stratified",
+                name="dummy",
+            )
+
 
     return creator

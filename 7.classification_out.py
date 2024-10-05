@@ -1,10 +1,11 @@
 # %%
 from utils.ml_helper import *
+from utils.io import get_pattern_dataset
 
 from julearn import run_cross_validation
 from julearn.utils import configure_logging
 
-from sklearn.model_selection import StratifiedKFold, RepeatedStratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 
 from pathlib import Path
 import pandas as pd
@@ -16,40 +17,31 @@ import pickle
 
 from argparse import ArgumentParser
 
-# %%
-parser = ArgumentParser(description="Run classification")
-parser.add_argument(
-    "--cluster", metavar="cluster", nargs=1, type=int, help="Parcellation to choose."
-)
-
-parser.add_argument(
-    "--lag", metavar="lag", nargs=1, type=int, help="Which lag to classify"
-)
-
-args = parser.parse_args()
-cluster = args.cluster
-lag = args.lag
-
-if isinstance(cluster, list):
-    cluster = cluster[0]
-
-if isinstance(lag, list):
-    lag = lag[0]
-
+#%%
+parcel = 100
+lags = [0,1,2]
+gs_opt=[False]
+fit_options=[True,False]
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
 classification_dir = bids_dir / "derivatives" / "analysis" / "classification"
 
-(classification_dir / "dataframes").mkdir(parents=True, exist_ok=True)
-(classification_dir / "models").mkdir(parents=True, exist_ok=True)
-(classification_dir / "inspectors").mkdir(parents=True, exist_ok=True)
+(classification_dir / f"parcel_{parcel}" / "out" / "dataframes").mkdir(
+    parents=True, exist_ok=True
+)
+(classification_dir / f"parcel_{parcel}" / "out" / "models").mkdir(
+    parents=True, exist_ok=True
+)
+(classification_dir / f"parcel_{parcel}" / "out" / "inspectors").mkdir(
+    parents=True, exist_ok=True
+)
 
 
 state = 2024
 # %%
-models = ["svm", "rf", "et", "ada", "xbg", "brf"]
+models = ["svm", "rf", "et", "ada", "xgb", "brf", "dummy"]
 
 n_splits = 5
 n_repeats = 10
@@ -61,142 +53,159 @@ X_types = {x.split(".")[0]: [x] for x in X}
 
 # %%
 
-for model in models:
+for gs in gs_opt:
+    for fit in fit_options:
+        for lag in lags:
+            for model in models:
 
-    # DATA IO
-    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{cluster}.mat"))[0])
-    patterns = data["Patterns"].T
-    subj_id = data["Subject_Pointer"]
+                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
 
-    df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
-    df["labels"] = None
-    df["subj_id"] = subj_id
+                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+                # DATA IO
+                data = df.loc[df[f"mental_lag{lag}"] != "-1"]
 
-    df = df.loc[df["labels"] != "-1"]
-    df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
+                data["labels"] = data[f"mental_lag{lag}"].str.split("_", expand=True)[0]
+                data = data.replace({"labels": {"NORECALL": "MINDBLANK"}})
+                data["id"] = pd.factorize(data["sub"])[0]
 
-    # CONFIGURATION
-    configure_logging(level="DEBUG")
-    inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
-    outer_cv = RepeatedStratifiedGroupKFold(
-        n_splits=n_repeats, n_repeats=n_repeats, random_state=state
-    )
 
-    search_params = {
-        "kind": "grid",
-        "cv": inner_cv,
-        "scoring": "roc_auc",
-    }
+                # CONFIGURATION
+                configure_logging(level="DEBUG")
+                inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
+                outer_cv = RepeatedStratifiedGroupKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=state)
 
-    creator = get_creator(model)
 
-    scores, estimator, inspector = run_cross_validation(
-        X=X,
-        y="labels",
-        X_types=X_types,
-        scoring=scoring_metrics,
-        pos_labels=["MINDBLANK"],
-        cv=outer_cv,
-        data=df,
-        model=creator,
-        search_params=search_params,
-        return_estimator="all",
-        return_inspector=True,
-        return_train_score=True,
-        groups="sub",
-        n_jobs=-1,
-        seed=state,
-    )
+                search_params = {
+                    "kind": "grid",
+                    "cv": inner_cv,
+                    "scoring": "roc_auc",
+                }
 
-    scores.to_csv(
-        classification_dir
-        / "dataframes"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_scores.csv"
-    )
+                creator = get_creator(model)
 
-    with open(
-        classification_dir
-        / "models"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_model.pkl",
-        "wb",
-    ) as f:
-        pickle.dump(estimator, f)
+                scores, estimator, inspector = run_cross_validation(
+                    X=X,
+                    y="labels",
+                    X_types=X_types,
+                    scoring=scoring_metrics,
+                    pos_labels=["MINDBLANK"],
+                    cv=outer_cv,
+                    data=data,
+                    model=creator,
+                    search_params=search_params,
+                    return_estimator="all",
+                    return_inspector=True,
+                    return_train_score=True,
+                    groups="id",
+                    n_jobs=-1,
+                    seed=state,
+                )
 
-    with open(
-        classification_dir
-        / "inspectors"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_mental_out_prediction_inspector.pkl",
-        "wb",
-    ) as f:
-        pickle.dump(inspector, f)
+                scores["model"] = model
+
+                scores.to_csv(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "dataframes"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+                )
+
+                with open(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "models"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
+                    "wb",
+                ) as f:
+                    pickle.dump(estimator, f)
+
+                with open(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "inspectors"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
+                    "wb",
+                ) as f:
+                    pickle.dump(inspector, f)
 
 # %%
+for gs in gs_opt:
+    for fit in fit_options:
+        for lag in lags:
+            for model in models:
 
-for model in models:
+                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
 
-    # DATA IO
-    data = sio.loadmat(list(pattern_dir.glob(f"Patterns_parcel_{cluster}.mat"))[0])
-    patterns = data["Patterns"].T
-    subj_id = data["Subject_Pointer"]
+                # DATA IO
+                data = df.loc[df[f"alert_lag{lag}"] != "-1"]
 
-    df = pd.DataFrame(patterns, columns=[f"conn_{x}" for x in range(patterns.shape[1])])
-    df["labels"] = None
-    df["subj_id"] = subj_id
+                data["labels"] = data[f"alert_lag{lag}"].str.split("_", expand=True)[0]
+                data = data.replace({"labels": {"ExSleepy": "Sleepy","ExAlert":"Alert"}})
+                data["id"] = pd.factorize(data["sub"])[0]
 
-    df = df.loc[df["labels"] != "-1"]
-    df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
 
-    # CONFIGURATION
-    configure_logging(level="DEBUG")
-    inner_cv = StratifiedKFold(n_splits=n_splits, random_state=state, shuffle=True)
-    outer_cv = RepeatedStratifiedKFold(
-        n_splits=n_repeats, n_repeats=n_repeats, random_state=state
-    )
+                # CONFIGURATION
+                configure_logging(level="DEBUG")
+                inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
+                outer_cv = RepeatedStratifiedGroupKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=state)
 
-    search_params = {
-        "kind": "grid",
-        "cv": inner_cv,
-        "scoring": "roc_auc",
-    }
 
-    creator = get_creator(model)
+                search_params = {
+                    "kind": "grid",
+                    "cv": inner_cv,
+                    "scoring": "roc_auc",
+                }
 
-    scores, estimator, inspector = run_cross_validation(
-        X=X,
-        y="labels",
-        X_types=X_types,
-        scoring=scoring_metrics,
-        pos_labels=["MINDBLANK"],
-        cv=outer_cv,
-        data=df,
-        model=creator,
-        search_params=search_params,
-        return_estimator="all",
-        return_inspector=True,
-        return_train_score=True,
-        n_jobs=-1,
-        groups="sub",
-        seed=state,
-    )
+                creator = get_creator(model)
 
-    scores.to_csv(
-        classification_dir
-        / "dataframes"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_scores.csv"
-    )
+                scores, estimator, inspector = run_cross_validation(
+                    X=X,
+                    y="labels",
+                    X_types=X_types,
+                    scoring=scoring_metrics,
+                    pos_labels=["Alert"],
+                    cv=outer_cv,
+                    data=data,
+                    model=creator,
+                    search_params=search_params,
+                    return_estimator="all",
+                    return_inspector=True,
+                    return_train_score=True,
+                    groups="id",
+                    n_jobs=-1,
+                    seed=state,
+                )
 
-    with open(
-        classification_dir
-        / "models"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_model.pkl",
-        "wb",
-    ) as f:
-        pickle.dump(estimator, f)
+                scores["model"] = model
 
-    with open(
-        classification_dir
-        / "inspectors"
-        / f"{scores['model'][0]}_cluster_{cluster}_lag_{lag}_alert_in_prediction_inspector.pkl",
-        "wb",
-    ) as f:
-        pickle.dump(inspector, f)
+                scores.to_csv(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "dataframes"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+                )
+
+                with open(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "models"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl",
+                    "wb",
+                ) as f:
+                    pickle.dump(estimator, f)
+
+                with open(
+                    classification_dir
+                    / f"parcel_{parcel}"
+                    / "out"
+                    / "inspectors"
+                    / f"{model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_inspector.pkl",
+                    "wb",
+                ) as f:
+                    pickle.dump(inspector, f)
+
