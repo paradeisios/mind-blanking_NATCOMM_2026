@@ -22,7 +22,7 @@ distances_dir = bids_dir / "derivatives" / "analysis" / "distances"
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
 mental_pairs = list(itertools.combinations(mental_order, 2))
 
-
+a
 # %%
 items = ["mental"]  # mental or alert
 metrics = ["cosine", "manhattan", "euclidean"]

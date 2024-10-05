@@ -27,7 +27,7 @@ fit_events = [True, False]
 
 parcel = 100
 
-metric_names = ["cosine", "manhattan","euclidean"]
+metric_names = ["cosine", "manhattan", "euclidean"]
 
 # %%
 for metric_name in metric_names:
@@ -112,7 +112,9 @@ for metric_name in metric_names:
                     dfs.append(tmp_df)
 
             res = pd.concat(dfs)
-            res = res.replace("NORECALL", "MINDBLANK")
+            res = res.replace(
+                {"ExAlert": "Alert", "ExSleepy": "Sleepy", "NORECALL": "MINDBLANK"}
+            )
 
             (
                 distances_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
@@ -123,7 +125,9 @@ for metric_name in metric_names:
                 / f"parcel_{parcel}"
                 / f"gs_{gs}"
                 / f"fit_events_{fit}"
-                / f"distances_metric_{metric_name}_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit-events_{fit}.csv"
+                / f"distances_metric_{metric_name}_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit-events_{fit}.csv",
+                index=None,
             )
+
 
 # %%
