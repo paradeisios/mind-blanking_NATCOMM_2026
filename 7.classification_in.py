@@ -155,7 +155,7 @@ for gs in gs_opt:
                     n_splits=n_splits, random_state=state, shuffle=True
                 )
                 outer_cv = RepeatedStratifiedKFold(
-                    n_splits=n_repeats, n_repeats=n_repeats, random_state=state
+                    n_splits=n_splits, n_repeats=n_repeats, random_state=state
                 )
 
                 search_params = {
