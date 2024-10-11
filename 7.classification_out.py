@@ -17,12 +17,15 @@ import pickle
 
 from argparse import ArgumentParser
 
-#%%
+# %%
 parcel = 100
-lags = [0,1,2]
-gs_opt=[False]
-fit_options=[True,False]
+# lags = [0,1,2]
+# gs_opt=[False]
+# fit_options=[True,False]
 
+lags = [2]
+gs_opt = [False]
+fit_options = [False]
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 pattern_dir = bids_dir / "derivatives" / "analysis" / "patterns"
@@ -58,7 +61,9 @@ for gs in gs_opt:
         for lag in lags:
             for model in models:
 
-                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+                df = get_pattern_dataset(
+                    parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit
+                )
                 # DATA IO
                 data = df.loc[df[f"mental_lag{lag}"] != "-1"]
 
@@ -66,15 +71,17 @@ for gs in gs_opt:
                 data = data.replace({"labels": {"NORECALL": "MINDBLANK"}})
                 data["id"] = pd.factorize(data["sub"])[0]
 
-
                 # CONFIGURATION
                 configure_logging(level="DEBUG")
-                inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
-                outer_cv = RepeatedStratifiedGroupKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=state)
-
+                inner_cv = StratifiedGroupKFold(
+                    n_splits=n_splits, random_state=state, shuffle=True
+                )
+                outer_cv = RepeatedStratifiedGroupKFold(
+                    n_splits=n_splits, n_repeats=n_repeats, random_state=state
+                )
 
                 search_params = {
-                    "kind": "grid",
+                    "kind": "bayes",
                     "cv": inner_cv,
                     "scoring": "roc_auc",
                 }
@@ -95,8 +102,9 @@ for gs in gs_opt:
                     return_inspector=True,
                     return_train_score=True,
                     groups="id",
-                    n_jobs=-1,
+                    n_jobs=20,
                     seed=state,
+                    verbose=30,
                 )
 
                 scores["model"] = model
@@ -135,24 +143,30 @@ for gs in gs_opt:
         for lag in lags:
             for model in models:
 
-                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+                df = get_pattern_dataset(
+                    parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit
+                )
 
                 # DATA IO
                 data = df.loc[df[f"alert_lag{lag}"] != "-1"]
 
                 data["labels"] = data[f"alert_lag{lag}"].str.split("_", expand=True)[0]
-                data = data.replace({"labels": {"ExSleepy": "Sleepy","ExAlert":"Alert"}})
+                data = data.replace(
+                    {"labels": {"ExSleepy": "Sleepy", "ExAlert": "Alert"}}
+                )
                 data["id"] = pd.factorize(data["sub"])[0]
-
 
                 # CONFIGURATION
                 configure_logging(level="DEBUG")
-                inner_cv = StratifiedGroupKFold(n_splits=n_splits, random_state=state, shuffle=True)
-                outer_cv = RepeatedStratifiedGroupKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=state)
-
+                inner_cv = StratifiedGroupKFold(
+                    n_splits=n_splits, random_state=state, shuffle=True
+                )
+                outer_cv = RepeatedStratifiedGroupKFold(
+                    n_splits=n_splits, n_repeats=n_repeats, random_state=state
+                )
 
                 search_params = {
-                    "kind": "grid",
+                    "kind": "bayes",
                     "cv": inner_cv,
                     "scoring": "roc_auc",
                 }
@@ -173,8 +187,9 @@ for gs in gs_opt:
                     return_inspector=True,
                     return_train_score=True,
                     groups="id",
-                    n_jobs=-1,
+                    n_jobs=20,
                     seed=state,
+                    verbose=30,
                 )
 
                 scores["model"] = model
@@ -206,4 +221,3 @@ for gs in gs_opt:
                     "wb",
                 ) as f:
                     pickle.dump(inspector, f)
-

@@ -17,11 +17,16 @@ import pickle
 
 from argparse import ArgumentParser
 
-#%%
+# %%
 parcel = 100
-lags = [0,1,2]
-gs_opt=[False]
-fit_options=[True,False]
+# lags = [0,1,2]
+# gs_opt=[False]
+# fit_options=[True,False]
+
+lags = [2]
+gs_opt = [False]
+fit_options = [False]
+
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -57,7 +62,9 @@ for gs in gs_opt:
         for lag in lags:
             for model in models:
 
-                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
+                df = get_pattern_dataset(
+                    parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit
+                )
                 # DATA IO
                 data = df.loc[df[f"mental_lag{lag}"] != "-1"]
 
@@ -66,13 +73,15 @@ for gs in gs_opt:
 
                 # CONFIGURATION
                 configure_logging(level="DEBUG")
-                inner_cv = StratifiedKFold(n_splits=n_splits, random_state=state, shuffle=True)
+                inner_cv = StratifiedKFold(
+                    n_splits=n_splits, random_state=state, shuffle=True
+                )
                 outer_cv = RepeatedStratifiedKFold(
-                    n_splits=n_repeats, n_repeats=n_repeats, random_state=state
+                    n_splits=n_splits, n_repeats=n_repeats, random_state=state
                 )
 
                 search_params = {
-                    "kind": "grid",
+                    "kind": "bayes",
                     "cv": inner_cv,
                     "scoring": "roc_auc",
                 }
@@ -94,6 +103,7 @@ for gs in gs_opt:
                     return_train_score=True,
                     n_jobs=20,
                     seed=state,
+                    verbose=30,
                 )
 
                 scores["model"] = model
@@ -135,18 +145,21 @@ for gs in gs_opt:
                 data = df.loc[df[f"alert_lag{lag}"] != "-1"]
 
                 data["labels"] = data[f"alert_lag{lag}"].str.split("_", expand=True)[0]
-                data = data.replace({"labels": {"ExAlert": "Alert", "ExSleepy": "Sleepy"}})
-
+                data = data.replace(
+                    {"labels": {"ExAlert": "Alert", "ExSleepy": "Sleepy"}}
+                )
 
                 # CONFIGURATION
                 configure_logging(level="DEBUG")
-                inner_cv = StratifiedKFold(n_splits=n_splits, random_state=state, shuffle=True)
+                inner_cv = StratifiedKFold(
+                    n_splits=n_splits, random_state=state, shuffle=True
+                )
                 outer_cv = RepeatedStratifiedKFold(
                     n_splits=n_repeats, n_repeats=n_repeats, random_state=state
                 )
 
                 search_params = {
-                    "kind": "grid",
+                    "kind": "bayes",
                     "cv": inner_cv,
                     "scoring": "roc_auc",
                 }
@@ -168,6 +181,7 @@ for gs in gs_opt:
                     return_train_score=True,
                     n_jobs=20,
                     seed=state,
+                    verbose=30,
                 )
                 scores["model"] = model
 
@@ -294,19 +308,18 @@ for gs in gs_opt:
 # shap_pattern = shap_pattern[new_order, :][:, new_order]
 
 
-
 # # %%
 # import itertools
 # network_pairs = list(itertools.combinations_with_replacement(lims.keys(), 2))
 
 # res = {}
 # for pair in network_pairs:
-    
+
 #     start1, end1 = lims[pair[0]]
 #     start2, end2 = lims[pair[1]]
-    
+
 #     if pair[0] == pair[1]:
-        
+
 #         vals = shap_pattern[start1:end1,start2:end2]
 #         submatrix = vals[np.tril_indices_from(vals, k=-1)]
 

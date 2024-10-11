@@ -1,3 +1,4 @@
+# %%
 from sklearn.model_selection._split import _RepeatedSplits
 from sklearn.model_selection import StratifiedGroupKFold
 
@@ -7,7 +8,10 @@ from julearn.pipeline import PipelineCreator
 
 from xgboost import XGBClassifier
 
+import numpy as np
 import pandas as pd
+
+# %%
 
 
 class RepeatedStratifiedGroupKFold(_RepeatedSplits):
@@ -23,23 +27,26 @@ class RepeatedStratifiedGroupKFold(_RepeatedSplits):
 def get_creator(model, random_state=2024):
     creator = PipelineCreator(problem_type="classification", apply_to="*")
     creator.add("zscore")
-    creator.add("cbpm")
+    creator.add(
+        "cbpm",
+        significance_threshold=1e-3,
+    )
     match model:
         case "svm":
             creator.add(
                 "svm",
-                C=[1e-1,1e1],
-                gamma=[1e-1],
-                kernel=["sigmoid"],
+                C=(1e-5, 1e3, "log-uniform"),
+                gamma=(1e-5, 1, "log-uniform"),
+                kernel=["sigmoid", "poly"],
                 name=model,
             )
         case "rf":
             creator.add(
                 "rf",
                 n_estimators=100,
-                criterion=["entropy","gini"],
-                max_depth=[5],
-                max_features=["sqrt"],
+                criterion=["entropy", "gini"],
+                max_depth=(5, 100, "uniform"),
+                max_features=(0.1, 0.9, "uniform"),
                 random_state=random_state,
                 name=model,
             )
@@ -48,32 +55,35 @@ def get_creator(model, random_state=2024):
             creator.add(
                 "et",
                 n_estimators=100,
-                criterion=["entropy","gini"],
-                max_depth=[5],
-                max_features=["sqrt"],
+                criterion=["entropy", "gini"],
+                max_depth=(5, 100, "uniform"),
+                max_features=(0.1, 0.9, "uniform"),
                 random_state=random_state,
                 name=model,
             )
         case "ada":
             creator.add(
                 "adaboost",
-                n_estimators=[100,200],
+                n_estimators=100,
+                learning_rate=(1e-3, 1, "log-uniform"),
                 random_state=random_state,
                 name=model,
             )
         case "xgb":
             creator.add(
                 XGBClassifier(),
-                n_estimators=[100,200],
+                n_estimators=100,
+                learning_rate=(1e-3, 1, "log-uniform"),
+                min_child_weight=(1, 10, "uniform"),
                 random_state=random_state,
                 name=model,
             )
         case "brf":
             creator.add(
                 BalancedRandomForestClassifier(),
-                criterion=["gini"],
-                max_depth=[5],
-                max_features=["sqrt"],
+                criterion=["entropy", "gini"],
+                max_depth=(5, 100, "uniform"),
+                max_features=(0.1, 0.9, "uniform"),
                 name=model,
             )
         case "dummy":
@@ -82,6 +92,5 @@ def get_creator(model, random_state=2024):
                 strategy="stratified",
                 name="dummy",
             )
-
 
     return creator
