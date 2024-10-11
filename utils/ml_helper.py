@@ -23,6 +23,7 @@ class RepeatedStratifiedGroupKFold(_RepeatedSplits):
 def get_creator(model, random_state=2024):
     creator = PipelineCreator(problem_type="classification", apply_to="*")
     creator.add("zscore")
+    creator.add("cbpm")
     match model:
         case "svm":
             creator.add(
@@ -70,7 +71,7 @@ def get_creator(model, random_state=2024):
         case "brf":
             creator.add(
                 BalancedRandomForestClassifier(),
-                criterion=["entropy","gini"],
+                criterion=["gini"],
                 max_depth=[5],
                 max_features=["sqrt"],
                 name=model,

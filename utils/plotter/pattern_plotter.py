@@ -72,7 +72,6 @@ def reorder_patters(patts):
 
 # %%
 
-
 def solo_plot():
     fit_events = []
     parcels = []

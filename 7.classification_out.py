@@ -59,8 +59,6 @@ for gs in gs_opt:
             for model in models:
 
                 df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
-
-                df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
                 # DATA IO
                 data = df.loc[df[f"mental_lag{lag}"] != "-1"]
 
