@@ -71,6 +71,7 @@ gs = False
 parcel = 100
 clusters = [3, 4, 5, 6, 7]
 metric_names = ["euclidean", "cosine", "manhattan"]
+
 # %%
 for metric_name in metric_names:
     for fit in [False]:
@@ -124,16 +125,16 @@ for metric_name in metric_names:
         sio.savemat(file_name=out_name, mdict=res)
 # %%
 for metric_name in metric_names:
-    for fit in [True, False]:
+    for fit in [False]:
         mat_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
         mat_fname = (
             mat_dir
             / f"kmeans_metric_{metric_name}_parcel_{parcel}_gs_{gs}_fit_{fit}.mat"
         )
         mat = sio.loadmat(mat_fname)
-
-        plot_patterns(mat)
-
+        title = f"Metric name : {metric_name}"
+        plot_patterns(mat, title=title)
+#%%
 
 # # %%
 # # Examine solo clustering of sessions

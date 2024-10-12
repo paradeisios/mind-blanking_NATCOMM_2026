@@ -8,6 +8,8 @@ from julearn.pipeline import PipelineCreator
 
 from xgboost import XGBClassifier
 
+from skopt.space import Real, Integer, Categorical
+
 import numpy as np
 import pandas as pd
 
@@ -35,18 +37,18 @@ def get_creator(model, random_state=2024):
         case "svm":
             creator.add(
                 "svm",
-                C=(1e-5, 1e3, "log-uniform"),
-                gamma=(1e-5, 1, "log-uniform"),
-                kernel=["sigmoid", "poly"],
+                C=Real(1e-5, 1e3, prior="log-uniform"),
+                gamma=Real(1e-5, 1, prior="log-uniform"),
+                kernel=Categorical(["sigmoid", "poly"]),
                 name=model,
             )
         case "rf":
             creator.add(
                 "rf",
                 n_estimators=100,
-                criterion=["entropy", "gini"],
-                max_depth=(5, 100, "uniform"),
-                max_features=(0.1, 0.9, "uniform"),
+                criterion=Categorical(["entropy", "gini"]),
+                max_depth=Integer(5, 100),
+                max_features=Real(0.1, 0.9),
                 random_state=random_state,
                 name=model,
             )
@@ -55,9 +57,9 @@ def get_creator(model, random_state=2024):
             creator.add(
                 "et",
                 n_estimators=100,
-                criterion=["entropy", "gini"],
-                max_depth=(5, 100, "uniform"),
-                max_features=(0.1, 0.9, "uniform"),
+                criterion=Categorical(["entropy", "gini"]),
+                max_depth=Integer(5, 100),
+                max_features=Real(0.1, 0.9),
                 random_state=random_state,
                 name=model,
             )
@@ -65,7 +67,7 @@ def get_creator(model, random_state=2024):
             creator.add(
                 "adaboost",
                 n_estimators=100,
-                learning_rate=(1e-3, 1, "log-uniform"),
+                learning_rate=Real(1e-3, 1, prior="log-uniform"),
                 random_state=random_state,
                 name=model,
             )
@@ -73,17 +75,17 @@ def get_creator(model, random_state=2024):
             creator.add(
                 XGBClassifier(),
                 n_estimators=100,
-                learning_rate=(1e-3, 1, "log-uniform"),
-                min_child_weight=(1, 10, "uniform"),
+                learning_rate=Real(1e-3, 1, prior="log-uniform"),
+                min_child_weight=Integer(1, 10),
                 random_state=random_state,
                 name=model,
             )
         case "brf":
             creator.add(
                 BalancedRandomForestClassifier(),
-                criterion=["entropy", "gini"],
-                max_depth=(5, 100, "uniform"),
-                max_features=(0.1, 0.9, "uniform"),
+                criterion=Categorical(["entropy", "gini"]),
+                max_depth=Integer(5, 100),
+                max_features=Real(0.1, 0.9),
                 name=model,
             )
         case "dummy":

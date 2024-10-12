@@ -44,7 +44,7 @@ classification_dir = bids_dir / "derivatives" / "analysis" / "classification"
 
 state = 2024
 # %%
-models = ["svm", "rf", "et", "ada", "xgb", "brf", "dummy"]
+models = ["rf", "et", "ada", "xgb", "brf", "dummy"]
 
 n_splits = 5
 n_repeats = 10
@@ -83,7 +83,8 @@ for gs in gs_opt:
                 search_params = {
                     "kind": "bayes",
                     "cv": inner_cv,
-                    "scoring": "roc_auc",
+                    "scoring": "f1",
+                    "n_iter": 50,
                 }
 
                 creator = get_creator(model)
@@ -168,7 +169,8 @@ for gs in gs_opt:
                 search_params = {
                     "kind": "bayes",
                     "cv": inner_cv,
-                    "scoring": "roc_auc",
+                    "scoring": "f1",
+                    "n_iter": 50,
                 }
 
                 creator = get_creator(model)
