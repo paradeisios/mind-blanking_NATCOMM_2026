@@ -177,7 +177,32 @@ def plot_patterns(mat, title):
     tmp_ax.set_yticks([])
     tmp_ax.set_xlabel("N clusters")
     tmp_ax.set_ylabel("IPVC")
-    
 
     fig.suptitle(title)
-#%%
+
+
+# %%
+import numpy as np
+import nilearn.plotting as plotting
+from nilearn.datasets import fetch_atlas_schaefer_2018
+
+# Step 1: Load the Schaefer atlas
+atlas = fetch_atlas_schaefer_2018(n_rois=100, yeo_networks=7, resolution_mm=2)
+labels = atlas.labels  # Get labels for the parcels
+coords = atlas.maps  # Coordinates of the regions
+
+
+for jj in range(cluster):
+
+    patterns = mat[f"cluster_{cluster}"][0][0][5]
+
+    idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
+    patts = np.zeros((parcel, parcel))
+    patts[idx] = patterns[jj]
+    patts = patts + patts.T
+
+    new_patt, lims, inds, plot_names = reorder_patters(patts)
+
+    plotting.plot_connectome(new_patt, coords, title="Connectome Plot")
+
+# %%
