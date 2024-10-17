@@ -1,4 +1,3 @@
-lags = [0, 1, 2]
-
+lags = [2]
 for lag in lags:
     print(lag)

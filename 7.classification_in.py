@@ -215,127 +215,172 @@ for gs in gs_opt:
                 ) as f:
                     pickle.dump(inspector, f)
 
+# %%
+import seaborn as sns
+import matplotlib.pyplot as plt
+import shap
+from julearn.prepare import prepare_input_data
+from julearn.inspect import preprocess
+
+# %%
+lag = 2
+gs = False
+fit = False
+parcel = 100
+
+# %%
+mental_in = list(
+    classification_dir.glob(
+        f"**/*_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+    )
+)
+dfs = []
+for fname in mental_in:
+    tmp_df = pd.read_csv(fname)
+    tmp_df["model"] = fname.name.split("_")[0]
+    dfs.append(tmp_df)
+mental_df = pd.concat(dfs)
+
+alert_in = list(
+    classification_dir.glob(
+        f"**/*_in_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+    )
+)
+dfs = []
+for fname in mental_in:
+    tmp_df = pd.read_csv(fname)
+    tmp_df["model"] = fname.name.split("_")[0]
+    dfs.append(tmp_df)
+alert_df = pd.concat(dfs)
+
+f, a = plt.subplots(2, 2, figsize=(10, 6))
+
+order = (
+    mental_df.groupby("model")["test_balanced_accuracy"]
+    .mean()
+    .sort_values(ascending=False)
+    .index
+)
+sns.swarmplot(
+    data=mental_df, x="model", y="test_balanced_accuracy", order=order, ax=a[0, 0]
+)
+a[0, 0].set_ylabel("Balanced Accuracy", fontsize=14)
+
+order = (
+    alert_df.groupby("model")["test_balanced_accuracy"]
+    .mean()
+    .sort_values(ascending=False)
+    .index
+)
+sns.swarmplot(
+    data=alert_df, x="model", y="test_balanced_accuracy", order=order, ax=a[0, 1]
+)
+a[0, 1].set_ylabel("")
+# %%
+
+best_model = "brf"
+
+best_model_path = (
+    classification_dir
+    / f"parcel_{parcel}"
+    / "in"
+    / "models"
+    / f"{best_model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl"
+)
+
+with open(best_model_path, "rb") as f:
+    model = pickle.load(f)
+
+# DATA IO
+data = df.loc[df[f"mental_lag{lag}"] != "-1"]
+
+data["labels"] = data[f"mental_lag{lag}"].str.split("_", expand=True)[0]
+data = data.replace({"labels": {"NORECALL": "MINDBLANK"}})
+
+df_X, y, df_groups, X_types = prepare_input_data(
+    X=X, y=f"labels", df=data, pos_labels="MINDBLANK", X_types=X_types, groups=None
+)
+df_preprocess = preprocess(
+    model.best_estimator_,
+    X=df_X.columns,
+    data=data,
+    until="cbpm",
+)
+
+explainer = shap.Explainer(model.best_estimator_[-1].model)
+shap_values = explainer(df_preprocess)
+vals = shap_values[:, :, 0].values
+magnitude = np.abs(vals).mean(0)
+
+# %%
+atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
+
+idx = np.where(np.tril(np.ones((100, 100)), k=-1))
+shap_pattern = np.zeros((100, 100))
+
+shap_pattern[:, :][idx] = magnitude
+shap_pattern[:, :] = shap_pattern[:, :] + shap_pattern[:, :].T
+
+order_file = (
+    atlas_dir
+    / "without_subcortical"
+    / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.tsv"
+)
+order = pd.read_csv(order_file, sep="\t")
+
+networks = [
+    "Default",
+    "DorsAttn",
+    "SalVentAttn",
+    "Cont",
+    "Limbic",
+    "SomMot",
+    "Vis",
+]
+# fix ordering
+new_order = []
+inds = {}
+curr = 0
+lims = {}
+for network in networks:
+    new = order["name"].loc[order["name"].str.contains(network)].index.values
+    new_order.append(new)
+    inds[network] = int(len(new) / 2) + curr
+    lims[network] = [curr, len(new) + curr]
+    curr += len(new)
+new_order = np.concatenate(new_order)
+
+shap_pattern = shap_pattern[new_order, :][:, new_order]
+
+
+# %%
+import itertools
+
+network_pairs = list(itertools.combinations_with_replacement(lims.keys(), 2))
+
+res = {}
+for pair in network_pairs:
+
+    start1, end1 = lims[pair[0]]
+    start2, end2 = lims[pair[1]]
+
+    if pair[0] == pair[1]:
+
+        vals = shap_pattern[start1:end1, start2:end2]
+        submatrix = vals[np.tril_indices_from(vals, k=-1)]
+
+        res[f"{pair[0]}-{pair[1]}"] = submatrix.mean()
+
+    else:
+        start1, end1 = lims[pair[0]]
+        start2, end2 = lims[pair[1]]
+
+        res[f"{pair[0]}-{pair[1]}"] = shap_pattern[start1:end1, start2:end2].mean()
+
+shap_df = pd.DataFrame({"Networks": res.keys(), "SHAP": res.values()})
+
+order = shap_df.sort_values(by="SHAP", ascending=False)["Networks"]
+sns.barplot(data=shap_df, x="SHAP", y="Networks", order=order)
 # # %%
-# import seaborn as sns
 
-# mental_in = list(classification_dir.glob("**/*_in_sample_classify_mental_lag_*_parcel_*_scores.csv"))
-# dfs = []
-# for fname in mental_in:
-#     df = pd.read_csv(fname)
-#     df["model"] = fname.name.split("_")[0]
-#     dfs.append(df)
-# df = pd.concat(dfs)
-
-# order = df.groupby("model")["test_balanced_accuracy"].mean().sort_values(ascending=False).index
-# sns.swarmplot(data=df,x="model",y="test_balanced_accuracy",order=order)
-
-# #%%
-# import shap
-# from julearn.prepare import prepare_input_data
-# from julearn.inspect import preprocess
-
-
-# best_model = "brf"
-
-# best_model_path = (
-#     classification_dir
-#     / f"parcel_{parcel}"
-#     / "in"
-#     / "models"
-#     / f"{best_model}_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_model.pkl"
-# )
-
-# with open(best_model_path, "rb") as f:
-#     model = pickle.load(f)
-
-# # DATA IO
-# data = df.loc[df[f"mental_lag{lag}"] != "-1"]
-
-# data["labels"] = data[f"mental_lag{lag}"].str.split("_", expand=True)[0]
-# data = data.replace({"labels": {"NORECALL": "MINDBLANK"}})
-
-# df_X, y, df_groups, X_types = prepare_input_data(
-#     X=X, y=f"labels", df=data, pos_labels="MINDBLANK", X_types=X_types, groups=None
-# )
-# df_preprocess = preprocess(
-#     model.best_estimator_,
-#     X=df_X.columns,
-#     data=data,
-#     until="zscore",
-# )
-
-# explainer = shap.Explainer(model.best_estimator_[-1].model)
-# shap_values = explainer(df_preprocess)
-# vals = shap_values[:, :, 0].values
-# magnitude = np.abs(vals).mean(0)
-
-# #%%
-# atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018"
-
-# idx = np.where(np.tril(np.ones((100, 100)), k=-1))
-# shap_pattern = np.zeros((100, 100))
-
-# shap_pattern[:, :][idx] = magnitude
-# shap_pattern[:, :] = shap_pattern[:, :] + shap_pattern[:, :].T
-
-# order_file = (
-#     atlas_dir
-#     / "without_subcortical"
-#     / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-100Parcels7Networks_dseg.tsv"
-# )
-# order = pd.read_csv(order_file, sep="\t")
-
-# networks = [
-#     "Default",
-#     "DorsAttn",
-#     "SalVentAttn",
-#     "Cont",
-#     "Limbic",
-#     "SomMot",
-#     "Vis",
-# ]
-# # fix ordering
-# new_order = []
-# inds = {}
-# curr = 0
-# lims = {}
-# for network in networks:
-#     new = order["name"].loc[order["name"].str.contains(network)].index.values
-#     new_order.append(new)
-#     inds[network] = int(len(new) / 2) + curr
-#     lims[network] = [curr, len(new) + curr]
-#     curr += len(new)
-# new_order = np.concatenate(new_order)
-
-# shap_pattern = shap_pattern[new_order, :][:, new_order]
-
-
-# # %%
-# import itertools
-# network_pairs = list(itertools.combinations_with_replacement(lims.keys(), 2))
-
-# res = {}
-# for pair in network_pairs:
-
-#     start1, end1 = lims[pair[0]]
-#     start2, end2 = lims[pair[1]]
-
-#     if pair[0] == pair[1]:
-
-#         vals = shap_pattern[start1:end1,start2:end2]
-#         submatrix = vals[np.tril_indices_from(vals, k=-1)]
-
-#         res[f"{pair[0]}-{pair[1]}"] = submatrix.mean()
-
-#     else:
-#         start1, end1 = lims[pair[0]]
-#         start2, end2 = lims[pair[1]]
-
-#         res[f"{pair[0]}-{pair[1]}"] = shap_pattern[start1:end1,start2:end2].mean()
-
-# shap_df = pd.DataFrame({"Networks":res.keys(),
-#                         "SHAP":res.values()})
-
-# order = shap_df.sort_values(by="SHAP",ascending=False)["Networks"]
-# sns.barplot(data=shap_df,x="SHAP",y="Networks",order=order)
-# # %%
+# %%

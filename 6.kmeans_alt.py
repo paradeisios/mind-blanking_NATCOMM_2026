@@ -96,7 +96,7 @@ for metric_name in metric_names:
 
             new_centers, new_labels = reorder_patterns_by_metastability(centers, labels)
 
-            new_rate_df = get_participant_rates(df, new_labels)
+            new_rate_df = 0(df, new_labels)
 
             new_rate_df.to_csv(
                 out_dir
@@ -134,7 +134,7 @@ for metric_name in metric_names:
         mat = sio.loadmat(mat_fname)
         title = f"Metric name : {metric_name}"
         plot_patterns(mat, title=title)
-#%%
+# %%
 
 # # %%
 # # Examine solo clustering of sessions

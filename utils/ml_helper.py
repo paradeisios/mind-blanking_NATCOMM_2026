@@ -29,10 +29,6 @@ class RepeatedStratifiedGroupKFold(_RepeatedSplits):
 def get_creator(model, random_state=2024):
     creator = PipelineCreator(problem_type="classification", apply_to="*")
     creator.add("zscore")
-    creator.add(
-        "cbpm",
-        significance_threshold=1e-3,
-    )
     match model:
         case "svm":
             creator.add(
@@ -93,6 +89,11 @@ def get_creator(model, random_state=2024):
                 "dummy",
                 strategy="stratified",
                 name="dummy",
+            )
+        case "test":
+            creator.add(
+                "rf",
+                name="test",
             )
 
     return creator
