@@ -112,7 +112,7 @@ search_params = {
     "kind": "bayes",
     "cv": inner_cv,
     "scoring": "f1",
-    "n_iter": 50,
+    "n_iter": 10,
 }
 scoring_metrics = ["recall", "precision", "f1", "roc_auc", "balanced_accuracy"]
 

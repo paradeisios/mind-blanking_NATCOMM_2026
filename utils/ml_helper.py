@@ -17,7 +17,7 @@ import pandas as pd
 
 
 class RepeatedStratifiedGroupKFold(_RepeatedSplits):
-    def __init__(self, *, n_splits=5, n_repeats=10, random_state=None):
+    def __init__(self, *, n_splits=5, n_repeats=10, random_state=2024):
         super().__init__(
             StratifiedGroupKFold,
             n_repeats=n_repeats,
