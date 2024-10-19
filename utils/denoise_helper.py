@@ -183,7 +183,11 @@ def roi_t_extract(
         sig_tmp = sig_tmp / len(idx[0])
         sig[reg - 1, :] = sig_tmp
 
-    file_dir = res_dir / "roi" / f"{subject_list}"
+    if "Subcortical" in atlas_file:
+        file_dir = res_dir / "roi" / "with_subcortical" / f"{subject_list}"
+    else:
+        file_dir = res_dir / "roi" / f"{subject_list}"
+
     file_dir.mkdir(exist_ok=True, parents=True)
     file_name = (
         file_dir
