@@ -222,7 +222,7 @@ for subject_list in subject_list_full:
         simple_form=True,
         dotfilename=deriv_dir / "denoise_pipeline_flat.png",
     )
-    denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 4})
+    denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 2})
 
     shutil.rmtree((deriv_dir / "denoise_wf"), ignore_errors=False, onerror=None)
 
