@@ -128,5 +128,3 @@ for metric_name in metric_names:
                 / f"distances_metric_{metric_name}_parcel_{parcel}_cluster_{cluster}_gs_{gs}_fit-events_{fit}_no_reduce.csv",
                 index=None,
             )
-
-

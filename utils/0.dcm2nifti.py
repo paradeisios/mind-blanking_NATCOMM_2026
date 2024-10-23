@@ -155,7 +155,7 @@ for file in list(raw.glob("Timing2/*")):
         else:
             onset.append(row["Onset"])
             duration.append(0)
-            ttype.append( f"{row['Type'].replace('ProbeStop', '')}_{sub}_{run}_{ii}")
+            ttype.append(f"{row['Type'].replace('ProbeStop', '')}_{sub}_{run}_{ii}")
 
     state_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
     state_df["Onset"] = np.floor(state_df["Onset"] / 1.56).astype(int)
@@ -164,7 +164,6 @@ for file in list(raw.glob("Timing2/*")):
     for ii, row in state_df.iterrows():
         onset = row["Onset"]
         state_array[onset] = row["Type"]
-    
 
     # ### ADD ALERTNESS
     resp = df.query(
@@ -192,23 +191,21 @@ for file in list(raw.glob("Timing2/*")):
         else:
             onset.append(row["Onset"])
             duration.append(0)
-            ttype.append( f"{resp.iloc[ii]['Type'].replace('Q3', '')}_{sub}_{run}_{ii}")
+            ttype.append(f"{resp.iloc[ii]['Type'].replace('Q3', '')}_{sub}_{run}_{ii}")
 
     alert_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
     alert_df["Onset"] = np.floor(alert_df["Onset"] / 1.56).astype(int)
-
 
     alert_array = np.repeat("-1", img_scans).astype(object)
     for ii, row in alert_df.iterrows():
         onset = row["Onset"]
         alert_array[onset] = row["Type"]
-    
 
     out_name = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "lags"
     out_name.mkdir(parents=True, exist_ok=True)
 
-    state_df = pd.DataFrame(state_array,columns=["event"])
-    alert_df = pd.DataFrame(alert_array,columns=["event"])
+    state_df = pd.DataFrame(state_array, columns=["event"])
+    alert_df = pd.DataFrame(alert_array, columns=["event"])
 
     state_df.to_csv(
         out_name / f"{sub}_run-0{run}_mental_array.csv",
@@ -216,5 +213,5 @@ for file in list(raw.glob("Timing2/*")):
     alert_df.to_csv(
         out_name / f"{sub}_run-0{run}_alert_array.csv",
     )
-   
+
 # %%

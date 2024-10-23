@@ -1,0 +1,24 @@
+NJOBS=2
+
+subjects=`python list_subject.py`
+parcels=`python list_parcel.py`
+gs=`python list_gs.py`
+fit=`python list_fit.py`
+state=`python list_items.py`
+
+n_subjects=`echo $subjects | wc -w`
+n_parcels=`echo $parcels | wc -w`
+n_gs=`echo $gs | wc -w`
+n_fit=`echo $fit | wc -w`
+n_state=`echo $state | wc -w`
+
+echo "This will queue ${n_subjects} subjects with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${n_state} states."
+echo "Are you sure? Press y or Y to continue."
+
+read -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]
+then
+    parallel -j $NJOBS --joblog gs_job.log --resume --resume-failed --tag --delay 0 python run_gs.py --subject={1}  --parcel={2} --gs={3} --fit={4} --state={5} ::: $subjects ::: $parcels ::: $gs ::: $fit ::: $state
+
+fi

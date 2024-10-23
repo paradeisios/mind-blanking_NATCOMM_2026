@@ -1,2 +1,2 @@
-for fit in ["no"]:
+for fit in ["yes","no"]:
     print(fit)

@@ -66,8 +66,6 @@ def get_kmeans_metric(metric_name):
             type_metric.USER_DEFINED, func=portrait_divergence_from_vectors
         )
     elif metric_name == "cosine_similarity":
-        metric = distance_metric(
-            type_metric.USER_DEFINED, func=cosine_similarity
-        )
+        metric = distance_metric(type_metric.USER_DEFINED, func=cosine_similarity)
 
     return metric

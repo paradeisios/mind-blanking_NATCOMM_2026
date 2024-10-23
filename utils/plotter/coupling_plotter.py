@@ -21,18 +21,22 @@ distances_dir = bids_dir / "derivatives" / "analysis" / "distances"
 
 mental_order = ["MINDBLANK", "MINDWANDER", "ONTASK"]
 
-mental_pairs = [('MINDBLANK', 'ONTASK'),
-                ('MINDBLANK', 'MINDWANDER'),
-                ('MINDWANDER', 'ONTASK')]
+mental_pairs = [
+    ("MINDBLANK", "ONTASK"),
+    ("MINDBLANK", "MINDWANDER"),
+    ("MINDWANDER", "ONTASK"),
+]
 
 alert_order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
 
-alert_pairs = [('ExSleepy', 'ExAlert'),
-               ('Sleepy', 'ExAlert'),
-               ('ExSleepy', 'Alert'),
-               ('ExSleepy', 'Sleepy'),
-               ('Alert', 'ExAlert'),
-               ('Sleepy', 'Alert')]
+alert_pairs = [
+    ("ExSleepy", "ExAlert"),
+    ("Sleepy", "ExAlert"),
+    ("ExSleepy", "Alert"),
+    ("ExSleepy", "Sleepy"),
+    ("Alert", "ExAlert"),
+    ("Sleepy", "Alert"),
+]
 # %%
 items = ["mental"]  # mental or alert
 metrics = ["cosine", "manhattan", "euclidean"]
@@ -76,14 +80,13 @@ for item in items:
                     )
                     pad_x_axis = range_x_axis * 0.4
 
-                    
                     for lag in lags:
 
                         f, a = plt.subplots(len(clusters), 1, figsize=(10, 14))
 
-                        lag_df = df.query('lag==@lag')
-                        
-                        for ii,cluster in enumerate(clusters):
+                        lag_df = df.query("lag==@lag")
+
+                        for ii, cluster in enumerate(clusters):
 
                             x_lim = (cluster * range_x_axis * 2) + (
                                 (cluster + 1) * pad_x_axis
@@ -148,8 +151,6 @@ for item in items:
                                         s=20,
                                     )
 
-
-
                             new_xticks = np.array(new_xticks).flatten()
                             a[ii].set_xticks(new_xticks)
 
@@ -174,11 +175,12 @@ for item in items:
                                 x.replace("MINDWANDER", "OFFTASK")
                                 for x in new_yticklabs
                             ]
-                            a[ii].set_yticklabels(new_yticklabs, size=14,)
+                            a[ii].set_yticklabels(
+                                new_yticklabs,
+                                size=14,
+                            )
 
-                        f.suptitle(
-                            f"Metric: {metric.capitalize()}, Lag: {lag}"
-                        )
+                        f.suptitle(f"Metric: {metric.capitalize()}, Lag: {lag}")
                         plt.tight_layout()
 
                         f.savefig(
@@ -213,14 +215,13 @@ for item in ["alert"]:
                     )
                     pad_x_axis = range_x_axis * 0.4
 
-                    
                     for lag in lags:
 
                         f, a = plt.subplots(len(clusters), 1, figsize=(10, 14))
 
-                        lag_df = df.query('lag==@lag')
-                        
-                        for ii,cluster in enumerate(clusters):
+                        lag_df = df.query("lag==@lag")
+
+                        for ii, cluster in enumerate(clusters):
 
                             x_lim = (cluster * range_x_axis * 2) + (
                                 (cluster + 1) * pad_x_axis
@@ -257,24 +258,35 @@ for item in ["alert"]:
                                     sign_flip = False
 
                                     tmp_pattern_contrast = pattern_df.query(
-                                    f"contrast == '{pair[0]} - {pair[1]}'"
+                                        f"contrast == '{pair[0]} - {pair[1]}'"
                                     )
 
                                     if tmp_pattern_contrast.empty:
                                         tmp_pattern_contrast = pattern_df.query(
                                             f"contrast == '{pair[1]} - {pair[0]}'"
                                         )
-                                        sign_flip=True
+                                        sign_flip = True
 
                                     if sign_flip:
-                                        lower = - tmp_pattern_contrast["asymp.UCL"].values[0]
-                                        upper = - tmp_pattern_contrast["asymp.LCL"].values[0]
-                                        estimate = - tmp_pattern_contrast["estimate"].values[0]
+                                        lower = -tmp_pattern_contrast[
+                                            "asymp.UCL"
+                                        ].values[0]
+                                        upper = -tmp_pattern_contrast[
+                                            "asymp.LCL"
+                                        ].values[0]
+                                        estimate = -tmp_pattern_contrast[
+                                            "estimate"
+                                        ].values[0]
                                     else:
-                                        lower = tmp_pattern_contrast["asymp.LCL"].values[0]
-                                        upper = tmp_pattern_contrast["asymp.UCL"].values[0]
-                                        estimate = tmp_pattern_contrast["estimate"].values[0]
-
+                                        lower = tmp_pattern_contrast[
+                                            "asymp.LCL"
+                                        ].values[0]
+                                        upper = tmp_pattern_contrast[
+                                            "asymp.UCL"
+                                        ].values[0]
+                                        estimate = tmp_pattern_contrast[
+                                            "estimate"
+                                        ].values[0]
 
                                     if (
                                         tmp_pattern_contrast["p.value"].values < 0.05
@@ -317,11 +329,12 @@ for item in ["alert"]:
                             a[ii].set_yticks(new_yticks)
 
                             new_yticklabs = [f"{x[0]}-{x[1]}" for x in alert_pairs]
-                            a[ii].set_yticklabels(new_yticklabs, size=14,)
+                            a[ii].set_yticklabels(
+                                new_yticklabs,
+                                size=14,
+                            )
 
-                        f.suptitle(
-                            f"Metric: {metric.capitalize()}, Lag: {lag}"
-                        )
+                        f.suptitle(f"Metric: {metric.capitalize()}, Lag: {lag}")
                         plt.tight_layout()
 
                         f.savefig(
@@ -330,7 +343,7 @@ for item in ["alert"]:
                             dpi=300,
                         )
 
-#%%
+# %%
 file = (
     distances_dir
     / f"parcel_{parcel}"
@@ -341,22 +354,16 @@ file = (
 
 df = pd.read_csv(file)
 
-range_x_axis = max(
-    np.abs([df["asymp.LCL"].min(), df["asymp.UCL"].max()])
-)
+range_x_axis = max(np.abs([df["asymp.LCL"].min(), df["asymp.UCL"].max()]))
 pad_x_axis = range_x_axis * 0.4
 
 cluster = 5
 
-x_lim = (cluster * range_x_axis * 2) + (
-    (cluster + 1) * pad_x_axis
-)
+x_lim = (cluster * range_x_axis * 2) + ((cluster + 1) * pad_x_axis)
 
-f, a = plt.subplots(len(lags), 1, figsize=(16,4))
+f, a = plt.subplots(len(lags), 1, figsize=(16, 4))
 
-tmp = df.query(
-    "lag==@lag & ncluster==@cluster & parcel==@parcel"
-)
+tmp = df.query("lag==@lag & ncluster==@cluster & parcel==@parcel")
 
 a.set_ylim(-0.1, 2.2)
 a.set_xlim(0, x_lim)
@@ -365,19 +372,13 @@ new_xticks = []
 
 for pattern in range(1, cluster + 1):
 
-    span_start = pad_x_axis + (
-        pad_x_axis + 2 * range_x_axis
-    ) * (pattern - 1)
+    span_start = pad_x_axis + (pad_x_axis + 2 * range_x_axis) * (pattern - 1)
     span_end = span_start + (2 * range_x_axis)
 
-    a.axvspan(
-        span_start, span_end, color="green", alpha=0.1
-    )
+    a.axvspan(span_start, span_end, color="green", alpha=0.1)
 
     plot_center = np.mean([span_start, span_end])
-    a.axvline(
-        plot_center, color="black", linestyle="--"
-    )
+    a.axvline(plot_center, color="black", linestyle="--")
 
     new_xticks.append(span_start)
     new_xticks.append(span_end)
@@ -387,24 +388,16 @@ for pattern in range(1, cluster + 1):
 
     for jj, pair in enumerate(mental_pairs):
 
-        tmp_pattern_contrast = tmp_pattern.query(
-            f"contrast == '{pair[0]} - {pair[1]}'"
-        )
+        tmp_pattern_contrast = tmp_pattern.query(f"contrast == '{pair[0]} - {pair[1]}'")
 
         if tmp_pattern_contrast.empty:
             break
 
-
-
         lower = tmp_pattern_contrast["asymp.LCL"].values[0]
         upper = tmp_pattern_contrast["asymp.UCL"].values[0]
-        estimate = tmp_pattern_contrast["estimate"].values[
-            0
-        ]
+        estimate = tmp_pattern_contrast["estimate"].values[0]
 
-        if (
-            tmp_pattern_contrast["p.value"].values < 0.05
-        ) and (
+        if (tmp_pattern_contrast["p.value"].values < 0.05) and (
             tmp_pattern_contrast["p.anov"].values < 0.05
         ):
             sign_color = "red"
@@ -427,28 +420,28 @@ for pattern in range(1, cluster + 1):
 
             pval = tmp_pattern_contrast["p.value"].values[0]
 
-            if pval < .05 and pval >.01:
+            if pval < 0.05 and pval > 0.01:
                 text = "*"
-            elif pval < .01 and pval >.001:
+            elif pval < 0.01 and pval > 0.001:
                 text = "**"
             else:
                 text = "***"
 
             if pval > 0:
                 a.text(
-                    plot_center + estimate - .1,
-                    jj+.03,
+                    plot_center + estimate - 0.1,
+                    jj + 0.03,
                     text,
                     fontsize=12,
-                    color="red"
+                    color="red",
                 )
             else:
                 a.text(
-                    plot_center + estimate - .1,
-                    jj+.03,
+                    plot_center + estimate - 0.1,
+                    jj + 0.03,
                     text,
                     fontsize=8,
-                    color="red"
+                    color="red",
                 )
 
 new_xticks = np.array(new_xticks).flatten()
@@ -472,9 +465,14 @@ a.set_xticklabels(
 new_yticks = list
 a.set_yticks(new_yticks)
 
-new_yticklabs = [f"{x[0]} - {x[1]}".replace("MINDWANDER","OFFTASK") for x in mental_pairs]
+new_yticklabs = [
+    f"{x[0]} - {x[1]}".replace("MINDWANDER", "OFFTASK") for x in mental_pairs
+]
 
-a.set_yticklabels(new_yticklabs,size=14,)
+a.set_yticklabels(
+    new_yticklabs,
+    size=14,
+)
 
 # %%
 
@@ -488,22 +486,16 @@ file = (
 
 df = pd.read_csv(file)
 
-range_x_axis = max(
-    np.abs([df["asymp.LCL"].min(), df["asymp.UCL"].max()])
-)
+range_x_axis = max(np.abs([df["asymp.LCL"].min(), df["asymp.UCL"].max()]))
 pad_x_axis = range_x_axis * 0.4
 
 cluster = 5
 
-x_lim = (cluster * range_x_axis * 2) + (
-    (cluster + 1) * pad_x_axis
-)
+x_lim = (cluster * range_x_axis * 2) + ((cluster + 1) * pad_x_axis)
 
-f, a = plt.subplots(len(lags), 1, figsize=(16,4))
+f, a = plt.subplots(len(lags), 1, figsize=(16, 4))
 
-tmp = df.query(
-    "lag==@lag & ncluster==@cluster & parcel==@parcel"
-)
+tmp = df.query("lag==@lag & ncluster==@cluster & parcel==@parcel")
 
 a.set_ylim(-0.1, 5.5)
 a.set_xlim(0, x_lim)
@@ -512,19 +504,13 @@ new_xticks = []
 
 for pattern in range(1, cluster + 1):
 
-    span_start = pad_x_axis + (
-        pad_x_axis + 2 * range_x_axis
-    ) * (pattern - 1)
+    span_start = pad_x_axis + (pad_x_axis + 2 * range_x_axis) * (pattern - 1)
     span_end = span_start + (2 * range_x_axis)
 
-    a.axvspan(
-        span_start, span_end, color="green", alpha=0.1
-    )
+    a.axvspan(span_start, span_end, color="green", alpha=0.1)
 
     plot_center = np.mean([span_start, span_end])
-    a.axvline(
-        plot_center, color="black", linestyle="--"
-    )
+    a.axvline(plot_center, color="black", linestyle="--")
 
     new_xticks.append(span_start)
     new_xticks.append(span_end)
@@ -532,34 +518,28 @@ for pattern in range(1, cluster + 1):
 
     tmp_pattern = tmp.query("cluster == @pattern")
 
-
     for jj, pair in enumerate(alert_pairs):
 
         sign_flip = False
 
-        tmp_pattern_contrast = tmp_pattern.query(
-           f"contrast == '{pair[0]} - {pair[1]}'"
-        )
+        tmp_pattern_contrast = tmp_pattern.query(f"contrast == '{pair[0]} - {pair[1]}'")
 
         if tmp_pattern_contrast.empty:
             tmp_pattern_contrast = tmp_pattern.query(
-                 f"contrast == '{pair[1]} - {pair[0]}'"
-             )
-            sign_flip=True
+                f"contrast == '{pair[1]} - {pair[0]}'"
+            )
+            sign_flip = True
 
         if sign_flip:
-            lower = - tmp_pattern_contrast["asymp.UCL"].values[0]
-            upper = - tmp_pattern_contrast["asymp.LCL"].values[0]
-            estimate = - tmp_pattern_contrast["estimate"].values[0]
+            lower = -tmp_pattern_contrast["asymp.UCL"].values[0]
+            upper = -tmp_pattern_contrast["asymp.LCL"].values[0]
+            estimate = -tmp_pattern_contrast["estimate"].values[0]
         else:
             lower = tmp_pattern_contrast["asymp.LCL"].values[0]
             upper = tmp_pattern_contrast["asymp.UCL"].values[0]
             estimate = tmp_pattern_contrast["estimate"].values[0]
 
-
-        if (
-            tmp_pattern_contrast["p.value"].values < 0.05
-        ) and (
+        if (tmp_pattern_contrast["p.value"].values < 0.05) and (
             tmp_pattern_contrast["p.anov"].values < 0.05
         ):
             sign_color = "red"
@@ -582,28 +562,28 @@ for pattern in range(1, cluster + 1):
 
             pval = tmp_pattern_contrast["p.value"].values[0]
 
-            if pval < .05 and pval >.01:
+            if pval < 0.05 and pval > 0.01:
                 text = "*"
-            elif pval < .01 and pval >.001:
+            elif pval < 0.01 and pval > 0.001:
                 text = "**"
             else:
                 text = "***"
 
             if pval > 0:
                 a.text(
-                    plot_center + estimate - .2,
-                    jj+.01,
+                    plot_center + estimate - 0.2,
+                    jj + 0.01,
                     text,
                     fontsize=12,
-                    color="red"
+                    color="red",
                 )
             else:
                 a.text(
-                    plot_center + estimate - .2,
-                    jj+.01,
+                    plot_center + estimate - 0.2,
+                    jj + 0.01,
                     text,
                     fontsize=8,
-                    color="red"
+                    color="red",
                 )
 
 new_xticks = np.array(new_xticks).flatten()
@@ -629,5 +609,8 @@ new_yticks = list(range(len(alert_pairs)))
 a.set_yticks(new_yticks)
 
 new_yticklabs = [f"{x[0]} - {x[1]}".upper() for x in alert_pairs]
-a.set_yticklabels(new_yticklabs,size=14,)
+a.set_yticklabels(
+    new_yticklabs,
+    size=14,
+)
 # %%

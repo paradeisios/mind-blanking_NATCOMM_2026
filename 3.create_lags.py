@@ -132,17 +132,15 @@ for lag in lags:
                 out_dir / f"{sub}_run-0{run}_lag_{lag}_alert_array_length{length}.csv",
                 index=None,
             )
-#%%
+# %%
 raw = Path("/data/project/mb_monash/raw")
 
 for sub in subject_list:
     runs = [1, 2, 3, 4, 22] if sub == "sub-207" else range(1, 5)
     for run in runs:
-        
+
         file = list(raw.glob("Timing2/*s205*Block1*"))[0]
-        event_file = list(
-            (bids_dir / sub / "func").glob(f"*_run-0{run}_events.tsv")
-        )[0]
+        event_file = list((bids_dir / sub / "func").glob(f"*_run-0{run}_events.tsv"))[0]
         events = pd.read_csv(event_file, sep="\t")
 
         img_file = list((bids_dir / sub / "func").glob(f"*_run-0{run}_*.nii.gz"))[0]
@@ -162,9 +160,7 @@ for sub in subject_list:
 
         for ii, row in state_events.iterrows():
             onset = row["onset"] + 4
-            state_array[onset] = (
-                row["trial_type"].split("_")[0] + f"_{sub}_{run}_{ii}"
-            )
+            state_array[onset] = row["trial_type"].split("_")[0] + f"_{sub}_{run}_{ii}"
 
         # get alert reports
         pattern = "|".join(["ExAlert", "Alert", "Sleepy", "ExSleepy"])
@@ -176,13 +172,10 @@ for sub in subject_list:
 
         for ii, row in alert_events.iterrows():
             onset = row["onset"] + 4
-            alert_array[onset] = (
-                row["trial_type"].split("_")[0] + f"_{sub}_{run}_{ii}"
-            )
+            alert_array[onset] = row["trial_type"].split("_")[0] + f"_{sub}_{run}_{ii}"
 
-
-        state_df = pd.DataFrame(state_array,columns=["event"])
-        alert_df = pd.DataFrame(alert_array,columns=["event"])
+        state_df = pd.DataFrame(state_array, columns=["event"])
+        alert_df = pd.DataFrame(alert_array, columns=["event"])
 
         state_df.to_csv(
             out_dir / f"{sub}_run-0{run}_mental_array.csv",

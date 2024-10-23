@@ -1,0 +1,107 @@
+# %%
+from utils.gs_helper import *
+from utils.parallel_helper import str2bool
+from utils.io import make_events_array
+
+import pandas as pd
+import numpy as np
+import nibabel as nb
+
+from scipy import signal
+from datetime import datetime
+from pathlib import Path
+from argparse import ArgumentParser
+
+# %%
+bids_dir = Path("/data/project/mb_monash/bids/")
+roi_dir = bids_dir / "derivatives" / "roi" / "with_subcortical"
+lag_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "lags"
+out_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "global_signal"
+atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018" / "with_subcortical"
+
+out_dir.mkdir(exist_ok=True, parents=True)
+
+# %%
+parser = ArgumentParser(
+    description="Run classification of alert state in known participants"
+)
+
+parser.add_argument(
+    "--subject", metavar="subject", nargs=1, type=str, help="Which subject to run"
+)
+
+parser.add_argument(
+    "--parcel", metavar="parcel", nargs=1, type=str, help="Which parcellation to use"
+)
+
+parser.add_argument(
+    "--gs",
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with gs regressed",
+)
+
+parser.add_argument(
+    "--fit",
+    type=str2bool,
+    nargs="?",
+    help="Whether to load data with events fit",
+)
+
+parser.add_argument(
+    "--state",
+    type=str,
+    nargs="?",
+    help="Whether to load mental states or alertness levels",
+)
+
+
+args = parser.parse_args()
+subject = args.subject[0] if isinstance(args.subject, list) else args.subject
+parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+gs = args.gs[0] if isinstance(args.gs, list) else args.gs
+fit = args.fit[0] if isinstance(args.fit, list) else args.fit
+state = args.state[0] if isinstance(args.state, list) else args.state
+# %%
+runs = [1, 2, 3, 4, 22] if subject == "sub-207" else range(1, 5)
+
+# %%
+for run in runs:
+
+    # grab lag array
+    lag_file = lag_dir / f"{subject}_run-0{run}_{state}_array.csv"
+    _, old_array = make_events_array(lag_file, how_many=6)
+
+    # grab roi
+    roi_file = (
+        roi_dir
+        / subject
+        / f"Sig_file_{subject}_run_0{run}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.txt"
+    )
+    roi = np.genfromtxt(roi_file)
+
+    # extract instantaneous amplitude
+    amp = np.abs(signal.hilbert(roi, axis=1))
+    amp = amp.T
+
+    amp_df = pd.DataFrame(amp)
+    amp_df["events"] = old_array
+    amp_df["subj_ID"] = subject
+    amp_df["run_ID"] = run
+    amp_df["report"] = amp_df["events"].str.split("_", expand=True)[0]
+
+    (out_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
+        exist_ok=True, parents=True
+    )
+
+    amp_df.to_csv(
+        out_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"{subject}_run-{run:02}_amp-per-{state}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
+        index=None,
+    )
+
+iso_format_time = datetime.now().isoformat()
+print(f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}, State {state} ")

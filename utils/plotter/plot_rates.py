@@ -39,7 +39,7 @@ metric_names = ["euclidean", "cosine", "manhattan"]
 # %%
 for parcel in parcels:
     for metric_name in metric_names:
-        for fit in [ False]:
+        for fit in [False]:
             for cluster in clusters:
 
                 mat_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_{fit}"
@@ -60,7 +60,7 @@ for parcel in parcels:
                     "data": rate_df,
                     "x": "Label",
                     "y": "Value",
-                    "order": np.arange(1, cluster+1),
+                    "order": np.arange(1, cluster + 1),
                 }
 
                 f, a = plt.subplots(figsize=(4, 4))
@@ -91,7 +91,7 @@ for parcel in parcels:
                 )
                 stats_df = pd.read_csv(stats_df_fname)
 
-                pairs = list(itertools.combinations(range(1, cluster+1), 2))
+                pairs = list(itertools.combinations(range(1, cluster + 1), 2))
                 pvals = [
                     stats_df.loc[stats_df["contrast"] == f"pattern{a} - pattern{b}"][
                         "pvalue"

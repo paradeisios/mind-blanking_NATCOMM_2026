@@ -227,7 +227,9 @@ for parcel in parcels:
             )
             img = mpimg.imread(img_file)
             a[ii, jj].imshow(img)
-            a[ii, jj].set_title(f"{pair[0]}-{pair[1]}: Lag = {lag}".replace("MINDWANDER","OFFTASK"))
+            a[ii, jj].set_title(
+                f"{pair[0]}-{pair[1]}: Lag = {lag}".replace("MINDWANDER", "OFFTASK")
+            )
             a[ii, jj].axis("off")
 
     f.suptitle(f"Parcellation: {parcel}", fontsize=20)
@@ -279,7 +281,7 @@ for lag in lags:
     )
     pvals_mental = pd.read_csv(pvals_mental)
 
-    f, a = plt.subplots(1,2,figsize=(14, 6))
+    f, a = plt.subplots(1, 2, figsize=(14, 6))
 
     file = (
         gs_dir
@@ -305,7 +307,7 @@ for lag in lags:
 
     # setup plot
     plot_params = {
-        "data": df.groupby(["subj_ID","report"])["gs_norm"].mean().reset_index(),
+        "data": df.groupby(["subj_ID", "report"])["gs_norm"].mean().reset_index(),
         "x": "report",
         "y": "gs_norm",
         "order": mental_order,
@@ -317,10 +319,9 @@ for lag in lags:
         jitter=1,
         bw=0.5,
         width_viol=0.5,
-        pointplot = True,
-        point_size=7
+        pointplot=True,
+        point_size=7,
     )
-
 
     # setup annotator
     annotator = Annotator(a[0], mental_pairs, **plot_params)
@@ -338,31 +339,31 @@ for lag in lags:
     else:
         a[0].set_ylabel("")
     a[0].set_xlabel("")
-    a[0].set_xticklabels(['MINDBLANK', 'OFFTASK', 'ONTASK'])
+    a[0].set_xticklabels(["MINDBLANK", "OFFTASK", "ONTASK"])
 
     model_p = np.round(annot_df["panov"].unique(), 3)
     a[0].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
 
-    a[0].annotate( "a",
-                xy=(-0.1, 1.05),
-                xycoords="axes fraction",
-                annotation_clip=False,
-                size=30,
-                fontweight="bold",
-            )
-
+    a[0].annotate(
+        "a",
+        xy=(-0.1, 1.05),
+        xycoords="axes fraction",
+        annotation_clip=False,
+        size=30,
+        fontweight="bold",
+    )
 
     #####################################################################################
 
-    pvals_alert = (gs_dir
-                        / f"parcel_{parcel}"
-                        / f"gs_{gs}"
-                        / f"fit_events_{fit}"
-                        / f"results_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
+    pvals_alert = (
+        gs_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"results_global_alert_parcel_{parcel}_gs_{gs}_fit_events_{fit}.csv"
     )
 
     pvals_alert = pd.read_csv(pvals_alert)
-
 
     file = (
         gs_dir
@@ -388,7 +389,7 @@ for lag in lags:
 
     # setup plot
     plot_params = {
-        "data": df.groupby(["subj_ID","report"])["gs_norm"].mean().reset_index(),
+        "data": df.groupby(["subj_ID", "report"])["gs_norm"].mean().reset_index(),
         "x": "report",
         "y": "gs_norm",
         "order": alert_order,
@@ -400,10 +401,9 @@ for lag in lags:
         jitter=1,
         bw=0.5,
         width_viol=0.5,
-        pointplot = True,
-        point_size=7
+        pointplot=True,
+        point_size=7,
     )
-
 
     # setup annotator
     annotator = Annotator(a[1], alert_pairs, **plot_params)
@@ -422,15 +422,15 @@ for lag in lags:
     model_p = np.round(annot_df["panov"].unique(), 3)
     a[1].set_title(f"Parcel: {parcel}, Lag: {lag}, model p: {model_p[0]}")
 
-    a[1].annotate( "b",
-                xy=(-0.1, 1.045),
-                xycoords="axes fraction",
-                annotation_clip=False,
-                size=30,
-                fontweight="bold",
-            )
-    a[1].set_xticklabels(['EX-SLEEPY', 'SLEEPY', 'ALERT','EX-ALERT'])
-
+    a[1].annotate(
+        "b",
+        xy=(-0.1, 1.045),
+        xycoords="axes fraction",
+        annotation_clip=False,
+        size=30,
+        fontweight="bold",
+    )
+    a[1].set_xticklabels(["EX-SLEEPY", "SLEEPY", "ALERT", "EX-ALERT"])
 
     f.tight_layout()
 
@@ -457,7 +457,6 @@ for parcel in parcels:
 
     f.suptitle(f"Parcellation: {parcel}", fontsize=20)
     f.tight_layout()
-
 
 
 f, a = plt.subplots(1, 1, figsize=(14, 5))

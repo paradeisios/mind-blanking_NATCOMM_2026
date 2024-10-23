@@ -222,22 +222,32 @@ import shap
 from julearn.prepare import prepare_input_data
 from julearn.inspect import preprocess
 import itertools
-#%%
+
+# %%
 lag = 2
 gs = False
 fit = False
 parcel = 100
 
 data_df = get_pattern_dataset(parcel=parcel, pattern_dir=pattern_dir, gs=gs, fit=fit)
-#%%
-mental_in = list(classification_dir.glob(f"**/*_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"))
+# %%
+mental_in = list(
+    classification_dir.glob(
+        f"**/*_in_sample_classify_mental_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+    )
+)
 dfs = []
 for fname in mental_in:
     df = pd.read_csv(fname)
     df["model"] = fname.name.split("_")[0]
     dfs.append(df)
 mental_df = pd.concat(dfs)
-mental_order = mental_df.groupby("model")["test_balanced_accuracy"].mean().sort_values(ascending=False).index
+mental_order = (
+    mental_df.groupby("model")["test_balanced_accuracy"]
+    .mean()
+    .sort_values(ascending=False)
+    .index
+)
 
 mental_model = mental_order[0]
 best_mental_path = (
@@ -317,7 +327,7 @@ for pair in network_pairs:
 
     if pair[0] == pair[1]:
 
-        vals = shap_pattern[start1:end1,start2:end2]
+        vals = shap_pattern[start1:end1, start2:end2]
         submatrix = vals[np.tril_indices_from(vals, k=-1)]
 
         res[f"{pair[0]}-{pair[1]}"] = submatrix.mean()
@@ -326,45 +336,60 @@ for pair in network_pairs:
         start1, end1 = lims[pair[0]]
         start2, end2 = lims[pair[1]]
 
-        res[f"{pair[0]}-{pair[1]}"] = shap_pattern[start1:end1,start2:end2].mean()
+        res[f"{pair[0]}-{pair[1]}"] = shap_pattern[start1:end1, start2:end2].mean()
 
-shap_df = pd.DataFrame({"Networks":res.keys(),
-                        "SHAP":res.values()})
+shap_df = pd.DataFrame({"Networks": res.keys(), "SHAP": res.values()})
 
-order = shap_df.sort_values(by="SHAP",ascending=False)["Networks"]
-
+order = shap_df.sort_values(by="SHAP", ascending=False)["Networks"]
 
 
-#%%
-alert_in = list(classification_dir.glob(f"**/*_in_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"))
+# %%
+alert_in = list(
+    classification_dir.glob(
+        f"**/*_in_sample_classify_alert_gs_{gs}_fit_{fit}_lag_{lag}_parcel_{parcel}_scores.csv"
+    )
+)
 dfs = []
 for fname in alert_in:
     df = pd.read_csv(fname)
     df["model"] = fname.name.split("_")[0]
     dfs.append(df)
 alert_df = pd.concat(dfs)
-alert_order = alert_df.groupby("model")["test_balanced_accuracy"].mean().sort_values(ascending=False).index
+alert_order = (
+    alert_df.groupby("model")["test_balanced_accuracy"]
+    .mean()
+    .sort_values(ascending=False)
+    .index
+)
 
 
-#%%
-f,a = plt.subplots(2,2,figsize=(12,6))
+# %%
+f, a = plt.subplots(2, 2, figsize=(12, 6))
 
-sns.swarmplot(data=mental_df,x="model",y="test_balanced_accuracy",order=mental_order,ax=a[0,0])
-a[0,0].set_ylabel("Balanced Accuracy",fontsize=14)
-a[0,0].set_xlabel("")
-a[0,0].tick_params(which="both",labelsize=12)
-a[0,0].set_xticklabels([label.upper() for label in mental_order])
-a[0,0].set_title(f"Best classifier for MB: {mental_order[0].upper()} ", fontsize=14)
-a[0,0].set_ylim([.4,.8])
+sns.swarmplot(
+    data=mental_df,
+    x="model",
+    y="test_balanced_accuracy",
+    order=mental_order,
+    ax=a[0, 0],
+)
+a[0, 0].set_ylabel("Balanced Accuracy", fontsize=14)
+a[0, 0].set_xlabel("")
+a[0, 0].tick_params(which="both", labelsize=12)
+a[0, 0].set_xticklabels([label.upper() for label in mental_order])
+a[0, 0].set_title(f"Best classifier for MB: {mental_order[0].upper()} ", fontsize=14)
+a[0, 0].set_ylim([0.4, 0.8])
 
-sns.swarmplot(data=alert_df,x="model",y="test_balanced_accuracy",order=alert_order,ax=a[0,1])
-a[0,1].set_ylabel("")
-a[0,1].set_xlabel("")
-a[0,1].tick_params(which="both",labelsize=12)
-a[0,1].set_xticklabels([label.upper() for label in alert_order])
-a[0,1].set_title(f"Best classifier for SLEEPY: {alert_order[0].upper()} ", fontsize=14)
-a[0,1].set_ylim([.4,.8])
-#%%
+sns.swarmplot(
+    data=alert_df, x="model", y="test_balanced_accuracy", order=alert_order, ax=a[0, 1]
+)
+a[0, 1].set_ylabel("")
+a[0, 1].set_xlabel("")
+a[0, 1].tick_params(which="both", labelsize=12)
+a[0, 1].set_xticklabels([label.upper() for label in alert_order])
+a[0, 1].set_title(f"Best classifier for SLEEPY: {alert_order[0].upper()} ", fontsize=14)
+a[0, 1].set_ylim([0.4, 0.8])
+# %%
 
 # best_model = "brf"
 
