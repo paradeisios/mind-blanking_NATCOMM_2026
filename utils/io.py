@@ -12,16 +12,21 @@ def get_pattern_dataset(parcel, pattern_dir, gs, fit):
     return df
 
 
-def make_events_array(lag_file, how_many=6, lag=0):
+def make_events_array(lag_file):
 
     df = pd.read_csv(lag_file)
     old_array = df["event"].values
 
-    where_probe = df.query('event != "-1"')
+    return  old_array
 
-    new_array = np.repeat("-1", df.shape[0]).astype(object)
+def extend_events(df, events_column, how_many=6, lag=0):
+
+    where_probe = df.query(f'{events_column} != "-1"')
+
+    extended_array = np.repeat("-1", df.shape[0]).astype(object)
+    time_array = np.repeat("-1", df.shape[0]).astype(object)
 
     for ii, row in where_probe.iterrows():
-        new_array[ii - how_many + lag : ii + lag] = row["event"]
-
-    return new_array, old_array
+        extended_array[ii - how_many + lag : ii + lag] = row["report"]
+        time_array[ii - how_many + lag : ii + lag] = list(range(-how_many+1,1,1))
+    return extended_array, time_array

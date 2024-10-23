@@ -1,2 +1,2 @@
-for gs in ["yes","no"]:
+for gs in ["yes", "no"]:
     print(gs)

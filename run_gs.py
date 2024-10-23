@@ -70,7 +70,7 @@ for run in runs:
 
     # grab lag array
     lag_file = lag_dir / f"{subject}_run-0{run}_{state}_array.csv"
-    _, old_array = make_events_array(lag_file, how_many=6)
+    old_array = make_events_array(lag_file)
 
     # grab roi
     roi_file = (
@@ -104,4 +104,6 @@ for run in runs:
     )
 
 iso_format_time = datetime.now().isoformat()
-print(f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}, State {state} ")
+print(
+    f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}, State {state} "
+)
