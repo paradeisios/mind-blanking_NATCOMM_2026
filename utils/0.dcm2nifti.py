@@ -7,6 +7,8 @@ import numpy as np
 
 from nipype.interfaces.dcm2nii import Dcm2niix
 
+import nibabel as nb
+
 
 raw = Path("/data/project/mb_monash/raw")
 bids_dir = Path("/data/project/mb_monash/bids")
@@ -127,6 +129,10 @@ for file in list(raw.glob("Timing2/*")):
     sub = str(file).split("_")[2].replace("s", "sub-")
     run = str(file).split("_")[-1].split(".")[0].replace("Block", "")
 
+    img_file = list((bids_dir / sub / "func").glob(f"*_run-0{run}_*.nii.gz"))[0]
+    img = nb.load(img_file)
+    img_scans = img.shape[-1]
+
     df = pd.read_csv(file)
 
     ### ADD MENTAL STATES
@@ -147,11 +153,18 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            onset.append(row["Onset"] - seconds)
-            duration.append(seconds)
-            ttype.append(row["Type"].replace("ProbeStop", ""))
+            onset.append(row["Onset"])
+            duration.append(0)
+            ttype.append( f"{row['Type'].replace('ProbeStop', '')}_{sub}_{run}_{ii}")
 
     state_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
+    state_df["Onset"] = np.floor(state_df["Onset"] / 1.56).astype(int)
+
+    state_array = np.repeat("-1", img_scans).astype(object)
+    for ii, row in state_df.iterrows():
+        onset = row["Onset"]
+        state_array[onset] = row["Type"]
+    
 
     # ### ADD ALERTNESS
     resp = df.query(
@@ -177,50 +190,31 @@ for file in list(raw.glob("Timing2/*")):
             else:
                 bad[sub] = 1
         else:
-            onset.append(row["Onset"] - seconds)
-            duration.append(seconds)
-            ttype.append(resp.iloc[ii]["Type"].replace("Q3", ""))
+            onset.append(row["Onset"])
+            duration.append(0)
+            ttype.append( f"{resp.iloc[ii]['Type'].replace('Q3', '')}_{sub}_{run}_{ii}")
 
     alert_df = pd.DataFrame({"Onset": onset, "Duration": duration, "Type": ttype})
+    alert_df["Onset"] = np.floor(alert_df["Onset"] / 1.56).astype(int)
 
-    ###### FIX DATAFRAME
-    new_df = df.copy()
-    new_df["Type"].loc[new_df["Type"].str.contains("Probe")] = "StopScreen"
-    new_df["Type"].loc[new_df["Type"].str.contains("Q1")] = [
-        "Q1Resp" if "Q1Resp" in x else "Q1"
-        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q1")]
-    ]
 
-    new_df["Type"].loc[new_df["Type"].str.contains("Q2")] = [
-        "Q2Resp" if "Q2Resp" in x else "Q2"
-        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q2")]
-    ]
-    new_df["Type"].loc[new_df["Type"].str.contains("Q3")] = [
-        "Q3Resp" if "Q3Resp" in x else "Q3"
-        for x in new_df["Type"].loc[new_df["Type"].str.contains("Q3")]
-    ]
+    alert_array = np.repeat("-1", img_scans).astype(object)
+    for ii, row in alert_df.iterrows():
+        onset = row["Onset"]
+        alert_array[onset] = row["Type"]
+    
 
-    new_df = new_df.query("Duration>=0")
-
-    out = pd.concat([new_df, state_df, alert_df])
-    out = out.sort_values("Onset")
-
-    out = out.rename(
-        columns={"Onset": "onset", "Duration": "duration", "Type": "trial_type"}
-    )
-
-    out_name = bids_dir / "derivatives" / "events" / sub
+    out_name = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "lags"
     out_name.mkdir(parents=True, exist_ok=True)
 
-    out.to_csv(
-        out_name / f"{sub}_task-gonogo_run-0{run}_events.tsv", sep="\t", index=None
+    state_df = pd.DataFrame(state_array,columns=["event"])
+    alert_df = pd.DataFrame(alert_array,columns=["event"])
+
+    state_df.to_csv(
+        out_name / f"{sub}_run-0{run}_mental_array.csv",
     )
-
-    out.to_csv(
-        bids_dir / sub / "func" / f"{sub}_task-gonogo_run-0{run}_events.tsv",
-        sep="\t",
-        index=None,
+    alert_df.to_csv(
+        out_name / f"{sub}_run-0{run}_alert_array.csv",
     )
-
-
+   
 # %%

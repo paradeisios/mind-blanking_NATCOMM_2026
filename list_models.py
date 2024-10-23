@@ -1,4 +1,4 @@
 models = ["rf", "et", "ada", "xgb", "brf", "dummy"]
-models=["brf"]
+models=["xgb"]
 for model in models:
     print(model)
