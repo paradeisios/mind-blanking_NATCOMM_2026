@@ -6,7 +6,7 @@ suppressMessages(library(emmeans))
 suppressMessages(library(car))
 suppressMessages(library(lme4))
 
-source("stats/rutils/stats_helper.R")
+source("./rutils/stats_helper.R")
 
 ###################################################################
 
@@ -51,19 +51,19 @@ pattern <- sprintf("sub-.*_run-.*_amp-per-%s_parcel-%s_gs-%s_fit-events-%s",
     state, parcel, gs, fit)
 files <- list.files(path = bids.dir, pattern = pattern,
     recursive = TRUE, full.names = TRUE)
-df <- lapply(files, read.csv) |>
+df <- lapply(files, read.csv) %>%
     do.call(rbind, .)
 
 # extract mean global signal amplitude
-df$mean_gs_amp <- df |>
-    select(matches("^X\\d+")) |>
+df$mean_gs_amp <- df %>%
+    select(matches("^X\\d+")) %>%
     rowMeans()
 
 # clean data a bit
 df$report <- ifelse(df$report == "NORECALL", "MINDBLANK",
     df$report)
 df <- extend_events(df, how_many = 6, lag = lag, extend = 0)
-df <- df |>
+df <- df %>%
     filter(state != "-1")
 df$time <- as.factor(df$time)
 df$state <- as.factor(df$state)
@@ -105,14 +105,14 @@ pattern <- sprintf("sub-.*_run-.*_amp-per-%s_parcel-%s_gs-%s_fit-events-%s",
     state, parcel, gs, fit)
 files <- list.files(path = bids.dir, pattern = pattern,
     recursive = TRUE, full.names = TRUE)
-df <- lapply(files, read.csv) |>
+df <- lapply(files, read.csv) %>%
     do.call(rbind, .)
 
 # clean data
 df$report <- ifelse(df$report == "NORECALL", "MINDBLANK",
     df$report)
 df <- extend_events(df, how_many = 6, lag = lag, extend = 0)
-df <- df |>
+df <- df %>%
     filter(state != "-1")
 df$time <- as.factor(df$time)
 df$state <- as.factor(df$state)
@@ -128,8 +128,8 @@ resdf <- data.frame(contrast = character(), estimate = double(),
 for (col in 0:(parcel - 1 + 19)) {
 
     colname <- sprintf("X%s", col)
-    roi.df <- df |>
-        select(all_of(c(colname, "state", "subj_ID"))) |>
+    roi.df <- df %>%
+        select(all_of(c(colname, "state", "subj_ID"))) %>%
         filter(.[[colname]] > 0)
     formula <- as.formula(sprintf("%s ~ state + (1|subj_ID)",
         colname))

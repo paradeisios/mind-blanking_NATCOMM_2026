@@ -1,0 +1,24 @@
+NJOBS=20
+
+parcels=`python ../list_parcel.py`
+gs=`python ../list_gs.py`
+fit=`python ../list_fit.py`
+state=`python ../list_items.py`
+lags=`python ../list_lags.py`
+
+n_parcels=`echo $parcels | wc -w`
+n_gs=`echo $gs | wc -w`
+n_fit=`echo $fit | wc -w`
+n_state=`echo $state | wc -w`
+n_lags=`echo $lags | wc -w`
+
+echo "This will queue ${n_state} states with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${n_lags} lags."
+echo "Are you sure? Press y or Y to continue."
+
+read -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]
+then
+    parallel -j $NJOBS --joblog gs_stats_job.log --resume --resume-failed --tag --delay 0 Rscript run_gs_stats.R --parcel={1} --gs={2} --fit={3} --state={4} --lag={5} ::: $parcels ::: $gs ::: $fit ::: $state ::: $lags
+
+fi
