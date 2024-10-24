@@ -19,7 +19,7 @@ def make_events_array(lag_file):
 
     return  old_array
 
-def extend_events(df, events_column, how_many=6, lag=0):
+def extend_events(df, events_column, how_many=6, lag=0, extend=0):
 
     where_probe = df.query(f'{events_column} != "-1"')
 
@@ -27,6 +27,11 @@ def extend_events(df, events_column, how_many=6, lag=0):
     time_array = np.repeat("-1", df.shape[0]).astype(object)
 
     for ii, row in where_probe.iterrows():
-        extended_array[ii - how_many + lag : ii + lag] = row["report"]
-        time_array[ii - how_many + lag : ii + lag] = list(range(-how_many+1,1,1))
+
+        start = ii - how_many + lag
+        end = ii + lag + extend
+
+        extended_array[start : end] = row["report"]
+        time_array[start : end] = list(range(-how_many+1,extend + 1,1))
+
     return extended_array, time_array
