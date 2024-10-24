@@ -4,7 +4,7 @@ from utils.parallel_helper import str2bool
 from utils.io import make_events_array
 
 import emd
-import pandas as pd
+import h5py
 import numpy as np
 
 from pathlib import Path
@@ -69,6 +69,8 @@ runs = [1, 2, 3, 4, 22] if subject == "sub-207" else range(1, 5)
 #%%
 for run in runs:
 
+    print(run)
+
     roi_file = (
         roi_dir
         / subject
@@ -118,6 +120,7 @@ for run in runs:
     mental_pointer.append(mental_array)
     alert_pointer.append(alert_array)
 
+#%%
 mental_pointer = np.concatenate(mental_pointer)
 alert_pointer = np.concatenate(alert_pointer)
 
@@ -125,30 +128,28 @@ Patterns = Patterns[:, 1:]
 Patterns = np.float16(Patterns)
 Patterns = Patterns.T
 
-patt_df = pd.DataFrame(
-    Patterns, columns=[f"conn_{x}" for x in range(Patterns.shape[1])]
-)
+#%%
+res = {}
+res["patterns"] = Patterns
+res["subj_pointer"] = np.array([x.split("-")[1] for x in subj_pointer]).astype(int)
+res["run_pointer"] = np.array(run_pointer).astype(int)
+res["mental_pointer"] = mental_pointer
+res["alert_pointer"] = alert_pointer
 
-patt_df["subject"] = subj_pointer
-patt_df["run"] = run_pointer
-patt_df["mental_pointer"] = mental_pointer
-patt_df["alert_pointer"] = alert_pointer
+#%%
+out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
+out_dir.mkdir(parents=True, exist_ok=True)
 
-out_name = (
-    pattern_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.csv.gz"
-)
+out_name = out_dir / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
 
-(pattern_dir / f"parcel_{100}" / f"gs_{gs}" / f"fit_events_{fit}").mkdir(
-    parents=True, exist_ok=True
-)
-patt_df.to_csv(out_name, index=None, compression="gzip")
+with h5py.File(out_name, 'w') as h5f:
+    for key, value in res.items():
+        if isinstance(value, np.ndarray):
+            h5f.create_dataset(key, data=value, compression='gzip')
 
 #%%
 iso_format_time = datetime.now().isoformat()
 print(
     f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}"
 )
+# %%

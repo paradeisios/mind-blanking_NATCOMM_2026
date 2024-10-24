@@ -1,13 +1,13 @@
 Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
-14	:	1729778331.361	   144.725	0	80	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=yes --fit=no
-15	:	1729778331.397	   144.718	0	80	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=no --fit=yes
-13	:	1729778331.353	   145.039	0	79	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=yes --fit=yes
-16	:	1729778331.449	   145.515	0	81	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=no --fit=no
-22	:	1729778476.121	     3.000	0	0	1	0	python run_patterns.py --subject=sub-237 --parcel=1000 --gs=yes --fit=no
-21	:	1729778476.093	     3.095	0	0	1	0	python run_patterns.py --subject=sub-237 --parcel=1000 --gs=yes --fit=yes
-23	:	1729778476.398	     3.098	0	0	1	0	python run_patterns.py --subject=sub-237 --parcel=1000 --gs=no --fit=yes
-24	:	1729778476.969	     2.996	0	0	1	0	python run_patterns.py --subject=sub-237 --parcel=1000 --gs=no --fit=no
-1	:	1729778331.280	   158.493	0	79	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=yes --fit=yes
-3	:	1729778331.287	   159.500	0	80	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=no --fit=yes
-2	:	1729778331.283	   159.926	0	80	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=yes --fit=no
-4	:	1729778331.290	   165.569	0	81	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=no --fit=no
+16	:	1729780360.537	   142.861	0	81	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=no --fit=no
+14	:	1729780360.501	   143.409	0	80	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=yes --fit=no
+15	:	1729780360.521	   144.840	0	80	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=no --fit=yes
+13	:	1729780360.485	   145.000	0	79	0	0	python run_patterns.py --subject=sub-237 --parcel=100 --gs=yes --fit=yes
+2	:	1729780360.420	   156.714	0	80	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=yes --fit=no
+3	:	1729780360.423	   157.106	0	80	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=no --fit=yes
+1	:	1729780360.416	   157.311	0	79	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=yes --fit=yes
+4	:	1729780360.427	   158.540	0	81	0	0	python run_patterns.py --subject=sub-236 --parcel=100 --gs=no --fit=no
+27	:	1729780517.730	   143.039	0	80	0	0	python run_patterns.py --subject=sub-219 --parcel=100 --gs=no --fit=yes
+25	:	1729780517.141	   145.174	0	79	0	0	python run_patterns.py --subject=sub-219 --parcel=100 --gs=yes --fit=yes
+26	:	1729780517.535	   146.172	0	80	0	0	python run_patterns.py --subject=sub-219 --parcel=100 --gs=yes --fit=no
+28	:	1729780518.974	   147.179	0	81	0	0	python run_patterns.py --subject=sub-219 --parcel=100 --gs=no --fit=no
