@@ -1,0 +1,30 @@
+NJOBS=20
+
+subjects=`python list_subject.py`
+parcels=`python list_parcel.py`
+gs=`python list_gs.py`
+fit=`python list_fit.py`
+
+n_subjects=`echo $subjects | wc -w`
+n_parcels=`echo $parcels | wc -w`
+n_gs=`echo $gs | wc -w`
+n_fit=`echo $fit | wc -w`
+
+
+echo "This will queue dynamic pattern generation for ${n_subjects} subjects with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options."
+echo "Are you sure? Press y or Y to continue."
+
+
+read -n 1 -r
+echo
+
+echo "Starting work at $(date --iso-8601=minutes)"
+
+if [[ $REPLY =~ ^[Yy]$ ]]
+then
+    
+    parallel -j $NJOBS --joblog dfc_job.log --resume --resume-failed --tag --delay 0 python run_patterns.py --subject={1}  --parcel={2} --gs={3} --fit={4}  ::: $subjects ::: $parcels ::: $gs ::: $fit 
+
+fi
+
+echo "Finished work at $(date --iso-8601=minutes)"

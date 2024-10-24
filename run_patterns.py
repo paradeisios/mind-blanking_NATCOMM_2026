@@ -87,8 +87,11 @@ for run in runs:
     # EMD
     new_sig = np.zeros_like(sig)
     for roi_series in range(sig.shape[0]):
-        imf = emd.sift.sift(sig[roi_series])
-        new_sig[roi_series] = imf[:, 0]
+        try:
+            imf = emd.sift.sift(sig[roi_series])
+            new_sig[roi_series] = imf[:, 0]
+        except UnboundLocalError:
+            new_sig[roi_series] = np.zeros_like(sig[roi_series])
 
     # Hilbert transform of whole signal and calculating instantaneous phase
     phi = np.angle(signal.hilbert(new_sig, axis=1))
