@@ -17,7 +17,6 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 roi_dir = bids_dir / "derivatives" / "roi" / "with_subcortical"
 lag_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "lags"
 out_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "global_signal"
-atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018" / "with_subcortical"
 
 out_dir.mkdir(exist_ok=True, parents=True)
 

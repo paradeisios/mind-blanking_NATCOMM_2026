@@ -17,7 +17,8 @@ def make_events_array(lag_file):
     df = pd.read_csv(lag_file)
     old_array = df["event"].values
 
-    return  old_array
+    return old_array
+
 
 def extend_events(df, events_column, how_many=6, lag=0, extend=0):
 
@@ -31,7 +32,7 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
         start = ii - how_many + lag
         end = ii + lag + extend
 
-        extended_array[start : end] = row["report"]
-        time_array[start : end] = list(range(-how_many+1,extend + 1,1))
+        extended_array[start:end] = row["report"]
+        time_array[start:end] = list(range(-how_many + 1, extend + 1, 1))
 
     return extended_array, time_array
