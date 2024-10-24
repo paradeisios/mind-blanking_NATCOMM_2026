@@ -22,3 +22,12 @@ extend_events <- function(df, how_many = 6, lag = 0, extend = 0) {
 
   return (df)
 }
+
+
+fix_parser <- function(x){
+  if (x == 'yes'){
+    return ('True')
+  } else{
+    return('False')
+  }
+}
