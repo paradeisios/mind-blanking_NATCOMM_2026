@@ -1,6 +1,8 @@
 # %%
 from argparse import ArgumentParser
 from pathlib import Path
+from datetime import datetime
+import time
 
 import h5py
 import numpy as np
@@ -16,8 +18,8 @@ from utils.io import make_pattern_dataset, clean_subject_patterns
 from utils.parallel_helper import str2bool
 
 # %%
+start = time.time()
 state = 2024
-
 # %%
 parser = ArgumentParser(description="Run kmeans clusteric")
 
@@ -96,21 +98,15 @@ with h5py.File(pattern_fname, "r") as h5f:
 metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
 
 # %%
-import time
-
 initial_centers = kmeans_plusplus_initializer(
     data_dict["patterns"][0], cluster, metric=metric_func, random_state=state
 ).initialize()
 
-start = time.time()
 kmeans_instance = kmeans(
-    data_dict["patterns"][0], initial_centers, metric=metric_func, itermax=500
+    data_dict["patterns"][0], initial_centers, metric=metric_func, itermax=1000
 )
 # fit kmeans
 kmeans_instance.process()
-end = time.time()
-print(end - start)
-
 
 # extract centroids and centers
 centroids = kmeans_instance.get_clusters()
@@ -147,4 +143,9 @@ with h5py.File(out_name, "w") as h5f:
         if isinstance(value, np.ndarray):
             h5f.create_dataset(key, data=value, compression="gzip")
 
+end = time.time()
 # %%
+iso_format_time = datetime.now().isoformat()
+print(
+    f"{iso_format_time} --- Finished Metric {metric}, Cluster {cluster}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime("%H:%M:%S", time.gmtime(end - start))}"
+)
