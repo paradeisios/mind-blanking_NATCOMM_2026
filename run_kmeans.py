@@ -31,7 +31,7 @@ parser.add_argument("--parcel", nargs=1, type=int, help="Which parcellation to u
 
 parser.add_argument(
     "--cluster",
-    type=str,
+    type=int,
     nargs=1,
     help="How many clusters to run",
 )
@@ -78,6 +78,7 @@ if not pattern_fname.exists():
     make_pattern_dataset(pattern_dir, parcel, gs, fit)
     clean_subject_patterns(pattern_dir, parcel, gs, fit)
 
+print("done")
 # %%
 # load dataset
 data_dict = {
@@ -92,18 +93,23 @@ with h5py.File(pattern_fname, "r") as h5f:
     for key in data_dict.keys():
         data_dict[key].append(h5f[key][()])
 
-
 # %%
 # load metric
 metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
-
 # %%
+
 initial_centers = kmeans_plusplus_initializer(
-    data_dict["patterns"][0], cluster, metric=metric_func, random_state=state
+    data=data_dict["patterns"][0],
+    amount_centers=cluster,
+    metric=metric_func,
+    random_state=state,
 ).initialize()
 
 kmeans_instance = kmeans(
-    data_dict["patterns"][0], initial_centers, metric=metric_func, itermax=1000
+    data=data_dict["patterns"][0],
+    initial_centers=initial_centers,
+    metric=metric_func,
+    itermax=1000,
 )
 # fit kmeans
 kmeans_instance.process()
@@ -147,5 +153,5 @@ end = time.time()
 # %%
 iso_format_time = datetime.now().isoformat()
 print(
-    f"{iso_format_time} --- Finished Metric {metric}, Cluster {cluster}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime("%H:%M:%S", time.gmtime(end - start))}"
+    f"{iso_format_time} --- Finished Metric {metric}, Cluster {cluster}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
