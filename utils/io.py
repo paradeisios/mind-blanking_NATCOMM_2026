@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import h5py
 
 
 def get_pattern_dataset(parcel, pattern_dir, gs, fit):
@@ -36,3 +37,38 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
         time_array[start:end] = list(range(-how_many + 1, extend + 1, 1))
 
     return extended_array, time_array
+
+
+def make_pattern_dataset(pattern_dir, parcel, gs, fit):
+
+    h5_subject_files = pattern_dir.glob(
+        f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    )
+
+    data_dict = {
+        "alert_pointer": [],
+        "mental_pointer": [],
+        "patterns": [],
+        "run_pointer": [],
+        "subj_pointer": [],
+    }
+
+    for fname in h5_subject_files:
+        with h5py.File(fname, "r") as h5f:
+            for key in data_dict.keys():
+                data_dict[key].append(h5f[key][()])
+
+    for key in data_dict.keys():
+        data_dict[key] = np.concatenate(data_dict[key], axis=0)
+
+    out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    out_name = (
+        out_dir / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    )
+
+    with h5py.File(out_name, "w") as h5f:
+        for key, value in data_dict.items():
+            if isinstance(value, np.ndarray):
+                h5f.create_dataset(key, data=value, compression="gzip")

@@ -53,24 +53,21 @@ parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
 gs = args.gs[0] if isinstance(args.gs, list) else args.gs
 fit = args.fit[0] if isinstance(args.fit, list) else args.fit
 
-#%%
+# %%
 n_parcels = parcel + 19 if "with_subcortical" in str(roi_dir) else parcel
 
 idx = np.where(np.tril(np.ones((n_parcels, n_parcels)), k=-1))
 Patterns = np.zeros((int(n_parcels * (n_parcels - 1) / 2), 1))
 
-#%%
+# %%
 subj_pointer = []
 run_pointer = []
 mental_pointer = []
 alert_pointer = []
 runs = [1, 2, 3, 4, 22] if subject == "sub-207" else range(1, 5)
 
-#%%
+# %%
 for run in runs:
-
-    print(run)
-
     roi_file = (
         roi_dir
         / subject
@@ -120,7 +117,7 @@ for run in runs:
     mental_pointer.append(mental_array)
     alert_pointer.append(alert_array)
 
-#%%
+# %%
 mental_pointer = np.concatenate(mental_pointer)
 alert_pointer = np.concatenate(alert_pointer)
 
@@ -128,7 +125,7 @@ Patterns = Patterns[:, 1:]
 Patterns = np.float16(Patterns)
 Patterns = Patterns.T
 
-#%%
+# %%
 res = {}
 res["patterns"] = Patterns
 res["subj_pointer"] = np.array([x.split("-")[1] for x in subj_pointer]).astype(int)
@@ -136,20 +133,18 @@ res["run_pointer"] = np.array(run_pointer).astype(int)
 res["mental_pointer"] = mental_pointer
 res["alert_pointer"] = alert_pointer
 
-#%%
+# %%
 out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
 out_dir.mkdir(parents=True, exist_ok=True)
 
 out_name = out_dir / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
 
-with h5py.File(out_name, 'w') as h5f:
+with h5py.File(out_name, "w") as h5f:
     for key, value in res.items():
         if isinstance(value, np.ndarray):
-            h5f.create_dataset(key, data=value, compression='gzip')
+            h5f.create_dataset(key, data=value, compression="gzip")
 
-#%%
+# %%
 iso_format_time = datetime.now().isoformat()
-print(
-    f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}"
-)
+print(f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}")
 # %%

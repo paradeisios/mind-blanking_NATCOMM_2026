@@ -14,6 +14,15 @@ def euclidean_distance(A, B):
     return np.linalg.norm(A - B, ord=2)
 
 
+def squared_euclidean_distance(A, B):
+    if isinstance(A, list):
+        A = np.array(A)
+    if isinstance(B, list):
+        B = np.array(B)
+
+    return np.sum((A - B) ** 2)
+
+
 def cosine_similarity(A, B):
     if isinstance(A, list):
         A = np.array(A)
@@ -53,19 +62,24 @@ def vector_to_matrix(A, parcel=100):
     return patts
 
 
-def get_kmeans_metric(metric_name):
+def get_kmeans_metric(metric_name, optimal=True):
 
-    if metric_name == "euclidean":
-        metric = distance_metric(type_metric.USER_DEFINED, func=euclidean_distance)
-    elif metric_name == "manhattan":
-        metric = distance_metric(type_metric.USER_DEFINED, func=manhattan_distance)
-    elif metric_name == "cosine":
-        metric = distance_metric(type_metric.USER_DEFINED, func=cosine_distance)
-    elif metric_name == "portrait":
-        metric = distance_metric(
-            type_metric.USER_DEFINED, func=portrait_divergence_from_vectors
-        )
-    elif metric_name == "cosine_similarity":
-        metric = distance_metric(type_metric.USER_DEFINED, func=cosine_similarity)
+    metrics = {
+        "euclidean": (
+            type_metric.EUCLIDEAN_SQUARE if optimal else squared_euclidean_distance
+        ),
+        "manhattan": type_metric.MANHATTAN if optimal else manhattan_distance,
+        "cosine": cosine_distance,
+        "portrait": portrait_divergence_from_vectors,
+        "cosine_similarity": cosine_similarity,
+    }
 
-    return metric
+    # Determine metric type (direct or user-defined) based on existence of function
+    selected_metric = metrics.get(metric_name)
+    if selected_metric is None:
+        raise ValueError(f"Unknown metric name: {metric_name}")
+
+    if isinstance(selected_metric, type_metric):
+        return distance_metric(selected_metric)
+    else:
+        return distance_metric(type_metric.USER_DEFINED, func=selected_metric)
