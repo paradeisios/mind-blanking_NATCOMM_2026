@@ -72,3 +72,24 @@ def make_pattern_dataset(pattern_dir, parcel, gs, fit):
         for key, value in data_dict.items():
             if isinstance(value, np.ndarray):
                 h5f.create_dataset(key, data=value, compression="gzip")
+
+
+def clean_subject_patterns(pattern_dir, parcel, gs, fit):
+
+    pattern_fname = (
+        pattern_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    )
+
+    if not pattern_fname.exists():
+        raise FileNotFoundError(f"The file '{pattern_fname}' does not exist.")
+
+    h5_subject_files = pattern_dir.glob(
+        f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    )
+
+    for file in h5_subject_files:
+        file.unlink()

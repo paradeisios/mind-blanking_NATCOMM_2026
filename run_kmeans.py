@@ -1,13 +1,18 @@
 # %%
-import random
 from argparse import ArgumentParser
 from pathlib import Path
 
 import h5py
+import numpy as np
+from pyclustering.cluster.kmeans import kmeans
+from pyclustering.cluster.center_initializer import kmeans_plusplus_initializer
 
-from utils.distance_metrics import *
-from utils.kmeans_helper import *
-from utils.io import make_pattern_dataset
+from utils.kmeans_helper import (
+    get_labels_from_pycluster,
+    get_kmeans_metric,
+    reorder_patterns_by_metastability,
+)
+from utils.io import make_pattern_dataset, clean_subject_patterns
 from utils.parallel_helper import str2bool
 
 # %%
@@ -58,7 +63,6 @@ kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmean
 
 kmeans_dir.mkdir(parents=True, exist_ok=True)
 
-# %%
 pattern_fname = (
     pattern_dir
     / f"parcel_{parcel}"
@@ -67,10 +71,13 @@ pattern_fname = (
     / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
 )
 # %%
+# if you only have subjective files, merge them, then delete the individual ones
 if not pattern_fname.exists():
     make_pattern_dataset(pattern_dir, parcel, gs, fit)
+    clean_subject_patterns(pattern_dir, parcel, gs, fit)
 
 # %%
+# load dataset
 data_dict = {
     "alert_pointer": [],
     "mental_pointer": [],
@@ -85,19 +92,59 @@ with h5py.File(pattern_fname, "r") as h5f:
 
 
 # %%
-metric = get_kmeans_metric(metric_name=metric, optimal=True)
+# load metric
+metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
 
 # %%
+import time
+
 initial_centers = kmeans_plusplus_initializer(
-    data_dict["patterns"][0], cluster, metric=metric, random_state=state
+    data_dict["patterns"][0], cluster, metric=metric_func, random_state=state
 ).initialize()
 
+start = time.time()
 kmeans_instance = kmeans(
-    data_dict["patterns"][0], initial_centers, metric=metric, itermax=200
+    data_dict["patterns"][0], initial_centers, metric=metric_func, itermax=500
 )
-
+# fit kmeans
 kmeans_instance.process()
+end = time.time()
+print(end - start)
+
+
+# extract centroids and centers
 centroids = kmeans_instance.get_clusters()
 centers = kmeans_instance.get_centers()
+
+# get labels from centroids
+labels = get_labels_from_pycluster(data_dict, centroids)
+sorted_centers, sorted_labels = reorder_patterns_by_metastability(centers, labels)
+
+
+# %%
+res = {}
+res["cluster"] = cluster
+res["parcel"] = parcel
+res["metric"] = metric
+res["fit"] = fit
+res["gs"] = gs
+res["centroids"] = centers
+res["labels"] = labels
+res["sorted_centers"] = sorted_centers
+res["sorted_labels"] = sorted_labels
+
+# %%
+out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
+out_dir.mkdir(parents=True, exist_ok=True)
+
+out_name = (
+    out_dir
+    / f"kmeans_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.h5"
+)
+
+with h5py.File(out_name, "w") as h5f:
+    for key, value in res.items():
+        if isinstance(value, np.ndarray):
+            h5f.create_dataset(key, data=value, compression="gzip")
 
 # %%

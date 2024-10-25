@@ -1,10 +1,10 @@
 NJOBS=2
 
-subjects=`python list_subject.py`
-parcels=`python list_parcel.py`
-gs=`python list_gs.py`
-fit=`python list_fit.py`
-state=`python list_items.py`
+subjects=`python ./utils/lists/list_subject.py`
+parcels=`python ./utils/lists/list_parcel.py`
+gs=`python ./utils/lists/list_gs.py`
+fit=`python ./utils/lists/list_fit.py`
+state=`python ./utils/lists/list_items.py`
 
 n_subjects=`echo $subjects | wc -w`
 n_parcels=`echo $parcels | wc -w`
