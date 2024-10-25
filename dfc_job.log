@@ -404,3 +404,6 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 423	:	1729851870.883	    79.961	0	80	0	0	python run_patterns.py --subject=sub-226 --parcel=100 --gs=no --fit=yes
 371	:	1729845835.329	  6126.040	0	81	0	0	python run_patterns.py --subject=sub-231 --parcel=1000 --gs=no --fit=yes
 424	:	1729851929.518	    78.547	0	81	0	0	python run_patterns.py --subject=sub-226 --parcel=100 --gs=no --fit=no
+381	:	1729846360.797	  6046.875	0	80	0	0	python run_patterns.py --subject=sub-225 --parcel=1000 --gs=yes --fit=yes
+372	:	1729846053.417	  6393.194	0	82	0	0	python run_patterns.py --subject=sub-231 --parcel=1000 --gs=no --fit=no
+369	:	1729845148.082	  7344.542	0	80	0	0	python run_patterns.py --subject=sub-231 --parcel=1000 --gs=yes --fit=yes

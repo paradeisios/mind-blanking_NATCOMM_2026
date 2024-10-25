@@ -11,10 +11,9 @@ from utils.io import make_pattern_dataset
 from utils.parallel_helper import str2bool
 
 # %%
-random.seed(2024)
+state = 2024
 
 # %%
-
 parser = ArgumentParser(description="Run kmeans clusteric")
 
 parser.add_argument(
@@ -84,5 +83,21 @@ with h5py.File(pattern_fname, "r") as h5f:
     for key in data_dict.keys():
         data_dict[key].append(h5f[key][()])
 
+
+# %%
+metric = get_kmeans_metric(metric_name=metric, optimal=True)
+
+# %%
+initial_centers = kmeans_plusplus_initializer(
+    data_dict["patterns"][0], cluster, metric=metric, random_state=state
+).initialize()
+
+kmeans_instance = kmeans(
+    data_dict["patterns"][0], initial_centers, metric=metric, itermax=200
+)
+
+kmeans_instance.process()
+centroids = kmeans_instance.get_clusters()
+centers = kmeans_instance.get_centers()
 
 # %%
