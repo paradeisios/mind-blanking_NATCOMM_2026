@@ -1,17 +1,21 @@
 # %%
+import time
+from argparse import ArgumentParser
+from datetime import datetime
+from pathlib import Path
+
+# import scipy.io as sio
+import h5py
+import emd
+from scipy.stats import zscore
+
 from utils.pattern_helper import *
 from utils.parallel_helper import str2bool
 from utils.io import make_events_array
 
-import emd
-import h5py
-import numpy as np
-
-from pathlib import Path
-from scipy.stats import zscore
-from argparse import ArgumentParser
-from datetime import datetime
-
+# %%
+start = time.time()
+state = 2024
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 roi_dir = bids_dir / "derivatives" / "roi" / "with_subcortical"
@@ -20,7 +24,6 @@ pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patt
 
 pattern_dir.mkdir(parents=True, exist_ok=True)
 
-state = 2024
 TR = 1.56
 # %%
 parser = ArgumentParser(description="Run pattern creation")
@@ -145,6 +148,10 @@ with h5py.File(out_name, "w") as h5f:
             h5f.create_dataset(key, data=value, compression="gzip")
 
 # %%
+end = time.time()
+
 iso_format_time = datetime.now().isoformat()
-print(f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit}")
+print(
+    f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
+)
 # %%

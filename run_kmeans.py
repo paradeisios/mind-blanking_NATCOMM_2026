@@ -65,6 +65,7 @@ kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmean
 
 kmeans_dir.mkdir(parents=True, exist_ok=True)
 
+# %%
 pattern_fname = (
     pattern_dir
     / f"parcel_{parcel}"

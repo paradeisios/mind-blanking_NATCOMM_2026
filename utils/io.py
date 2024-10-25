@@ -41,8 +41,10 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
 
 def make_pattern_dataset(pattern_dir, parcel, gs, fit):
 
-    h5_subject_files = pattern_dir.glob(
-        f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    h5_subject_files = list(
+        pattern_dir.glob(
+            f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+        )
     )
 
     data_dict = {
@@ -53,7 +55,8 @@ def make_pattern_dataset(pattern_dir, parcel, gs, fit):
         "subj_pointer": [],
     }
 
-    for fname in h5_subject_files:
+    for ii, fname in enumerate(h5_subject_files):
+        print(f"{ii} / {len(list(h5_subject_files))}")
         with h5py.File(fname, "r") as h5f:
             for key in data_dict.keys():
                 data_dict[key].append(h5f[key][()])
@@ -87,8 +90,10 @@ def clean_subject_patterns(pattern_dir, parcel, gs, fit):
     if not pattern_fname.exists():
         raise FileNotFoundError(f"The file '{pattern_fname}' does not exist.")
 
-    h5_subject_files = pattern_dir.glob(
-        f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+    h5_subject_files = list(
+        pattern_dir.glob(
+            f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+        )
     )
 
     for file in h5_subject_files:
