@@ -1,1 +1,1 @@
-need to fix bug where it loads the same dataset multiple times, maybe create all datasets before running script
+need to run with 600 ROI from denoise 

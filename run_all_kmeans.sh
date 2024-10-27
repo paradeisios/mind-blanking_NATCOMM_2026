@@ -1,4 +1,4 @@
-NJOBS=1
+NJOBS=2
 
 parcels=`python ./utils/lists/list_parcel.py`
 gs=`python ./utils/lists/list_gs.py`
@@ -24,6 +24,7 @@ echo "Starting work at $(date --iso-8601=minutes)"
 for metric in $metrics; do
     for cluster in $clusters; do
         parallel -j $NJOBS --joblog kmeans_job.log --resume --resume-failed --tag --delay 0 python run_kmeans.py --parcel={1} --gs={2} --fit={3} --metric=$metric  --cluster=$cluster ::: $parcels ::: $gs ::: $fit
+        rm -f kmeans_job.log
     done
 done
 

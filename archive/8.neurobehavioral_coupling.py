@@ -25,8 +25,6 @@ clusters = [3, 4, 5, 6, 7]
 gs = False
 fit_events = [True, False]
 
-parcel = 100
-
 metric_names = ["cosine", "manhattan", "euclidean"]
 
 # %%

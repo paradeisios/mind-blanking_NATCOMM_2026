@@ -33,8 +33,7 @@ subject_list_full = sorted(
     [x.name for x in bids_dir.glob("*") if x.name.startswith("sub") and x.is_dir()]
 )
 
-run_list = ["01", "02", "03", "04"]
-atlas_list = [100, 400, 1000]
+atlas_list = [600]
 
 TR = 1.56
 
@@ -47,6 +46,11 @@ fsl = True
 # %%
 for subject_list in subject_list_full:
 
+    run_list = (
+        ["01", "02", "03", "04", "022"]
+        if subject_list == "sub-207"
+        else ["01", "02", "03", "04"]
+    )
     subject_list = [subject_list]
 
     infosource = Node(
@@ -69,7 +73,6 @@ for subject_list in subject_list_full:
         "events_file": "events/{subject_list}/{subject_list}_task-gonogo_run-{run_list}_events.tsv",
         "conf_file": "fmriprep/{subject_list}/func/{subject_list}_task-gonogo_run-{run_list}_desc-confounds_timeseries.tsv",
         "atlas_file": "atlas/schaefer_2018/with_subcortical/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{atlas_list}Parcels7Networks19Subcortical_dseg.nii.gz",
-        # "atlas_file": "atlas/schaefer_2018/without_subcortical/tpl-MNI152NLin2009cAsym_res-02_atlas-Schaefer2018_desc-{atlas_list}Parcels7Networks_dseg.nii.gz",
     }
     selectfiles = Node(SelectFiles(templates), name="selectfiles")
     selectfiles.inputs.base_directory = str(deriv_dir)

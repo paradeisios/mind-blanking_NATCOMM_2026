@@ -7,10 +7,8 @@ import time
 import h5py
 import numpy as np
 from pyclustering.cluster.kmeans import kmeans
-from pyclustering.cluster.center_initializer import (
-    kmeans_plusplus_initializer,
-    random_center_initializer,
-)
+from pyclustering.cluster.center_initializer import random_center_initializer
+
 
 from utils.kmeans_helper import (
     get_labels_from_pycluster,
@@ -101,24 +99,18 @@ with h5py.File(pattern_fname, "r") as h5f:
 metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
 # %%
 
-# initial_centers = kmeans_plusplus_initializer(
-#     data=data_dict["patterns"][0],
-#     amount_centers=cluster,
-#     metric=metric_func,
-#     random_state=state,
-# ).initialize()
-
 initial_centers = random_center_initializer(
     data=data_dict["patterns"][0],
     amount_centers=cluster,
     random_state=state,
 ).initialize()
 
+
 kmeans_instance = kmeans(
     data=data_dict["patterns"][0],
     initial_centers=initial_centers,
     metric=metric_func,
-    itermax=500,
+    itermax=1000,
 )
 # fit kmeans
 kmeans_instance.process()
