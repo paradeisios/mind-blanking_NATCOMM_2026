@@ -152,7 +152,7 @@ def calculate_per_cluster_var(mat):
 
 def get_labels_from_pycluster(data_dict, centroids):
 
-    labels = np.zeros(data_dict["patterns"][0].shape[0])
+    labels = np.zeros(data_dict["patterns"].shape[0])
     n_cluster = len(centroids)
 
     for ii in range(n_cluster):

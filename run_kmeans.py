@@ -71,18 +71,18 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
 # %%
 # load metric
-metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
+metric_func = get_kmeans_metric(metric_name=metric)
 # %%
 
 initial_centers = random_center_initializer(
-    data=data_dict["patterns"][0],
+    data=data_dict["patterns"],
     amount_centers=cluster,
     random_state=state,
 ).initialize()
 
 
 kmeans_instance = kmeans(
-    data=data_dict["patterns"][0],
+    data=data_dict["patterns"],
     initial_centers=initial_centers,
     metric=metric_func,
     itermax=1000,
