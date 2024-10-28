@@ -4,8 +4,7 @@ from argparse import ArgumentParser
 from datetime import datetime
 from pathlib import Path
 
-# import scipy.io as sio
-import h5py
+import scipy.io as sio
 import emd
 from scipy.stats import zscore
 
@@ -140,12 +139,9 @@ res["alert_pointer"] = alert_pointer
 out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
 out_dir.mkdir(parents=True, exist_ok=True)
 
-out_name = out_dir / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+out_name = out_dir / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.mat"
 
-with h5py.File(out_name, "w") as h5f:
-    for key, value in res.items():
-        if isinstance(value, np.ndarray):
-            h5f.create_dataset(key, data=value, compression="gzip")
+sio.savemat(out_name,mdict=res,do_compression=True)
 
 # %%
 end = time.time()
