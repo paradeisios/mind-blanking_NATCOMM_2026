@@ -3,7 +3,8 @@ from utils.portrait_divergence import *
 import numpy as np
 import networkx as nx
 
-from pyclustering.utils.metric import distance_metric, type_metric
+from pyclustering.utils.metric import distance_metric, type_metric, euclidean_distance_square, manhattan_distance
+from sklearn.metrics.pairwise import cosine_distances
 
 
 def euclidean_distance(A, B):
@@ -33,7 +34,14 @@ def cosine_similarity(A, B):
 
 
 def cosine_distance(A, B):
-    return 1 - cosine_similarity(A, B)
+
+    if isinstance(A, list):
+        A = np.array(A).reshape(1,-1)
+    if isinstance(B, list):
+        B =  np.array(B).reshape(1,-1)
+    
+    return cosine_distances(A,B)[0][0]
+
 
 
 def manhattan_distance(A, B):
@@ -62,24 +70,20 @@ def vector_to_matrix(A, parcel=100):
     return patts
 
 
-def get_kmeans_metric(metric_name, optimal=True):
+def get_kmeans_metric(metric_name, return_function=False):
 
-    metrics = {
-        "euclidean": (
-            type_metric.EUCLIDEAN_SQUARE if optimal else squared_euclidean_distance
-        ),
-        "manhattan": type_metric.MANHATTAN if optimal else manhattan_distance,
-        "cosine": cosine_distance,
-        "portrait": portrait_divergence_from_vectors,
-        "cosine_similarity": cosine_similarity,
+    permitted_metrics = {
+        "euclidean": (euclidean_distance_square, type_metric.EUCLIDEAN_SQUARE),
+        "manhattan": (manhattan_distance, type_metric.MANHATTAN),
+        "cosine": (cosine_distance, type_metric.USER_DEFINED)
     }
 
-    # Determine metric type (direct or user-defined) based on existence of function
-    selected_metric = metrics.get(metric_name)
-    if selected_metric is None:
-        raise ValueError(f"Unknown metric name: {metric_name}")
+    if metric_name not in permitted_metrics:
+        raise NotImplementedError(f"Metric must be one of {list(permitted_metrics.keys())}")
 
-    if isinstance(selected_metric, type_metric):
-        return distance_metric(selected_metric)
+    distance_function, distance_type = permitted_metrics[metric_name]
+
+    if return_function:
+        return distance_function
     else:
-        return distance_metric(type_metric.USER_DEFINED, func=selected_metric)
+        return distance_metric(distance_type, func=(distance_function if metric_name == "cosine" else None))
