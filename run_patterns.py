@@ -141,7 +141,7 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 out_name = out_dir / f"{subject}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.mat"
 
-sio.savemat(out_name,mdict=res,do_compression=True)
+sio.savemat(out_name, mdict=res, do_compression=True)
 
 # %%
 end = time.time()

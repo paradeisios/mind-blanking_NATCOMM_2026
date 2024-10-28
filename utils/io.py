@@ -102,7 +102,7 @@ def clean_subject_patterns(pattern_dir, parcel, gs, fit):
 
 
 def load_mat_patterns(pattern_dir, parcel, gs, fit):
-    
+
     mat_subject_files = list(
         pattern_dir.glob(
             f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.mat"
@@ -123,25 +123,25 @@ def load_mat_patterns(pattern_dir, parcel, gs, fit):
             if key == "mental_pointer" or key == "alert_pointer":
                 data_dict[key].append([x[0] for x in mat["alert_pointer"][0]])
             elif key == "subj_pointer" or key == "run_pointer":
-                 data_dict[key].append(mat[key][0])
+                data_dict[key].append(mat[key][0])
             else:
                 data_dict[key].append(mat[key])
 
-
     for key in data_dict.keys():
         if len(data_dict[key]) != 38:
-            raise ValueError(f"Expected array of 38 items, instead key={key}, gs={gs}, fit={fit} yielded {len(data_dict[key])} items")
-    
+            raise ValueError(
+                f"Expected array of 38 items, instead key={key}, gs={gs}, fit={fit} yielded {len(data_dict[key])} items"
+            )
+
     for key in data_dict.keys():
         data_dict[key] = np.concatenate(data_dict[key], axis=0)
 
     len_patterns = data_dict["patterns"].shape[0]
-    
+
     for key in data_dict.keys():
         if data_dict[key].shape[0] != len_patterns:
-            raise ValueError(f"Pattern shape = {data_dict['patterns'].shape}, {key} shape = {data_dict[key]} = {data_dict[key].shape[0] }")
-        
-    
-    return data_dict
-        
+            raise ValueError(
+                f"Pattern shape = {data_dict['patterns'].shape}, {key} shape = {data_dict[key]} = {data_dict[key].shape[0] }"
+            )
 
+    return data_dict

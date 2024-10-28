@@ -3,7 +3,12 @@ from utils.portrait_divergence import *
 import numpy as np
 import networkx as nx
 
-from pyclustering.utils.metric import distance_metric, type_metric, euclidean_distance_square, manhattan_distance
+from pyclustering.utils.metric import (
+    distance_metric,
+    type_metric,
+    euclidean_distance_square,
+    manhattan_distance,
+)
 from sklearn.metrics.pairwise import cosine_distances
 
 
@@ -37,7 +42,6 @@ def cosine_distance(A, B):
     return 1 - cosine_similarity(A, B)
 
 
-
 def manhattan_distance(A, B):
     if isinstance(A, list):
         A = np.array(A)
@@ -50,7 +54,7 @@ def portrait_divergence_from_vectors(A, B):
 
     binary_A = (A > 0).astype(int)
     binary_B = (B > 0).astype(int)
-    
+
     G_A = nx.from_numpy_array(vector_to_matrix(binary_A))
     G_B = nx.from_numpy_array(vector_to_matrix(binary_B))
 
@@ -72,15 +76,19 @@ def get_kmeans_metric(metric_name, return_function=False):
     permitted_metrics = {
         "euclidean": (euclidean_distance_square, type_metric.EUCLIDEAN_SQUARE),
         "manhattan": (manhattan_distance, type_metric.MANHATTAN),
-        "cosine": (cosine_distance, type_metric.USER_DEFINED)
+        "cosine": (cosine_distance, type_metric.USER_DEFINED),
     }
 
     if metric_name not in permitted_metrics:
-        raise NotImplementedError(f"Metric must be one of {list(permitted_metrics.keys())}")
+        raise NotImplementedError(
+            f"Metric must be one of {list(permitted_metrics.keys())}"
+        )
 
     distance_function, distance_type = permitted_metrics[metric_name]
 
     if return_function:
         return distance_function
     else:
-        return distance_metric(distance_type, func=(distance_function if metric_name == "cosine" else None))
+        return distance_metric(
+            distance_type, func=(distance_function if metric_name == "cosine" else None)
+        )
