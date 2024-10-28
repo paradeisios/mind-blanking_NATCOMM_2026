@@ -4,8 +4,7 @@ from pathlib import Path
 from datetime import datetime
 import time
 
-import h5py
-import numpy as np
+import scipy.io as sio
 from pyclustering.cluster.kmeans import kmeans
 from pyclustering.cluster.center_initializer import random_center_initializer
 
@@ -71,7 +70,7 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
 # %%
 # load metric
-metric_func = get_kmeans_metric(metric_name=metric)
+metric_func = get_kmeans_metric(metric_name=metric, return_function=False)
 # %%
 
 initial_centers = random_center_initializer(
@@ -98,14 +97,14 @@ centers = kmeans_instance.get_centers()
 labels = get_labels_from_pycluster(data_dict, centroids)
 sorted_centers, sorted_labels = reorder_patterns_by_metastability(centers, labels)
 
-
 # %%
 res = {}
-res["cluster"] = cluster
-res["parcel"] = parcel
-res["metric"] = metric
-res["fit"] = fit
-res["gs"] = gs
+res["params"] = {}
+res["params"]["cluster"] = cluster
+res["params"]["parcel"] = parcel
+res["params"]["metric"] = metric
+res["params"]["fit"] = fit
+res["params"]["gs"] = gs
 res["centroids"] = centers
 res["labels"] = labels
 res["sorted_centers"] = sorted_centers
@@ -117,14 +116,10 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 out_name = (
     out_dir
-    / f"kmeans_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.h5"
+    / f"kmeans_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.mat"
 )
 
-with h5py.File(out_name, "w") as h5f:
-    for key, value in res.items():
-        if isinstance(value, np.ndarray):
-            h5f.create_dataset(key, data=value, compression="gzip")
-
+sio.savemat(file_name=out_name, mdict=res)
 end = time.time()
 # %%
 iso_format_time = datetime.now().isoformat()

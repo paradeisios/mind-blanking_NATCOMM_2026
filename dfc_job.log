@@ -447,3 +447,11 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 452	:	1730155123.746	   996.021	0	105	0	0	python run_patterns.py --subject=sub-244 --parcel=400 --gs=no --fit=no
 431	:	1730154147.654	  2057.894	0	104	0	0	python run_patterns.py --subject=sub-226 --parcel=600 --gs=no --fit=yes
 432	:	1730154156.646	  2062.390	0	105	0	0	python run_patterns.py --subject=sub-226 --parcel=600 --gs=no --fit=no
+442	:	1730154660.552	  2436.240	0	104	0	0	python run_patterns.py --subject=sub-207 --parcel=600 --gs=yes --fit=no
+441	:	1730154599.370	  2505.361	0	103	0	0	python run_patterns.py --subject=sub-207 --parcel=600 --gs=yes --fit=yes
+453	:	1730155123.917	  2032.129	0	103	0	0	python run_patterns.py --subject=sub-244 --parcel=600 --gs=yes --fit=yes
+454	:	1730155153.420	  2086.957	0	104	0	0	python run_patterns.py --subject=sub-244 --parcel=600 --gs=yes --fit=no
+443	:	1730154796.585	  2447.626	0	104	0	0	python run_patterns.py --subject=sub-207 --parcel=600 --gs=no --fit=yes
+444	:	1730154807.075	  2486.381	0	105	0	0	python run_patterns.py --subject=sub-207 --parcel=600 --gs=no --fit=no
+455	:	1730155575.196	  1902.546	0	104	0	0	python run_patterns.py --subject=sub-244 --parcel=600 --gs=no --fit=yes
+456	:	1730155646.228	  1911.058	0	105	0	0	python run_patterns.py --subject=sub-244 --parcel=600 --gs=no --fit=no
