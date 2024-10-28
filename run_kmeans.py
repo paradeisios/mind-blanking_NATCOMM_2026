@@ -15,7 +15,7 @@ from utils.kmeans_helper import (
     get_kmeans_metric,
     reorder_patterns_by_metastability,
 )
-from utils.io import make_pattern_dataset, clean_subject_patterns
+from utils.io import load_mat_patterns
 from utils.parallel_helper import str2bool
 
 # %%
@@ -67,33 +67,8 @@ kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmean
 kmeans_dir.mkdir(parents=True, exist_ok=True)
 
 # %%
-pattern_fname = (
-    pattern_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
-)
-# %%
 # if you only have subjective files, merge them, then delete the individual ones
-if not pattern_fname.exists():
-    make_pattern_dataset(pattern_dir, parcel, gs, fit)
-    clean_subject_patterns(pattern_dir, parcel, gs, fit)
-
-# %%
-# load dataset
-data_dict = {
-    "alert_pointer": [],
-    "mental_pointer": [],
-    "patterns": [],
-    "run_pointer": [],
-    "subj_pointer": [],
-}
-
-with h5py.File(pattern_fname, "r") as h5f:
-    for key in data_dict.keys():
-        data_dict[key].append(h5f[key][()])
-
+data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
 # %%
 # load metric
 metric_func = get_kmeans_metric(metric_name=metric, optimal=True)
