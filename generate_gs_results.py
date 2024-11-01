@@ -20,7 +20,12 @@ global_signal_dir = (
     bids_dir / "derivatives" / "analysis" / "with_subcortical" / "global_signal"
 )
 figure_dir = (
-    bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "global_signal"
+    bids_dir
+    / "derivatives"
+    / "analysis"
+    / "with_subcortical"
+    / "figures"
+    / "global_signal"
 )
 
 
@@ -32,27 +37,35 @@ fit = False
 item = "mental"
 
 
-#%%
+# %%
 for item in items:
 
-    order = ["ONTASK", "MINDWANDER", "MINDBLANK"] if item == "mental" else ["ExAlert","Alert","Sleepy","ExSleepy"]
-    xticks = ['ONTASK','OFFTASK','BLANK'] if item == 'mental' else ["EXALERT","ALERT","SLEEPY","EXSLEEPY"]
+    order = (
+        ["ONTASK", "MINDWANDER", "MINDBLANK"]
+        if item == "mental"
+        else ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
+    )
+    xticks = (
+        ["ONTASK", "OFFTASK", "BLANK"]
+        if item == "mental"
+        else ["EXALERT", "ALERT", "SLEEPY", "EXSLEEPY"]
+    )
 
     for parcel in parcels:
 
-        f, axes = plt.subplots(3,4,figsize=(16,8))
+        f, axes = plt.subplots(3, 4, figsize=(16, 8))
         axes = axes.flatten()
 
         combinations = list(itertools.product(lags, gs_opt, fit_opt))
-        
-        for ii,(lag,gs,fit) in enumerate(combinations):
+
+        for ii, (lag, gs, fit) in enumerate(combinations):
 
             a = axes[ii]
-            
+
             fit = True if fit == "yes" else False
             gs = True if gs == "yes" else False
 
-            print(lag,gs,fit)
+            print(lag, gs, fit)
 
             df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item)
 
@@ -63,8 +76,10 @@ for item in items:
             )[0]
 
             pvals_df = pd.read_csv(pvals_file)
-        
-            plot_df = df.groupby(["subj_ID", "state"])["mean_gs_amp"].mean().reset_index()
+
+            plot_df = (
+                df.groupby(["subj_ID", "state"])["mean_gs_amp"].mean().reset_index()
+            )
             plot_dict = {
                 "data": plot_df,
                 "x": "state",
@@ -72,39 +87,45 @@ for item in items:
                 "order": order,
             }
 
-            sns.stripplot(**plot_dict, color="black", ax=a,alpha=.5)
+            sns.stripplot(**plot_dict, color="black", ax=a, alpha=0.5)
             sns.pointplot(**plot_dict, color="black", ax=a)
             sns.violinplot(
-                **plot_dict, linecolor="black", ax=a, linewidth=2,
+                **plot_dict,
+                linecolor="black",
+                ax=a,
+                linewidth=2,
             )
 
-            pairs = [(x.split(" - ")[0],x.split(" - ")[1]) for x in pvals_df["contrast"].values]
+            pairs = [
+                (x.split(" - ")[0], x.split(" - ")[1])
+                for x in pvals_df["contrast"].values
+            ]
 
             annotator = Annotator(a, pairs, **plot_dict)
             annotator.configure(
-                test=None,
-                text_format="simple",
-                hide_non_significant=True,
-                fontsize=12
+                test=None, text_format="simple", hide_non_significant=True, fontsize=12
             )
-            pvals = [x["p.value"] if (x["p.value"] < .05) and (x["panov"] < .05) else 1 for _ , x in pvals_df.iterrows()]
+            pvals = [
+                x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
+                for _, x in pvals_df.iterrows()
+            ]
             annotator.set_pvalues(pvals)
             annotator.annotate()
             a.set_xlabel("")
 
-            if not ii%4:
-                a.set_ylabel("GS Amplitude",size=12)
+            if not ii % 4:
+                a.set_ylabel("GS Amplitude", size=12)
             else:
                 a.set_ylabel("GS Amplitude")
             a.set_xticklabels(xticks)
             a.tick_params(axis="both", which="major", labelsize=12)
-            a.set_title(f'Lag:{lag}, Parcel : {parcel}, GS: {gs}, Fit: {fit}')   
+            a.set_title(f"Lag:{lag}, Parcel : {parcel}, GS: {gs}, Fit: {fit}")
 
-        f.tight_layout()            
+        f.tight_layout()
 
-        out_dir = figure_dir / f"parcel_{parcel}" 
-        out_dir.mkdir(exist_ok=True,parents=True)
-        f.savefig(out_dir / f"item-{item}_parcel_{parcel}_figure.png", dpi=300)
+        out_dir = figure_dir / f"parcel_{parcel}"
+        out_dir.mkdir(exist_ok=True, parents=True)
+        f.savefig(out_dir / f"item-{item}_parcel-{parcel}_gs-figure.png", dpi=300)
 
 
 # %%

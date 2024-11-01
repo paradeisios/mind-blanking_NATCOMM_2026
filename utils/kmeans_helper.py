@@ -8,7 +8,7 @@ from sklearn import metrics
 from scipy.stats import pearsonr
 
 import pandas as pd
-
+import scipy.io as sio
 import numpy as np
 
 
@@ -79,23 +79,36 @@ def reorder_patterns_by_metastability(centers, labels):
     return new_centers, new_labels
 
 
-def estimate_pattern_distances(
-    mat, metric_name, cluster_to_compare=5, pattern_to_compare=0
+def estimate_distance_from_pattern(
+    kmeans_dir, parcel, gs, fit, clusters, metric, metric_func, cluster_base, origin
 ):
-    clusters = [int(x.split("_")[-1]) for x in mat.keys() if x.startswith("cluster")]
-    xshape = max(clusters) - min(clusters) + 1
-    sim = np.zeros((xshape, max(clusters)))
 
-    base_mat = mat[f"cluster_{cluster_to_compare}"][0][0][5][pattern_to_compare]
+    res = np.zeros((max(clusters) - min(clusters) + 1, max(clusters)))
 
-    metric = get_kmeans_metric(metric_name)
+    base_kmeans_file = (
+        kmeans_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"kmeans_metric-{metric}_cluster-{cluster_base}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.mat"
+    )
+    base_mat = sio.loadmat(base_kmeans_file, simplify_cells=True)
+    base_patt = base_mat["sorted_centers"][origin]
 
     for ii in range(min(clusters), max(clusters) + 1):
-        for jj in range(len(mat[f"cluster_{ii}"][0][0][5])):
-            comparison_mat = mat[f"cluster_{ii}"][0][0][5][jj]
-            sim[ii - 3, jj] = metric.get_function()(base_mat, comparison_mat)
+        comparison_kmeans_file = (
+            kmeans_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
+            / f"kmeans_metric-{metric}_cluster-{ii}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.mat"
+        )
+        comparison_mat = sio.loadmat(comparison_kmeans_file, simplify_cells=True)
+        for jj in range(comparison_mat["params"]["cluster"]):
+            comparison_patt = comparison_mat["sorted_centers"][jj]
+            res[ii - 3, jj] = metric_func(base_patt, comparison_patt)
 
-    return sim
+    return res
 
 
 def inter_pattern_correlation(mat, cluster):
@@ -109,6 +122,40 @@ def inter_pattern_correlation(mat, cluster):
             corr_mat[ii, jj] = pearsonr(patterns[ii], patterns[jj])[0]
 
     return corr_mat, np.var(corr_mat)
+
+
+def IPVC(kmeans_dir, parcel, gs, fit, cluster, metric):
+
+    kmeans_file = (
+        kmeans_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"kmeans_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.mat"
+    )
+    mat = sio.loadmat(kmeans_file, simplify_cells=True)
+
+    n_clusters = mat["sorted_centers"].shape[0]
+
+    res = np.zeros((n_clusters, n_clusters))
+
+    for ii in range(n_clusters):
+        for jj in range(n_clusters):
+            res[ii, jj] = np.corrcoef(
+                mat["sorted_centers"][ii], mat["sorted_centers"][jj]
+            )[1, 0]
+
+    return res, np.var(res)
+
+
+def estimate_IPVC_per_cluster(kmeans_dir, parcel, gs, fit, cluster, metric, clusters):
+    res = {}
+    for cluster in clusters:
+        res[f"{cluster}"] = {}
+        corr_mat, ipvc = IPVC(kmeans_dir, parcel, gs, fit, cluster, metric)
+        res[f"{cluster}"]["corr_mat"] = corr_mat
+        res[f"{cluster}"]["ipvc"] = ipvc
+    return res
 
 
 def calculate_per_cluster_var(mat):

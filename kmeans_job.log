@@ -37,3 +37,4 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 36	:	1730433771.728	 11380.019	0	121	0	0	python run_kmeans.py --parcel=400 --gs=yes --fit=no --metric=cosine --cluster=8
 37	:	1730445151.793	  3838.068	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=3
 38	:	1730448989.891	  4184.148	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=4
+39	:	1730453174.066	  5309.822	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=5
