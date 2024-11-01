@@ -31,11 +31,14 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
 
     for ii, row in where_probe.iterrows():
 
-        start = ii - how_many + lag
-        end = ii + lag + extend
+        if int(row["index"]) < how_many:
+            pass
+        else:
+            start = ii - how_many + lag
+            end = ii + lag + extend
 
-        extended_array[start:end] = row["report"]
-        time_array[start:end] = list(range(-how_many + 1, extend + 1, 1))
+            extended_array[start:end] = row["report"]
+            time_array[start:end] = list(range(-how_many + 1, extend + 1, 1))
 
     return extended_array, time_array
 
@@ -145,3 +148,27 @@ def load_mat_patterns(pattern_dir, parcel, gs, fit):
             )
 
     return data_dict
+
+
+def load_gs_data(global_signal_dir, parcel, gs, fit, item):
+    gs_files = global_signal_dir.glob(
+        f"parcel_{parcel}/gs_{gs}/fit_events_{fit}/sub-*_run-*_amp-per-{item}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv"
+    )
+    df = pd.concat([pd.read_csv(file) for file in gs_files])
+    return df
+
+
+def load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item):
+
+    df = load_gs_data(global_signal_dir, parcel, gs, fit, item)
+    df = df.reset_index()
+    extended_array, _ = extend_events(
+        df=df, events_column="report", how_many=6, lag=0, extend=0
+    )
+    df["state"] = extended_array
+    df["mean_gs_amp"] = df[[str(x) for x in range(parcel + 19)]].mean(axis=1)
+    filtered_df = df.query("state != '-1'")
+
+    filtered_df = filtered_df.replace({"NORECALL": "MINDBLANK"})
+
+    return filtered_df

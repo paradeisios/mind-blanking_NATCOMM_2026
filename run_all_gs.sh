@@ -19,6 +19,7 @@ read -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]
 then
+    echo "Starting work at $(date --iso-8601=minutes)"
     parallel -j $NJOBS --joblog gs_job.log --resume --resume-failed --tag --delay 0 python run_gs.py --subject={1}  --parcel={2} --gs={3} --fit={4} --state={5} ::: $subjects ::: $parcels ::: $gs ::: $fit ::: $state
-
+    echo "Finished work at $(date --iso-8601=minutes)"
 fi

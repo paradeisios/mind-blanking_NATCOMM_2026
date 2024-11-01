@@ -6,7 +6,10 @@ import time
 
 import scipy.io as sio
 from pyclustering.cluster.kmeans import kmeans
-from pyclustering.cluster.center_initializer import random_center_initializer
+from pyclustering.cluster.center_initializer import (
+    random_center_initializer,
+    kmeans_plusplus_initializer,
+)
 
 
 from utils.kmeans_helper import (
@@ -73,10 +76,11 @@ data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
 metric_func = get_kmeans_metric(metric_name=metric, return_function=False)
 # %%
 
-initial_centers = random_center_initializer(
+initial_centers = kmeans_plusplus_initializer(
     data=data_dict["patterns"],
     amount_centers=cluster,
     random_state=state,
+    metric=metric_func,
 ).initialize()
 
 
@@ -84,7 +88,7 @@ kmeans_instance = kmeans(
     data=data_dict["patterns"],
     initial_centers=initial_centers,
     metric=metric_func,
-    itermax=1000,
+    itermax=200,
 )
 # fit kmeans
 kmeans_instance.process()

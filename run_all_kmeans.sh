@@ -1,4 +1,4 @@
-NJOBS=10
+NJOBS=1
 
 parcels=`python ./utils/lists/list_parcel.py`
 gs=`python ./utils/lists/list_gs.py`
@@ -23,9 +23,7 @@ if [[ $REPLY =~ ^[Yy]$ ]]
 then
     
     echo "Starting work at $(date --iso-8601=minutes)"
-
     parallel -j $NJOBS --joblog kmeans_job.log --resume --resume-failed --tag --delay 0 python run_kmeans.py --parcel={1} --gs={2} --fit={3} --metric={4}  --cluster={5} ::: $parcels ::: $gs ::: $fit ::: $metrics ::: $clusters 
-    
     echo "Finished work at $(date --iso-8601=minutes)"
 
 fi
