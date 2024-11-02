@@ -124,7 +124,7 @@ def load_mat_patterns(pattern_dir, parcel, gs, fit):
         mat = sio.loadmat(file)
         for key in data_dict.keys():
             if key == "mental_pointer" or key == "alert_pointer":
-                data_dict[key].append([x[0] for x in mat["alert_pointer"][0]])
+                data_dict[key].append([x[0] for x in mat[key][0]])
             elif key == "subj_pointer" or key == "run_pointer":
                 data_dict[key].append(mat[key][0])
             else:
