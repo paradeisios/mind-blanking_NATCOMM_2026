@@ -121,4 +121,3 @@ iso_format_time = datetime.now().isoformat()
 print(
     f"{iso_format_time} --- Finished Metric {metric}, Cluster {cluster}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
-# %%

@@ -38,3 +38,11 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 37	:	1730445151.793	  3838.068	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=3
 38	:	1730448989.891	  4184.148	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=4
 39	:	1730453174.066	  5309.822	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=5
+40	:	1730458483.893	 10413.127	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=6
+41	:	1730468897.025	 12967.567	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=7
+42	:	1730481864.598	 10423.513	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=manhattan --cluster=8
+43	:	1730492288.116	  2769.160	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=euclidean --cluster=3
+44	:	1730495057.310	  8557.904	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=euclidean --cluster=4
+45	:	1730503615.237	  6708.118	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=euclidean --cluster=5
+46	:	1730510323.360	  8276.996	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=euclidean --cluster=6
+47	:	1730518600.364	 11666.039	0	124	0	0	python run_kmeans.py --parcel=400 --gs=no --fit=yes --metric=euclidean --cluster=7
