@@ -215,3 +215,155 @@ for file in list(raw.glob("Timing2/*")):
     )
 
 # %%
+
+alert_dfs = []
+mental_dfs = []
+
+for file in list(raw.glob("Timing2/*")):
+
+    sub = str(file).split("_")[2].replace("s", "sub-")
+    run = str(file).split("_")[-1].split(".")[0].replace("Block", "")
+
+    df = pd.read_csv(file)
+
+    ### ADD MENTAL STATES
+    q1_probe = df.query(
+        'Type.str.contains("Q1") and not Type.str.contains("Q1Resp")', engine="python"
+    )
+    q1_resp = df.query('Type.str.contains("Q1Resp")', engine="python")
+
+    if sub == "sub-218" and run == "1":
+        q1_probe = q1_probe.iloc[:-1]
+    if sub == "sub-208" and run == "2":
+        q1_resp = q1_resp.iloc[1:]
+
+    ### ADD MENTAL STATES
+    q3_probe = df.query(
+        'Type.str.contains("Q3") and not Type.str.contains("Q3Resp")', engine="python"
+    )
+    q3_resp = df.query('Type.str.contains("Q3Resp")', engine="python")
+
+    assert q3_probe.shape == q3_resp.shape
+
+    if q3_probe.shape == q1_probe.shape:
+        print(
+            sub, run, ((q1_probe["Onset"].values - q3_probe["Onset"].values) < 10).sum()
+        )
+
+    assert q1_probe.shape == q1_resp.shape
+
+    mental_rt = []
+    mental_state = []
+
+    for (_, probe), (_, resp) in zip(q1_probe.iterrows(), q1_resp.iterrows()):
+
+        if (
+            probe["Duration"] > 0
+            and probe["Onset"] > 0
+            and probe["Onset"] < resp["Onset"]
+            and resp["Type"].replace("Q1Resp", "") == probe["Type"].replace("Q1", "")
+        ):
+            mental_rt.append(resp["Onset"] - probe["Onset"])
+            mental_state.append(probe["Type"].replace("Q1", ""))
+
+    ### ADD MENTAL STATES
+    q3_probe = df.query(
+        'Type.str.contains("Q3") and not Type.str.contains("Q3Resp")', engine="python"
+    )
+    q3_resp = df.query('Type.str.contains("Q3Resp")', engine="python")
+
+    assert q3_probe.shape == q3_resp.shape
+
+    alert_rt = []
+    alert_state = []
+
+    for (_, probe), (_, resp) in zip(q3_probe.iterrows(), q3_resp.iterrows()):
+
+        if (
+            probe["Duration"] > 0
+            and probe["Onset"] > 0
+            and probe["Onset"] < resp["Onset"]
+            and resp["Type"].replace("Q3Resp", "") == probe["Type"].replace("Q3", "")
+        ):
+            alert_rt.append(resp["Onset"] - probe["Onset"])
+            alert_state.append(probe["Type"].replace("Q3", ""))
+
+    tmp_mental = pd.DataFrame(
+        {"mental_state": mental_state, "mental_rt": mental_rt, "sub": sub, "run": run}
+    )
+
+    tmp_alert = pd.DataFrame(
+        {"alert_state": alert_state, "alert_rt": alert_rt, "sub": sub, "run": run}
+    )
+
+    mental_dfs.append(tmp_mental)
+    alert_dfs.append(tmp_alert)
+
+mental_df = pd.concat(mental_dfs)
+alert_df = pd.concat(alert_dfs)
+
+out_dir = bids_dir / "derivatives" / "behavioral"
+out_dir.mkdir(parents=True, exist_ok=True)
+
+mental_df.to_csv(out_dir / "mental_rt.csv")
+alert_df.to_csv(out_dir / "alert_rt.csv")
+
+# %%
+
+dfs = []
+
+for file in list(raw.glob("Timing2/*")):
+
+    sub = str(file).split("_")[2].replace("s", "sub-")
+    run = str(file).split("_")[-1].split(".")[0].replace("Block", "")
+
+    df = pd.read_csv(file)
+
+    ### ADD MENTAL STATES
+    q1_probe = df.query(
+        'Type.str.contains("Q1") and not Type.str.contains("Q1Resp")', engine="python"
+    )
+
+    ### ADD MENTAL STATES
+    q3_probe = df.query(
+        'Type.str.contains("Q3") and not Type.str.contains("Q3Resp")', engine="python"
+    )
+
+    q1_probe = q1_probe.query("Duration > 0 and Onset > 0")
+    q3_probe = q3_probe.query("Duration > 0 and Onset > 0")
+
+    if q1_probe.shape[0] > q3_probe.shape[0]:
+
+        mental = []
+        alert = []
+
+        for ii, row in q3_probe.iterrows():
+
+            closest = q1_probe.index.get_indexer([ii], method="nearest")[0]
+
+            if np.abs(ii - q1_probe.index[closest]) < 10:
+                mental.append(q1_probe.iloc[closest]["Type"])
+                alert.append(row["Type"])
+
+    elif q1_probe.shape[0] < q3_probe.shape[0]:
+
+        mental = []
+        alert = []
+
+        for ii, row in q1_probe.iterrows():
+
+            closest = q3_probe.index.get_indexer([ii], method="nearest")[0]
+
+            if np.abs(ii - q3_probe.index[closest]) < 10:
+                mental.append(q3_probe.iloc[closest]["Type"])
+                alert.append(row["Type"])
+
+    else:
+        mental = q1_probe["Type"].values
+        alert = q3_probe["Type"].values
+
+    dfs.append(pd.DataFrame({"mental": mental, "alert": alert, "sub": sub, "run": run}))
+# %%
+df = pd.concat(dfs)
+df.to_csv(out_dir / "reports.csv")
+# %%

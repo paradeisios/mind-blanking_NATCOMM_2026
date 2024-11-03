@@ -21,14 +21,14 @@ parser.add_argument(
     "--metric", nargs=1, type=str, help="Which clustering metric to use"
 )
 
-parser.add_argument("--parcel", nargs=1, type=int, help="Which parcellation to use.")
-
 parser.add_argument(
     "--cluster",
     type=int,
     nargs=1,
     help="How many clusters to run",
 )
+
+parser.add_argument("--parcel", nargs=1, type=int, help="Which parcellation to use.")
 
 parser.add_argument(
     "--gs",
@@ -57,12 +57,6 @@ pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patt
 kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmeans"
 distances_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
 
-# %%
-metric = "manhattan"
-parcel = 100
-cluster = 4
-gs = False
-fit = False
 # %%
 metric_func = get_kmeans_metric(metric, return_function=True)
 data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
