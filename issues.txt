@@ -1,1 +1,0 @@
-need to run with 600 ROI from denoise 

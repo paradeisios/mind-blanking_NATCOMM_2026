@@ -1,0 +1,25 @@
+Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+2	:	1730890823.076	   139.697	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=3 --parcel=100 --gs=yes --fit=no
+1	:	1730890823.073	   140.363	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=3 --parcel=100 --gs=yes --fit=yes
+4	:	1730890963.441	   138.927	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=3 --parcel=100 --gs=no --fit=no
+3	:	1730890962.779	   141.325	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=3 --parcel=100 --gs=no --fit=yes
+6	:	1730891104.110	   180.328	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=4 --parcel=100 --gs=yes --fit=no
+5	:	1730891102.373	   182.272	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=4 --parcel=100 --gs=yes --fit=yes
+7	:	1730891284.443	   178.544	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=4 --parcel=100 --gs=no --fit=yes
+8	:	1730891284.649	   181.538	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=4 --parcel=100 --gs=no --fit=no
+10	:	1730891466.193	   211.662	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=5 --parcel=100 --gs=yes --fit=no
+9	:	1730891462.994	   215.262	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=5 --parcel=100 --gs=yes --fit=yes
+11	:	1730891677.862	   209.724	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=5 --parcel=100 --gs=no --fit=yes
+12	:	1730891678.261	   215.490	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=5 --parcel=100 --gs=no --fit=no
+13	:	1730891887.593	   252.979	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=6 --parcel=100 --gs=yes --fit=yes
+14	:	1730891893.756	   256.226	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=6 --parcel=100 --gs=yes --fit=no
+16	:	1730892149.988	   251.719	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=6 --parcel=100 --gs=no --fit=no
+15	:	1730892140.578	   270.185	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=6 --parcel=100 --gs=no --fit=yes
+17	:	1730892401.713	   298.753	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=7 --parcel=100 --gs=yes --fit=yes
+18	:	1730892410.769	   294.460	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=7 --parcel=100 --gs=yes --fit=no
+19	:	1730892700.479	   291.684	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=7 --parcel=100 --gs=no --fit=yes
+20	:	1730892705.234	   299.476	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=7 --parcel=100 --gs=no --fit=no
+21	:	1730892992.169	   328.899	0	120	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=8 --parcel=100 --gs=yes --fit=yes
+22	:	1730893004.716	   339.552	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=8 --parcel=100 --gs=yes --fit=no
+23	:	1730893321.073	   337.957	0	121	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=8 --parcel=100 --gs=no --fit=yes
+24	:	1730893344.274	   331.796	0	122	0	0	python run_neurobehavioral_coupling.py --metric=cosine --cluster=8 --parcel=100 --gs=no --fit=no

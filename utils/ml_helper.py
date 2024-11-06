@@ -1,21 +1,19 @@
 # %%
 from sklearn.model_selection._split import _RepeatedSplits
 from sklearn.model_selection import StratifiedGroupKFold
-
 from imblearn.ensemble import BalancedRandomForestClassifier
-
 from julearn.pipeline import PipelineCreator
-
 from xgboost import XGBClassifier
-
 from skopt.space import Real, Integer, Categorical
 
-import numpy as np
-import pandas as pd
+# %%
+STATE = 2024
+N_SPLITS = 5
+N_REPEATS = 10
+METRICS = ["recall", "precision", "f1", "roc_auc", "balanced_accuracy"]
+
 
 # %%
-
-
 class RepeatedStratifiedGroupKFold(_RepeatedSplits):
     def __init__(self, *, n_splits=5, n_repeats=10, random_state=2024):
         super().__init__(
