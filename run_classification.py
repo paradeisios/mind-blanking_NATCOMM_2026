@@ -252,5 +252,5 @@ end = time.time()
 # %%
 iso_format_time = datetime.now().isoformat()
 print(
-    f"{iso_format_time} --- Finished State {item}, Model {model}, Parcel {parcel}, GS {gs}, Fit {fit}, Lag  {lag} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
+    f"{iso_format_time} --- Finished State {item}, Sample {sample}, Model {model}, Parcel {parcel}, GS {gs}, Fit {fit}, Lag  {lag} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
