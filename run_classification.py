@@ -1,7 +1,9 @@
 # %%
 import pickle
+import time
 from argparse import ArgumentParser
 from pathlib import Path
+from datetime import datetime
 
 import pandas as pd
 from julearn import run_cross_validation
@@ -19,13 +21,15 @@ from utils.ml_helper import get_creator
 from utils.ml_helper import STATE, N_SPLITS, N_REPEATS, METRICS
 
 # %%
+start = time.time()
+# %%
 parser = ArgumentParser(description="Run classification ")
 
 parser.add_argument(
     "--parcel",
     metavar="PARCELLATION SIZE",
     nargs=1,
-    type=str,
+    type=int,
     help="Parcellation",
     choices=[100, 400],
 )
@@ -101,7 +105,7 @@ parcel = 100
 fit = False
 gs = False
 item = "mental"
-sample = "in"
+sample = "out"
 model = "brf"
 lag = 0
 
@@ -157,7 +161,7 @@ if sample == "in":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=20,
+        n_jobs=-1,
         seed=STATE,
     )
 
@@ -176,17 +180,17 @@ elif sample == "out":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=20,
+        n_jobs=-1,
         seed=STATE,
+        groups="id",
     )
 
 else:
     raise ValueError(f"Expected 'in' or 'out', got {item}")
 
-
+# %%
 scores["model"] = model
 
-# %%
 scores_out_dir = (
     classification_dir
     / f"parcel_{parcel}"
@@ -244,3 +248,9 @@ with open(
     pickle.dump(estimator, f)
 
 # %%
+end = time.time()
+# %%
+iso_format_time = datetime.now().isoformat()
+print(
+    f"{iso_format_time} --- Finished State {item}, Model {model}, Parcel {parcel}, GS {gs}, Fit {fit}, Lag  {lag} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
+)
