@@ -83,8 +83,8 @@ for (ii in seq(cluster)) {
 
     res$panov <- Anova(glmm)$`Pr(>Chisq)` * cluster  # get model pval
 
-    out.name <- sprintf("results_distances-item-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
-        state, metric, cluster, parcel, gs, fit, lag)
+    out.name <- sprintf("results_distances-item-%s_metric-%s_cluster-%s_centroid-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
+        state, metric, cluster, ii, parcel, gs, fit, lag)
 
     out.path <- file.path(distance.dir, sprintf("parcel_%s", parcel), sprintf("gs_%s",
         gs), sprintf("fit_events_%s", fit), "results")
