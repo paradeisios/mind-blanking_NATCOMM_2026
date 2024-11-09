@@ -37,7 +37,7 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
             start = ii - how_many + lag
             end = ii + lag + extend
 
-            extended_array[start:end] = row["report"]
+            extended_array[start:end] = row[events_column]
             time_array[start:end] = list(range(-how_many + 1, extend + 1, 1))
 
     return extended_array, time_array
@@ -203,7 +203,7 @@ def prepare_classification_dataset(pattern_dir, parcel, gs, fit, item, lag):
         df = df.replace({"labels": {"NORECALL": "MINDBLANK"}})
         pos_label = "MINDBLANK"
     elif item == "alert":
-        df = df.replace({{"ExAlert": "Alert", "ExSleepy": "Sleepy"}})
+        df = df.replace({"labels": {"ExAlert": "Alert", "ExSleepy": "Sleepy"}})
         pos_label = "Sleepy"
     else:
         raise ValueError(f"Expected 'mental' or 'alert', got {item}")

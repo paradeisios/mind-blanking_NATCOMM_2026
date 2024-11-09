@@ -1,0 +1,7 @@
+Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+1	:	1731076658.161	 44907.720	0	95779	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=brf --sample=in
+2	:	1731076658.164	 47318.450	0	95982	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=brf --sample=out
+3	:	1731121566.115	 27180.184	0	96259	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=xgb --sample=in
+5	:	1731148746.342	    48.375	0	93886	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=dummy --sample=in
+6	:	1731148794.724	    37.691	0	94079	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=dummy --sample=out
+4	:	1731123977.000	 26697.766	0	96462	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=xgb --sample=out

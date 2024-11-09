@@ -86,12 +86,14 @@ parser.add_argument(
 )
 
 args = parser.parse_args()
-parcel = args.parcel[0] if isinstance(args.parcel[0], list) else args.parcel
-gs = args.gs[0] if isinstance(args.gs[0], list) else args.gs
-fit = args.fit[0] if isinstance(args.fit[0], list) else args.fit
-lag = args.lag[0] if isinstance(args.lag[0], list) else args.lag
-model = args.model[0] if isinstance(args.model[0], list) else args.model
-sample = args.sample[0] if isinstance(args.sample[0], list) else args.sample
+
+parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+gs = args.gs[0] if isinstance(args.gs, list) else args.gs
+fit = args.fit[0] if isinstance(args.fit, list) else args.fit
+lag = args.lag[0] if isinstance(args.lag, list) else args.lag
+model = args.model[0] if isinstance(args.model, list) else args.model
+sample = args.sample[0] if isinstance(args.sample, list) else args.sample
+item = args.item[0] if isinstance(args.item, list) else args.item
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -99,16 +101,6 @@ pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patt
 classification_dir = (
     bids_dir / "derivatives" / "analysis" / "with_subcortical" / "classification"
 )
-
-# %%
-parcel = 100
-fit = False
-gs = False
-item = "mental"
-sample = "out"
-model = "brf"
-lag = 0
-
 
 # %%
 df, pos_label = prepare_classification_dataset(
@@ -161,7 +153,7 @@ if sample == "in":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=-1,
+        n_jobs=35,
         seed=STATE,
     )
 
@@ -180,7 +172,7 @@ elif sample == "out":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=-1,
+        n_jobs=35,
         seed=STATE,
         groups="id",
     )
