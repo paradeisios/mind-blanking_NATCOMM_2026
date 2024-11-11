@@ -355,8 +355,8 @@ for file in list(raw.glob("Timing2/*")):
             closest = q3_probe.index.get_indexer([ii], method="nearest")[0]
 
             if np.abs(ii - q3_probe.index[closest]) < 10:
-                mental.append(q3_probe.iloc[closest]["Type"])
-                alert.append(row["Type"])
+                mental.append(row["Type"])
+                alert.append(q3_probe.iloc[closest]["Type"])
 
     else:
         mental = q1_probe["Type"].values
