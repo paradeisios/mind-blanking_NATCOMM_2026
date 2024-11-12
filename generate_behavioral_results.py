@@ -20,7 +20,7 @@ figure_dir = (
 )
 
 # %%
-f, a = plt.subplots(1, 2, figsize=(12, 4))
+f, a = plt.subplots(1, 2, figsize=(10, 4))
 
 for ii, state in enumerate(["mental", "alert"]):
 
@@ -66,7 +66,7 @@ for ii, state in enumerate(["mental", "alert"]):
 
     annotator = Annotator(a[ii], pairs, **plot_dict)
     annotator.configure(
-        test=None, text_format="simple", hide_non_significant=True, fontsize=15
+        test=None, text_format="simple", hide_non_significant=True, fontsize=14
     )
     pvals = [
         x["p.value"] if (x["p.value"] < 0.05) and (x["p.model"] < 0.05) else 1
@@ -76,18 +76,18 @@ for ii, state in enumerate(["mental", "alert"]):
     annotator.annotate()
     a[ii].set_xlabel("")
     if ii == 0:
-        a[ii].set_ylabel("Proportion of reponses", fontsize=18)
+        a[ii].set_ylabel("Proportion of reponses", fontsize=14)
     else:
         a[ii].set_ylabel("")
     a[ii].set_xticklabels(xticks)
-    a[ii].tick_params(axis="both", which="major", labelsize=15)
+    a[ii].tick_params(axis="both", which="major", labelsize=14)
     a[ii].set_yticks([0, 0.5, 1])
 
     current_xlim = a[ii].get_xlim()
     a[ii].set_xlim(current_xlim[0] - 0.3, current_xlim[1])
 
 # %%
-f, a = plt.subplots(1, 2, figsize=(12, 4))
+f, a = plt.subplots(1, 2, figsize=(10, 4))
 
 for ii, state in enumerate(["mental", "alert"]):
 
@@ -134,7 +134,7 @@ for ii, state in enumerate(["mental", "alert"]):
 
     annotator = Annotator(a[ii], pairs, **plot_dict)
     annotator.configure(
-        test=None, text_format="simple", hide_non_significant=True, fontsize=15
+        test=None, text_format="simple", hide_non_significant=True, fontsize=14
     )
     pvals = [
         x["p.value"] if (x["p.value"] < 0.05) and (x["p.model"] < 0.05) else 1
@@ -144,13 +144,107 @@ for ii, state in enumerate(["mental", "alert"]):
     annotator.annotate()
     a[ii].set_xlabel("")
     if ii == 0:
-        a[ii].set_ylabel("Reaction time (s)", fontsize=18)
+        a[ii].set_ylabel("Reaction time (s)", fontsize=14)
     else:
         a[ii].set_ylabel("")
     a[ii].set_xticklabels(xticks)
-    a[ii].tick_params(axis="both", which="major", labelsize=15)
+    a[ii].tick_params(axis="both", which="major", labelsize=14)
 
     current_xlim = a[ii].get_xlim()
     a[ii].set_xlim(current_xlim[0] - 0.3, current_xlim[1])
+
+# %%
+report_df = pd.read_csv(behavioral_dir / "dataframes" / "reports.csv")
+order = ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
+
+report_prop_dfs = []
+
+for (sub, run), sub_run_df in report_df.groupby(["sub", "run"]):
+
+    total_rep = sub_run_df.shape[0]
+
+    for mental in report_df["mental"].unique():
+
+        for alert in report_df["alert"].unique():
+
+            sub_run_report_df = sub_run_df.query(
+                "mental == @mental and alert == @alert"
+            )
+
+            props = sub_run_report_df.shape[0] / total_rep
+
+            report_prop_dfs.append(
+                pd.DataFrame(
+                    [
+                        {
+                            "sub": sub,
+                            "run": run,
+                            "mental": mental,
+                            "alert": alert,
+                            "props": props,
+                        }
+                    ]
+                )
+            )
+report_prop_df = pd.concat(report_prop_dfs)
+
+# %%
+f, a = plt.subplots(figsize=(5, 4))
+plot_dict = {
+    "data": report_prop_df,
+    "x": "alert",
+    "y": "props",
+    "hue": "mental",
+    "order": order,
+}
+
+sns.pointplot(**plot_dict, ax=a)
+
+a.set_ylabel("Proportion of responses", fontsize=14)
+a.tick_params(axis="both", which="major", labelsize=14)
+a.set_xlabel("")
+a.legend(title=None, loc="upper left")
+a.set_ylim([-0.01, 0.4])
+a.set_yticks([0, 0.1, 0.2, 0.3])
+a.set_xlim([-0.2, 3.2])
+# %%
+f, a = plt.subplots(1, 2, figsize=(10, 4))
+
+for ii, state in enumerate(["mental", "alert"]):
+
+    order = (
+        ["MINDBLANK", "MINDWANDER", "ONTASK"]
+        if state == "mental"
+        else ["ExSleepy", "Sleepy", "Alert", "ExAlert"]
+    )
+
+    xticks = (
+        ["BLANK", "OFFTASK", "ONTASK"]
+        if state == "mental"
+        else ["EXSLEEPY", "SLEEPY", "ALERT", "EXALERT"]
+    )
+
+    prop_df = pd.read_csv(
+        behavioral_dir / "dataframes" / f"behavioral_{state}_state_proportions.csv"
+    )
+    prop_df["run"] = prop_df["run"].astype(str)
+
+    plot_dict = {
+        "data": prop_df,
+        "x": "run",
+        "y": "props",
+        "hue": f"{state}_state",
+        # "order" : order
+    }
+
+    sns.pointplot(**plot_dict, ax=a[ii])
+    a[ii].legend(title=None, loc="upper right")
+    if ii == 0:
+        a[ii].set_ylabel("Proportion of responses", fontsize=14)
+    else:
+        a[ii].set_ylabel("")
+    a[ii].set_xlabel("Run", fontsize=14)
+    a[ii].tick_params(axis="both", which="major", labelsize=14)
+    a[ii].set_ylim([-0.02, 0.8])
 
 # %%
