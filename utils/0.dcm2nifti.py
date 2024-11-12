@@ -364,6 +364,8 @@ for file in list(raw.glob("Timing2/*")):
 
     dfs.append(pd.DataFrame({"mental": mental, "alert": alert, "sub": sub, "run": run}))
 # %%
+out_dir = bids_dir / "derivatives" / "behavioral"
+out_dir.mkdir(parents=True, exist_ok=True)
 df = pd.concat(dfs)
 df.to_csv(out_dir / "reports.csv")
 # %%
