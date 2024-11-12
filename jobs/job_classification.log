@@ -5,3 +5,5 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 5	:	1731148746.342	    48.375	0	93886	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=dummy --sample=in
 6	:	1731148794.724	    37.691	0	94079	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=dummy --sample=out
 4	:	1731123977.000	 26697.766	0	96462	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=xgb --sample=out
+8	:	1731150674.781	226799.707	0	95978	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=alert --model=brf --sample=out
+7	:	1731148832.431	229859.894	0	95775	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=alert --model=brf --sample=in

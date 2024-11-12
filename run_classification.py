@@ -153,7 +153,7 @@ if sample == "in":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=35,
+        n_jobs=55,
         seed=STATE,
     )
 
@@ -172,7 +172,7 @@ elif sample == "out":
         return_estimator="all",
         return_inspector=True,
         return_train_score=True,
-        n_jobs=35,
+        n_jobs=55,
         seed=STATE,
         groups="id",
     )
