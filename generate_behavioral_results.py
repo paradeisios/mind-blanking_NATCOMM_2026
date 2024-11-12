@@ -8,6 +8,14 @@ import seaborn as sns
 from statannotations.Annotator import Annotator
 
 # %%
+color_dict = {
+    x: sns.color_palette("colorblind")[ii]
+    for ii, x in enumerate(
+        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
+    )
+}
+
+# %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 behavioral_dir = bids_dir / "derivatives" / "behavioral"
 figure_dir = (
@@ -20,7 +28,7 @@ figure_dir = (
 )
 
 # %%
-f, a = plt.subplots(1, 2, figsize=(10, 4))
+f, a = plt.subplots(1, 2, figsize=(11, 4))
 
 for ii, state in enumerate(["mental", "alert"]):
 
@@ -57,6 +65,7 @@ for ii, state in enumerate(["mental", "alert"]):
         jitter=1,
         bw=1,
         width_viol=1,
+        palette=color_dict,
     )
     sns.pointplot(**plot_dict, color="black", ax=a[ii])
 
@@ -66,7 +75,7 @@ for ii, state in enumerate(["mental", "alert"]):
 
     annotator = Annotator(a[ii], pairs, **plot_dict)
     annotator.configure(
-        test=None, text_format="simple", hide_non_significant=True, fontsize=14
+        test=None, text_format="simple", hide_non_significant=True, fontsize=15
     )
     pvals = [
         x["p.value"] if (x["p.value"] < 0.05) and (x["p.model"] < 0.05) else 1
@@ -76,7 +85,7 @@ for ii, state in enumerate(["mental", "alert"]):
     annotator.annotate()
     a[ii].set_xlabel("")
     if ii == 0:
-        a[ii].set_ylabel("Proportion of reponses", fontsize=14)
+        a[ii].set_ylabel("Proportion of reponses", fontsize=15)
     else:
         a[ii].set_ylabel("")
     a[ii].set_xticklabels(xticks)
@@ -87,7 +96,7 @@ for ii, state in enumerate(["mental", "alert"]):
     a[ii].set_xlim(current_xlim[0] - 0.3, current_xlim[1])
 
 # %%
-f, a = plt.subplots(1, 2, figsize=(10, 4))
+f, a = plt.subplots(1, 2, figsize=(11, 4))
 
 for ii, state in enumerate(["mental", "alert"]):
 
@@ -124,6 +133,7 @@ for ii, state in enumerate(["mental", "alert"]):
         jitter=1,
         bw=1,
         width_viol=1,
+        palette=color_dict,
     )
 
     sns.pointplot(**plot_dict, color="black", ax=a[ii])
@@ -134,7 +144,7 @@ for ii, state in enumerate(["mental", "alert"]):
 
     annotator = Annotator(a[ii], pairs, **plot_dict)
     annotator.configure(
-        test=None, text_format="simple", hide_non_significant=True, fontsize=14
+        test=None, text_format="simple", hide_non_significant=True, fontsize=15
     )
     pvals = [
         x["p.value"] if (x["p.value"] < 0.05) and (x["p.model"] < 0.05) else 1
@@ -144,7 +154,7 @@ for ii, state in enumerate(["mental", "alert"]):
     annotator.annotate()
     a[ii].set_xlabel("")
     if ii == 0:
-        a[ii].set_ylabel("Reaction time (s)", fontsize=14)
+        a[ii].set_ylabel("Reaction time (s)", fontsize=15)
     else:
         a[ii].set_ylabel("")
     a[ii].set_xticklabels(xticks)
@@ -189,7 +199,7 @@ for (sub, run), sub_run_df in report_df.groupby(["sub", "run"]):
 report_prop_df = pd.concat(report_prop_dfs)
 
 # %%
-f, a = plt.subplots(figsize=(5, 4))
+f, a = plt.subplots(figsize=(6, 4))
 plot_dict = {
     "data": report_prop_df,
     "x": "alert",
@@ -198,15 +208,24 @@ plot_dict = {
     "order": order,
 }
 
-sns.pointplot(**plot_dict, ax=a)
+sns.pointplot(**plot_dict, ax=a, palette=color_dict)
 
-a.set_ylabel("Proportion of responses", fontsize=14)
-a.tick_params(axis="both", which="major", labelsize=14)
+a.set_ylabel("Proportion of responses", fontsize=15)
+a.tick_params(axis="both", which="major", labelsize=15)
 a.set_xlabel("")
 a.legend(title=None, loc="upper left")
 a.set_ylim([-0.01, 0.4])
 a.set_yticks([0, 0.1, 0.2, 0.3])
 a.set_xlim([-0.2, 3.2])
+
+recode_dict = {"MINDBLANK": "BLANK", "ONTASK": "ONTASK", "MINDWANDER": "OFFTASK"}
+handles, labels = a.get_legend_handles_labels()
+new_labels = [recode_dict[label] for label in labels]
+a.legend(
+    handles=handles, labels=new_labels, title=None, loc="upper left", prop={"size": 13}
+)
+
+
 # %%
 f, a = plt.subplots(1, 2, figsize=(10, 4))
 
@@ -237,14 +256,28 @@ for ii, state in enumerate(["mental", "alert"]):
         # "order" : order
     }
 
-    sns.pointplot(**plot_dict, ax=a[ii])
+    sns.pointplot(**plot_dict, ax=a[ii], palette=color_dict)
     a[ii].legend(title=None, loc="upper right")
     if ii == 0:
-        a[ii].set_ylabel("Proportion of responses", fontsize=14)
+        a[ii].set_ylabel("Proportion of responses", fontsize=15)
     else:
         a[ii].set_ylabel("")
-    a[ii].set_xlabel("Run", fontsize=14)
-    a[ii].tick_params(axis="both", which="major", labelsize=14)
+    a[ii].set_xlabel("Run", fontsize=15)
+    a[ii].tick_params(axis="both", which="major", labelsize=15)
     a[ii].set_ylim([-0.02, 0.8])
 
+    if state == "mental":
+        recode_dict = {
+            "MINDBLANK": "BLANK",
+            "ONTASK": "ONTASK",
+            "MINDWANDER": "OFFTASK",
+        }
+        handles, labels = a[ii].get_legend_handles_labels()
+        new_labels = [recode_dict[label] for label in labels]
+        a[ii].legend(
+            handles=handles,
+            labels=new_labels,
+            title=None,
+            prop={"size": 13},
+        )
 # %%
