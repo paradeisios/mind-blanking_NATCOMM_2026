@@ -280,4 +280,7 @@ for ii, state in enumerate(["mental", "alert"]):
             title=None,
             prop={"size": 13},
         )
+    a[ii].set_ylim([0, 0.9])
+    a[ii].set_yticks([0, 0.2, 0.4, 0.6, 0.8])
+
 # %%

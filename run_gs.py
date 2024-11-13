@@ -5,7 +5,7 @@ from utils.io import make_events_array
 
 import pandas as pd
 import numpy as np
-import nibabel as nb
+from scipy.stats import pearsonr
 
 from scipy import signal
 from datetime import datetime
@@ -77,13 +77,18 @@ for run in runs:
         / subject
         / f"Sig_file_{subject}_run_0{run}_parcel_{parcel}_gs_{gs}_fit_events_{fit}.txt"
     )
-    roi = np.genfromtxt(roi_file)
+    roi = np.genfromtxt(roi_file).T
+
+    # extract average to create global signal
+    global_signal = np.mean(roi, axis=1)
 
     # extract instantaneous amplitude
-    amp = np.abs(signal.hilbert(roi, axis=1))
-    amp = amp.T
+    amp = np.abs(signal.hilbert(global_signal))
 
-    amp_df = pd.DataFrame(amp)
+    # create output dataframe
+    amp_df = pd.DataFrame(roi, columns=[f"BOLD_{x}" for x in range(roi.shape[1])])
+    amp_df["global_signal"] = global_signal
+    amp_df["global_signal_amplitude"] = amp
     amp_df["events"] = old_array
     amp_df["subj_ID"] = subject
     amp_df["run_ID"] = run
@@ -101,6 +106,7 @@ for run in runs:
         / f"{subject}_run-{run:02}_amp-per-{state}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
         index=None,
     )
+
 
 iso_format_time = datetime.now().isoformat()
 print(
