@@ -1,4 +1,4 @@
-NJOBS=2
+NJOBS=15
 
 subjects=`python ./utils/lists/list_subject.py`
 parcels=`python ./utils/lists/list_parcel.py`

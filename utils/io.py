@@ -1,7 +1,8 @@
 import pandas as pd
 import numpy as np
 import scipy.io as sio
-import h5py
+
+# import h5py
 
 
 def get_pattern_dataset(parcel, pattern_dir, gs, fit):
@@ -43,42 +44,42 @@ def extend_events(df, events_column, how_many=6, lag=0, extend=0):
     return extended_array, time_array
 
 
-def make_pattern_dataset(pattern_dir, parcel, gs, fit):
+# def make_pattern_dataset(pattern_dir, parcel, gs, fit):
 
-    h5_subject_files = list(
-        pattern_dir.glob(
-            f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
-        )
-    )
+#     h5_subject_files = list(
+#         pattern_dir.glob(
+#             f"**/sub-*_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+#         )
+#     )
 
-    data_dict = {
-        "alert_pointer": [],
-        "mental_pointer": [],
-        "patterns": [],
-        "run_pointer": [],
-        "subj_pointer": [],
-    }
+#     data_dict = {
+#         "alert_pointer": [],
+#         "mental_pointer": [],
+#         "patterns": [],
+#         "run_pointer": [],
+#         "subj_pointer": [],
+#     }
 
-    for ii, fname in enumerate(h5_subject_files):
-        print(f"{ii} / {len(list(h5_subject_files))}")
-        with h5py.File(fname, "r") as h5f:
-            for key in data_dict.keys():
-                data_dict[key].append(h5f[key][()])
+#     for ii, fname in enumerate(h5_subject_files):
+#         print(f"{ii} / {len(list(h5_subject_files))}")
+#         with h5py.File(fname, "r") as h5f:
+#             for key in data_dict.keys():
+#                 data_dict[key].append(h5f[key][()])
 
-    for key in data_dict.keys():
-        data_dict[key] = np.concatenate(data_dict[key], axis=0)
+#     for key in data_dict.keys():
+#         data_dict[key] = np.concatenate(data_dict[key], axis=0)
 
-    out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
-    out_dir.mkdir(parents=True, exist_ok=True)
+#     out_dir = pattern_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"
+#     out_dir.mkdir(parents=True, exist_ok=True)
 
-    out_name = (
-        out_dir / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
-    )
+#     out_name = (
+#         out_dir / f"patterns_parcel-{parcel}_gs-{gs}_fit-events-{fit}_patterns.h5"
+#     )
 
-    with h5py.File(out_name, "w") as h5f:
-        for key, value in data_dict.items():
-            if isinstance(value, np.ndarray):
-                h5f.create_dataset(key, data=value, compression="gzip")
+#     with h5py.File(out_name, "w") as h5f:
+#         for key, value in data_dict.items():
+#             if isinstance(value, np.ndarray):
+#                 h5f.create_dataset(key, data=value, compression="gzip")
 
 
 def clean_subject_patterns(pattern_dir, parcel, gs, fit):
@@ -158,15 +159,15 @@ def load_gs_data(global_signal_dir, parcel, gs, fit, item):
     return df
 
 
-def load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item):
+def load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item, lag):
 
     df = load_gs_data(global_signal_dir, parcel, gs, fit, item)
     df = df.reset_index()
     extended_array, _ = extend_events(
-        df=df, events_column="report", how_many=6, lag=0, extend=0
+        df=df, events_column="report", how_many=6, lag=lag, extend=0
     )
     df["state"] = extended_array
-    df["mean_gs_amp"] = df[[str(x) for x in range(parcel + 19)]].mean(axis=1)
+    # df["mean_gs_amp"] = df[[str(x) for x in range(parcel + 19)]].mean(axis=1)
     filtered_df = df.query("state != '-1'")
 
     filtered_df = filtered_df.replace({"NORECALL": "MINDBLANK"})

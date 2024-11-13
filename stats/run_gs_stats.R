@@ -54,24 +54,23 @@ files <- list.files(path = bids.dir, pattern = pattern,
 df <- lapply(files, read.csv) %>%
     do.call(rbind, .)
 
-# extract mean global signal amplitude
-df$mean_gs_amp <- df %>%
-    select(matches("^X\\d+")) %>%
-    rowMeans()
-
 # clean data a bit
 df$report <- ifelse(df$report == "NORECALL", "MINDBLANK",
     df$report)
 df <- extend_events(df, how_many = 6, lag = lag, extend = 0)
-df <- df %>%
-    filter(state != "-1")
-df$time <- as.factor(df$time)
-df$state <- as.factor(df$state)
-df$subj_ID <- as.factor(df$subj_ID)
+
+df %>% 
+    filter(!(subj_ID == 'sub-208' & run_ID == 2)) %>%
+    mutate(run = if_else(subj_ID == 'sub-207' & run_ID == 22, 4, run_ID),
+           subj_ID = as.factor(subj_ID),
+           run_ID = as.factor(run_ID)
+           ) %>%
+    filter(state != '-1')-> df 
+
 
 # run glm
-glmm <- glmer(mean_gs_amp ~ state + (1 | subj_ID),
-    data = df, family = Gamma(link = "inverse"))
+glmm <- glmer(global_signal_amplitude ~ state + (1 | subj_ID), 
+                data = df, family = Gamma(link = "inverse"))
 
 # extract contrasts
 emm <- emmeans(glmm, "state", type = "response")
@@ -94,70 +93,70 @@ write.csv(res, file.path(out.path, out.name))
 
 ###################################################################
 
-# write time to know when analysis begin
-current_time <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
-print(sprintf("[%s] Starting on %s state lag %s, fit=%s, gs=%s, parcel=%s per ROI",
-    current_time, state, lag, fit, gs, parcel))
-flush.console()
+# # write time to know when analysis begin
+# current_time <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
+# print(sprintf("[%s] Starting on %s state lag %s, fit=%s, gs=%s, parcel=%s per ROI",
+#     current_time, state, lag, fit, gs, parcel))
+# flush.console()
 
-# load all data
-pattern <- sprintf("sub-.*_run-.*_amp-per-%s_parcel-%s_gs-%s_fit-events-%s",
-    state, parcel, gs, fit)
-files <- list.files(path = bids.dir, pattern = pattern,
-    recursive = TRUE, full.names = TRUE)
-df <- lapply(files, read.csv) %>%
-    do.call(rbind, .)
+# # load all data
+# pattern <- sprintf("sub-.*_run-.*_amp-per-%s_parcel-%s_gs-%s_fit-events-%s",
+#     state, parcel, gs, fit)
+# files <- list.files(path = bids.dir, pattern = pattern,
+#     recursive = TRUE, full.names = TRUE)
+# df <- lapply(files, read.csv) %>%
+#     do.call(rbind, .)
 
-# clean data
-df$report <- ifelse(df$report == "NORECALL", "MINDBLANK",
-    df$report)
-df <- extend_events(df, how_many = 6, lag = lag, extend = 0)
-df <- df %>%
-    filter(state != "-1")
-df$time <- as.factor(df$time)
-df$state <- as.factor(df$state)
-df$subj_ID <- as.factor(df$subj_ID)
+# # clean data
+# df$report <- ifelse(df$report == "NORECALL", "MINDBLANK",
+#     df$report)
+# df <- extend_events(df, how_many = 6, lag = lag, extend = 0)
+# df <- df %>%
+#     filter(state != "-1")
+# df$time <- as.factor(df$time)
+# df$state <- as.factor(df$state)
+# df$subj_ID <- as.factor(df$subj_ID)
 
-# create a dataframe to store results from every roi
-resdf <- data.frame(contrast = character(), estimate = double(),
-    SE = double(), df = integer(), asymp.LCL = double(),
-    asymp.UCL = double(), z.ratio = double(), p.value = double(),
-    panov = double(), roi = double())
+# # create a dataframe to store results from every roi
+# resdf <- data.frame(contrast = character(), estimate = double(),
+#     SE = double(), df = integer(), asymp.LCL = double(),
+#     asymp.UCL = double(), z.ratio = double(), p.value = double(),
+#     panov = double(), roi = double())
 
-# loop over all ROI, run GLM on ROI data and append GLM results in storage
-for (col in 0:(parcel - 1 + 19)) {
+# # loop over all ROI, run GLM on ROI data and append GLM results in storage
+# for (col in 0:(parcel - 1 + 19)) {
 
-    colname <- sprintf("X%s", col)
-    roi.df <- df %>%
-        select(all_of(c(colname, "state", "subj_ID"))) %>%
-        filter(.[[colname]] > 0)
-    formula <- as.formula(sprintf("%s ~ state + (1|subj_ID)",
-        colname))
+#     colname <- sprintf("X%s", col)
+#     roi.df <- df %>%
+#         select(all_of(c(colname, "state", "subj_ID"))) %>%
+#         filter(.[[colname]] > 0)
+#     formula <- as.formula(sprintf("%s ~ state + (1|subj_ID)",
+#         colname))
 
-    roi.glmm <- glmer(formula, data = roi.df, family = Gamma(link = "inverse"))
-    roi.emm <- emmeans(roi.glmm, "state")
-    roi.pairs <- pairs(roi.emm, adjust = "none")
+#     roi.glmm <- glmer(formula, data = roi.df, family = Gamma(link = "inverse"))
+#     roi.emm <- emmeans(roi.glmm, "state")
+#     roi.pairs <- pairs(roi.emm, adjust = "none")
 
-    res <- summary(roi.pairs, infer = c(TRUE, TRUE))
-    res$panov <- Anova(roi.glmm)$`Pr(>Chisq)`
-    res$roi <- col
+#     res <- summary(roi.pairs, infer = c(TRUE, TRUE))
+#     res$panov <- Anova(roi.glmm)$`Pr(>Chisq)`
+#     res$roi <- col
 
-    resdf <- rbind(resdf, res)
-}
+#     resdf <- rbind(resdf, res)
+# }
 
-# adjust p values for contrasts and ROIs 
-resdf$p.adjust <- p.adjust(resdf$p.value, method = "fdr")
+# # adjust p values for contrasts and ROIs 
+# resdf$p.adjust <- p.adjust(resdf$p.value, method = "fdr")
 
-# create out file
-out.name <- sprintf("results_amp-per-roi-x-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
-    state, parcel, gs, fit, lag)
-out.path <- file.path(bids.dir, sprintf("parcel_%s",
-    parcel), sprintf("gs_%s", gs), sprintf("fit_events_%s",
-    fit), "results")
+# # create out file
+# out.name <- sprintf("results_amp-per-roi-x-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
+#     state, parcel, gs, fit, lag)
+# out.path <- file.path(bids.dir, sprintf("parcel_%s",
+#     parcel), sprintf("gs_%s", gs), sprintf("fit_events_%s",
+#     fit), "results")
 
-if (!dir.exists(out.path)) {
-    dir.create(out.path, recursive = TRUE)
-}
+# if (!dir.exists(out.path)) {
+#     dir.create(out.path, recursive = TRUE)
+# }
 
-# save results
-write.csv(resdf, file.path(out.path, out.name))
+# # save results
+# write.csv(resdf, file.path(out.path, out.name))
