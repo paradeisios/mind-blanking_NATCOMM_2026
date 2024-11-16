@@ -79,23 +79,28 @@ dfs = []
 
 for ii, patt in enumerate(dfc_patterns):
 
+    distances = []
+    center_names = []
     for jj, center in enumerate(centers):
 
-        distance = metric_func(patt, center)
+        distances.append(metric_func(patt, center))
+        center_names.append(f"P{jj+1}")
 
-        tmp_df = pd.DataFrame(
-            [
-                {
-                    "centroid": f"P{jj+1}",
-                    f"{metric}": distance,
-                    "subj_ID": data_dict["subj_pointer"][ii],
-                    "run_ID": data_dict["run_pointer"][ii],
-                    "alert": data_dict["alert_pointer"][ii],
-                    "mental": data_dict["mental_pointer"][ii],
-                }
-            ]
-        )
-        dfs.append(tmp_df)
+    distance_from_center_df = pd.DataFrame([distances], columns=center_names)
+    distance_from_center_df = distance_from_center_df.assign(
+        subj_ID=data_dict["subj_pointer"][ii]
+    )
+    distance_from_center_df = distance_from_center_df.assign(
+        run_ID=data_dict["run_pointer"][ii]
+    )
+    distance_from_center_df = distance_from_center_df.assign(
+        alert=data_dict["alert_pointer"][ii]
+    )
+    distance_from_center_df = distance_from_center_df.assign(
+        mental=data_dict["mental_pointer"][ii]
+    )
+
+    dfs.append(distance_from_center_df)
 
 # %%
 res = pd.concat(dfs)

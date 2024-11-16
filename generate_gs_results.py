@@ -45,7 +45,7 @@ fit = False
 item = "alert"
 
 # %%
-df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item, lag)
+df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item)
 
 pvals_file = list(
     global_signal_dir.glob(
@@ -58,10 +58,12 @@ pvals_df = pd.read_csv(pvals_file)
 # %%
 order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
 
-f, a = plt.subplots(figsize=(10, 8))
+f, a = plt.subplots(figsize=(10, 6))
 
 plot_dict = {
-    "data": df,
+    "data": df.groupby(["subj_ID", "run_ID", "state"])["global_signal_amplitude"]
+    .mean()
+    .reset_index(),
     "x": "state",
     "y": "global_signal_amplitude",
     "order": order,
@@ -89,16 +91,14 @@ pvals = [
 ]
 annotator.set_pvalues(pvals)
 annotator.annotate()
-
 a.set_xlabel("")
-a.set_ylabel("Global Signal Amplitude", fontsize=15)
-a.tick_params(axis="both", which="major", labelsize=15)
 a.set_xticklabels(["EXALERT", "ALERT", "SLEEPY", "EXSLEEPY"])
-
+a.tick_params(axis="both", which="major", labelsize=14)
 current_xlim = a.get_xlim()
-a.set_xlim(current_xlim[0] - 0.25, current_xlim[1] - 0.3)
+a.set_xlim(current_xlim[0] - 0.3, current_xlim[1])
+a.set_ylabel("Global Signal Amplitude", fontsize=15)
 # %%
-for item in ["alert"]:
+for item in items:
 
     order = (
         ["ONTASK", "MINDWANDER", "MINDBLANK"]
@@ -127,7 +127,7 @@ for item in ["alert"]:
 
             print(lag, gs, fit)
 
-            df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item, lag)
+            df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item)
 
             pvals_file = list(
                 global_signal_dir.glob(
@@ -137,35 +137,40 @@ for item in ["alert"]:
 
             pvals_df = pd.read_csv(pvals_file)
 
+            plot_df = (
+                df.groupby(["subj_ID", "state"])["mean_gs_amp"].mean().reset_index()
+            )
             plot_dict = {
-                "data": df.groupby(["subj_ID", "state"])["global_signal_amplitude"]
-                .mean()
-                .reset_index(),
+                "data": plot_df,
                 "x": "state",
-                "y": "global_signal_amplitude",
+                "y": "mean_gs_amp",
                 "order": order,
             }
 
+            sns.stripplot(**plot_dict, color="black", ax=a, alpha=0.5)
             sns.pointplot(**plot_dict, color="black", ax=a)
             sns.violinplot(
-                **plot_dict, linecolor="black", ax=a, linewidth=2, palette=color_dict
+                **plot_dict,
+                linecolor="black",
+                ax=a,
+                linewidth=2,
             )
 
-            # pairs = [
-            #     (x.split(" - ")[0], x.split(" - ")[1])
-            #     for x in pvals_df["contrast"].values
-            # ]
+            pairs = [
+                (x.split(" - ")[0], x.split(" - ")[1])
+                for x in pvals_df["contrast"].values
+            ]
 
-            # annotator = Annotator(a, pairs, **plot_dict)
-            # annotator.configure(
-            #     test=None, text_format="simple", hide_non_significant=True, fontsize=12
-            # )
-            # pvals = [
-            #     x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
-            #     for _, x in pvals_df.iterrows()
-            # ]
-            # annotator.set_pvalues(pvals)
-            # annotator.annotate()
+            annotator = Annotator(a, pairs, **plot_dict)
+            annotator.configure(
+                test=None, text_format="simple", hide_non_significant=True, fontsize=12
+            )
+            pvals = [
+                x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
+                for _, x in pvals_df.iterrows()
+            ]
+            annotator.set_pvalues(pvals)
+            annotator.annotate()
             a.set_xlabel("")
 
             if not ii % 4:
@@ -183,33 +188,4 @@ for item in ["alert"]:
         f.savefig(out_dir / f"item-{item}_parcel-{parcel}_gs-figure.png", dpi=300)
 
 
-# %%
-interaction_df = pd.read_csv(global_signal_dir / "interactions.csv")
-
-f, a = plt.subplots(figsize=(7, 5))
-plot_dict = {
-    "data": interaction_df,
-    "x": "alert.state",
-    "y": "global_signal_amplitude",
-    "hue": "mental.state",
-    "order": order,
-}
-
-sns.pointplot(**plot_dict, palette=color_dict, ax=a)
-
-a.set_xlabel("")
-a.set_ylabel("Global Signal Amplitude", fontsize=14)
-a.tick_params(axis="both", which="major", labelsize=14)
-a.set_xticklabels(["EXALERT", "ALERT", "SLEEPY", "EXSLEEPY"])
-
-current_xlim = a.get_xlim()
-a.set_xlim(current_xlim[0] + 0.25, current_xlim[1] - 0.3)
-
-
-recode_dict = {"MINDBLANK": "BLANK", "ONTASK": "ONTASK", "MINDWANDER": "OFFTASK"}
-handles, labels = a.get_legend_handles_labels()
-new_labels = [recode_dict[label] for label in labels]
-a.legend(
-    handles=handles, labels=new_labels, title=None, loc="upper left", prop={"size": 13}
-)
 # %%

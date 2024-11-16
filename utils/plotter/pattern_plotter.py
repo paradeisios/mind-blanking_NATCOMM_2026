@@ -70,7 +70,7 @@ def load_order_file(atlas_dir, parcel, add_subcortical=True):
     return atlas_df
 
 
-def reorder_patters(patts, order):
+def reorder_patterns(patts, order):
 
     networks, plot_names = ordering()
 

@@ -1,8 +1,8 @@
-from utils.portrait_divergence import *
-
 import numpy as np
-import networkx as nx
 
+# import networkx as nx
+
+# from utils.portrait_divergence import *
 from pyclustering.utils.metric import (
     distance_metric,
     type_metric,
@@ -50,15 +50,15 @@ def manhattan_distance(A, B):
     return np.sum(np.abs(A - B))
 
 
-def portrait_divergence_from_vectors(A, B):
+# def portrait_divergence_from_vectors(A, B):
 
-    binary_A = (A > 0).astype(int)
-    binary_B = (B > 0).astype(int)
+#     binary_A = (A > 0).astype(int)
+#     binary_B = (B > 0).astype(int)
 
-    G_A = nx.from_numpy_array(vector_to_matrix(binary_A))
-    G_B = nx.from_numpy_array(vector_to_matrix(binary_B))
+#     G_A = nx.from_numpy_array(vector_to_matrix(binary_A))
+#     G_B = nx.from_numpy_array(vector_to_matrix(binary_B))
 
-    return portrait_divergence(G_A, G_B)
+#     return portrait_divergence(G_A, G_B)
 
 
 def vector_to_matrix(A, parcel=119):

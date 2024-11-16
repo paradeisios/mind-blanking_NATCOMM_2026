@@ -23,6 +23,10 @@ figure_dir = (
     bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "distances"
 )
 
+
+# %%
+
+
 # %%
 parcels = [100]
 combinations = list(itertools.product(metrics, gs_opt, fit_opt))

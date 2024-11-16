@@ -1,9 +1,8 @@
-NJOBS=20
+NJOBS=15
 
 parcels=`python ../utils/lists/list_parcel.py`
 gs=`python ../utils/lists/list_gs.py`
 fit=`python ../utils/lists/list_fit.py`
-state=`python ../utils/lists/list_items.py`
 lags=`python ../utils/lists/list_lags.py`
 metrics=`python ../utils/lists/list_metrics.py`
 clusters=`python ../utils/lists/list_clusters.py`
@@ -11,12 +10,11 @@ clusters=`python ../utils/lists/list_clusters.py`
 n_parcels=`echo $parcels | wc -w`
 n_gs=`echo $gs | wc -w`
 n_fit=`echo $fit | wc -w`
-n_state=`echo $state | wc -w`
 n_lags=`echo $lags | wc -w`
 n_metrics=`echo $metrics | wc -w`
 n_clusters=`echo $clusters | wc -w`
 
-echo "This will queue ${n_state} states at ${n_metrics} metrics and ${n_clusters} clusters with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${n_lags} lags."
+echo "This will queue ${n_metrics} metrics and ${n_clusters} clusters with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${n_lags} lags."
 echo "Are you sure? Press y or Y to continue."
 
 read -n 1 -r
