@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 from utils.io import extend_events, load_distance_csv
+from utils.cca_helper import FRONTAL, MIDDLE, BACK
 
 # %%
 raw_dir = Path("/data/project/mb_monash/raw/")
@@ -37,18 +38,16 @@ distance_df["mental_preprobe"] = extend_events(
 distance_df["alert_preprobe"] = extend_events(
     distance_df, events_column="alert", how_many=6, lag=0
 )[0]
-# %%
-# storage for outputs
-markov_dfs = []
 
-# load slow waves
+# load slow wave file
 sw_fname = raw_dir / "MW_MRI_SW_Behav_PerProbe.csv"
 sw_df = pd.read_csv(sw_fname)
-
+# %%
+fmri_eeg_dfs = []
 for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
     print(subject, run)
 
-    subj_id = subject.split("MWMRI")[-1]
+    subj_id = int(subject.split("MWMRI")[-1])
 
     # weird cases, need to be discussed with aniko, because they represent
     # blocks where participants have 18 trials in session 1 or 3, and 2 trials
@@ -64,24 +63,27 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
         continue
 
     # get pattern dataset for subject and run
-    tmp = df.loc[(df["subject"] == int(subj_id)) & (df["run"] == run)]
+    subj_run_distance_df = distance_df.query("subj_ID == @subj_id & run_ID == @run")
 
     # append trials columns. every time we go from report != -1, preprobe
     # period to -1, which represents a question or the experimental task,
     # we increment by 1 the trial count
-    trials = [1]
-    count = trials[0]
+    count = 1
+    trials = [count]
 
-    for ii in range(1, len(tmp)):
-        if tmp.iloc[ii - 1]["preprobe"] != "-1" and tmp.iloc[ii]["preprobe"] == "-1":
+    for ii in range(1, len(subj_run_distance_df)):
+        if (
+            subj_run_distance_df.iloc[ii - 1]["mental_preprobe"] != "-1"
+            and subj_run_distance_df.iloc[ii]["mental_preprobe"] == "-1"
+        ):
             count += 1
         trials.append(count)
 
-    tmp = tmp.assign(trials=trials)
+    subj_run_distance_df = subj_run_distance_df.assign(trials=trials)
 
     # filter only report periods to extract sequences of states
     # in the last 6 TR, which represent 10 seconds
-    tmp_preprobe = tmp.query("preprobe != '-1'")
+    pre_subj_run_distance_df = subj_run_distance_df.query("mental_preprobe != '-1'")
 
     # given the difficulty of extracting slow waves from eeg-fmri, the slow
     # wave dataframe is missing some trials. usually, it is missing the first
@@ -94,28 +96,19 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
 
         # extract trial preprobe period
         pattern_trial = trial - ((run - 1) * 10)
-        trial_df = tmp_preprobe.query("trials == @pattern_trial")
-        sequence = trial_df["labels"]
-        states = list(range(cluster))
-
-        # extract transition matrix
-        trans_mat = transition_matrix(sequence, cluster, n=1)
-        trans_names = [f"prob_from_{i}_to_{j}" for i in states for j in states]
+        trial_df = pre_subj_run_distance_df.query("trials == @pattern_trial")
 
         # make transition matrix dataframe
-        markov_df = pd.DataFrame([trans_mat.flatten()], columns=trans_names)
-        markov_df = markov_df.assign(subject=subj_id)
-        markov_df = markov_df.assign(run=run)
-        markov_df = markov_df.assign(trial=trial)
-        markov_df = markov_df.assign(report=trial_df["preprobe"].iloc[0].split("_")[0])
+        trial_distance_df = trial_df[[f"P{center+1}" for center in range(cluster)]]
+        trial_distances = pd.DataFrame([trial_distance_df.mean(axis=0)])
 
         frontal_df = subj_run_sw_df.query(
-            "Probe == @trial and Elec in @frontal"
+            "Probe == @trial and Elec in @FRONTAL"
         ).fillna(0)
-        middle_df = subj_run_sw_df.query("Probe == @trial and Elec in @middle").fillna(
+        middle_df = subj_run_sw_df.query("Probe == @trial and Elec in @MIDDLE").fillna(
             0
         )
-        back_df = subj_run_sw_df.query("Probe == @trial  and Elec in @back").fillna(0)
+        back_df = subj_run_sw_df.query("Probe == @trial  and Elec in @BACK").fillna(0)
 
         sw_metrics = {
             # Frontal region
@@ -136,10 +129,10 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
         }
 
         sw_metrics_df = pd.DataFrame([sw_metrics])
-        markov_df = pd.concat([markov_df, sw_metrics_df], axis=1)
-        markov_dfs.append(markov_df)
+        fmri_eeg_df = pd.concat([trial_distances, sw_metrics_df], axis=1)
+        fmri_eeg_dfs.append(fmri_eeg_df)
 
-    n_trials_patterns = tmp["trials"].nunique() - 1
+    n_trials_patterns = subj_run_distance_df["trials"].nunique() - 1
     n_trials_sw = len(sw_trials)
     print(
         f"Subj {subj_id}, Run {run}, PATT probes {n_trials_patterns}, SW probes {n_trials_sw}"
@@ -147,7 +140,7 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
     print(sw_trials)
 
 # %%
-markov_df = pd.concat(markov_dfs)
+fmri_eeg_df = pd.concat(fmri_eeg_dfs)
 
 # %%
 X = markov_df[list(sw_metrics.keys())]
