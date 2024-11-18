@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pandas as pd
+from sklearn.impute import SimpleImputer
 
 from utils.io import extend_events, load_distance_csv
 from utils.cca_helper import FRONTAL, MIDDLE, BACK
@@ -13,7 +14,7 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 distance_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
 cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
-cca_dir.mkdir(parents=True, exist_ok=True)
+(cca_dir / "dataframes").mkdir(parents=True, exist_ok=True)
 # %%
 cluster = [3, 4, 5, 6, 7]
 fit_events = [True, False]
@@ -53,13 +54,13 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
     # blocks where participants have 18 trials in session 1 or 3, and 2 trials
     # in the following. we need to see how to allocate the dataset
 
-    if (subj_id == "218") and (run == 1):
+    if (subj_id == 218) and (run == 1):
         continue
-    if (subj_id == "218") and (run == 2):
+    if (subj_id == 218) and (run == 2):
         continue
-    if (subj_id == "228") and (run == 3):
+    if (subj_id == 228) and (run == 3):
         continue
-    if (subj_id == "228") and (run == 4):
+    if (subj_id == 228) and (run == 4):
         continue
 
     # get pattern dataset for subject and run
@@ -102,13 +103,10 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
         trial_distance_df = trial_df[[f"P{center+1}" for center in range(cluster)]]
         trial_distances = pd.DataFrame([trial_distance_df.mean(axis=0)])
 
-        frontal_df = subj_run_sw_df.query(
-            "Probe == @trial and Elec in @FRONTAL"
-        ).fillna(0)
-        middle_df = subj_run_sw_df.query("Probe == @trial and Elec in @MIDDLE").fillna(
-            0
-        )
-        back_df = subj_run_sw_df.query("Probe == @trial  and Elec in @BACK").fillna(0)
+        # extract metrics grouped by location
+        frontal_df = subj_run_sw_df.query("Probe == @trial and Elec in @FRONTAL")
+        middle_df = subj_run_sw_df.query("Probe == @trial and Elec in @MIDDLE")
+        back_df = subj_run_sw_df.query("Probe == @trial  and Elec in @BACK")
 
         sw_metrics = {
             # Frontal region
@@ -128,8 +126,55 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
             "back_up": back_df["SW_upslope"].mean(),
         }
 
+        # extract metrics across the brain
+        whole_brain_electrode_df = subj_run_sw_df.query("Probe == @trial")
+
+        whole_brain_density_df = pd.DataFrame(
+            [whole_brain_electrode_df["SW_density"].values],
+            columns=[
+                f"EEG_{electrode}_density"
+                for electrode in whole_brain_electrode_df["Elec"]
+            ],
+        )
+        whole_brain_amplitude_df = pd.DataFrame(
+            [whole_brain_electrode_df["SW_amplitude"].values],
+            columns=[
+                f"EEG_{electrode}_amplitude"
+                for electrode in whole_brain_electrode_df["Elec"]
+            ],
+        )
+
+        whole_brain_upslope_df = pd.DataFrame(
+            [whole_brain_electrode_df["SW_upslope"].values],
+            columns=[
+                f"EEG_{electrode}_upslope"
+                for electrode in whole_brain_electrode_df["Elec"]
+            ],
+        )
+
+        whole_brain_downslope_df = pd.DataFrame(
+            [whole_brain_electrode_df["SW_downslope"].values],
+            columns=[
+                f"EEG_{electrode}_downslope"
+                for electrode in whole_brain_electrode_df["Elec"]
+            ],
+        )
+
         sw_metrics_df = pd.DataFrame([sw_metrics])
-        fmri_eeg_df = pd.concat([trial_distances, sw_metrics_df], axis=1)
+        fmri_eeg_df = pd.concat(
+            [
+                trial_distances,
+                sw_metrics_df,
+                whole_brain_density_df,
+                whole_brain_amplitude_df,
+                whole_brain_upslope_df,
+                whole_brain_downslope_df,
+            ],
+            axis=1,
+        )
+        fmri_eeg_df = fmri_eeg_df.assign(sub=subj_id)
+        fmri_eeg_df = fmri_eeg_df.assign(run=run)
+        fmri_eeg_df = fmri_eeg_df.assign(trial=trial)
         fmri_eeg_dfs.append(fmri_eeg_df)
 
     n_trials_patterns = subj_run_distance_df["trials"].nunique() - 1
@@ -141,176 +186,10 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
 
 # %%
 fmri_eeg_df = pd.concat(fmri_eeg_dfs)
-
-# %%
-X = markov_df[list(sw_metrics.keys())]
-Y = markov_df[trans_names]
-
-# %%
-X_mc = (X - X.mean()) / (X.std())
-Y_mc = (Y - Y.mean()) / (Y.std())
-
-Y_mc.columns = [rename_columns(col) for col in Y_mc.columns]
-
-# CCA Object and Model Fitting
-ca = CCA()
-X_c, Y_c = ca.fit_transform(X_mc, Y_mc)
-
-cc_res = pd.DataFrame(
-    {
-        "CCX_1": X_c[:, 0],
-        "CCY_1": Y_c[:, 0],
-        "CCX_2": X_c[:, 1],
-        "CCY_2": Y_c[:, 1],
-    }
+fmri_eeg_df.to_csv(cca_dir / "dataframes" / "fmri-eeg_per_trial.csv", index=None)
+fmri_eeg_imputed = SimpleImputer().fit_transform(fmri_eeg_df)
+fmri_eeg_df = pd.DataFrame(fmri_eeg_imputed, columns=fmri_eeg_df.columns)
+fmri_eeg_df.to_csv(
+    cca_dir / "dataframes" / "fmri-eeg_per_trial_imputed.csv", index=None
 )
-# %%
-import seaborn as sns
-import matplotlib.pyplot as plt
-
-
-f, a = plt.subplots(1, 2, figsize=(15, 5))
-sns.scatterplot(x="CCX_1", y="CCY_1", data=cc_res, ax=a[0])
-sns.scatterplot(x="CCX_2", y="CCY_2", data=cc_res, ax=a[1])
-for i in range(2):
-    a[i].grid(True)
-
-
-# %%
-f, a = plt.subplots(1, 2, figsize=(20, 5), sharey=True)
-sns.set_context("talk", font_scale=0.7)
-
-dfx = pd.DataFrame({"Weight": ca.x_weights_[:, 0], "Slow_wave": X_mc.columns.to_list()})
-dfy = pd.DataFrame(
-    {"Weight": ca.y_weights_[:, 0], "Transitions": Y_mc.columns.to_list()}
-)
-
-sns.barplot(
-    x="Slow_wave",
-    y="Weight",
-    data=dfx,
-    ax=a[0],
-    order=dfx.sort_values("Weight", ascending=False)["Slow_wave"],
-)
-a[0].tick_params(axis="x", which="major", rotation=45)
-
-sns.barplot(
-    x="Transitions",
-    y="Weight",
-    data=dfy,
-    ax=a[1],
-    order=dfy.sort_values("Weight", ascending=False)["Transitions"],
-)
-
-# %%
-f, a = plt.subplots(1, 2, figsize=(20, 5), sharey=True)
-sns.set_context("talk", font_scale=0.7)
-
-dfx = pd.DataFrame({"Weight": ca.x_weights_[:, 1], "Slow_wave": X_mc.columns.to_list()})
-dfy = pd.DataFrame(
-    {"Weight": ca.y_weights_[:, 1], "Transitions": Y_mc.columns.to_list()}
-)
-
-sns.barplot(
-    x="Slow_wave",
-    y="Weight",
-    data=dfx,
-    ax=a[0],
-    order=dfx.sort_values("Weight", ascending=False)["Slow_wave"],
-)
-a[0].tick_params(axis="x", which="major", rotation=45)
-
-sns.barplot(
-    x="Transitions",
-    y="Weight",
-    data=dfy,
-    ax=a[1],
-    order=dfy.sort_values("Weight", ascending=False)["Transitions"],
-)
-
-# %%
-
-ccX_df = X_mc.copy()
-ccX_df["CCX_1"] = X_c[:, 0]
-ccX_df["CCX_2"] = X_c[:, 1]
-
-corr_X_df = ccX_df.corr(method="pearson")
-
-ccY_df = Y_mc.copy()
-ccY_df["CCY_1"] = Y_c[:, 0]
-ccY_df["CCY_2"] = Y_c[:, 1]
-
-corr_Y_df = ccY_df.corr(method="pearson")
-
-# %%
-f, a = plt.subplots(2, figsize=(10, 8))
-dfx = pd.DataFrame(
-    {
-        "Correlation": corr_X_df.loc[list(sw_metrics.keys()), "CCX_1"],
-        "SW": list(sw_metrics.keys()),
-    }
-)
-dfy = pd.DataFrame(
-    {
-        "Correlation": corr_Y_df.loc[Y_mc.columns, "CCY_1"],
-        "Transitions": Y_mc.columns,
-    }
-)
-
-
-sns.barplot(
-    x="SW",
-    y="Correlation",
-    data=dfx,
-    order=dfx.sort_values("Correlation", ascending=False)["SW"],
-    ax=a[0],
-)
-
-a[0].tick_params(axis="x", which="major", rotation=45)
-
-sns.barplot(
-    x="Transitions",
-    y="Correlation",
-    data=dfy,
-    order=dfy.sort_values("Correlation", ascending=False)["Transitions"],
-    ax=a[1],
-)
-
-f.tight_layout()
-# %%
-f, a = plt.subplots(2, figsize=(10, 8))
-dfx = pd.DataFrame(
-    {
-        "Correlation": corr_X_df.loc[list(sw_metrics.keys()), "CCX_2"],
-        "SW": list(sw_metrics.keys()),
-    }
-)
-dfy = pd.DataFrame(
-    {
-        "Correlation": corr_Y_df.loc[Y_mc.columns, "CCY_2"],
-        "Transitions": Y_mc.columns,
-    }
-)
-
-
-sns.barplot(
-    x="SW",
-    y="Correlation",
-    data=dfx,
-    order=dfx.sort_values("Correlation", ascending=False)["SW"],
-    ax=a[0],
-)
-
-a[0].tick_params(axis="x", which="major", rotation=45)
-
-sns.barplot(
-    x="Transitions",
-    y="Correlation",
-    data=dfy,
-    order=dfy.sort_values("Correlation", ascending=False)["Transitions"],
-    ax=a[1],
-)
-
-f.tight_layout()  # %%
-
 # %%
