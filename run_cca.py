@@ -30,34 +30,13 @@ metric = "manhattan"
 # %%
 # load distances
 distance_df = load_distance_csv(distance_dir, parcel, gs, fit, metric, cluster)
-
-# %%
-# create connectivity dataframe
-df = pd.DataFrame(
-    patterns["patterns"],
-    columns=[f"conn_{x}" for x in range(patterns["patterns"].shape[1])],
-)
-
-# append extra columns
-df["subject"] = patterns["subj_pointer"]
-df["run"] = patterns["run_pointer"]
-df["report"] = patterns["mental_pointer"]
-df["preprobe"] = extend_events(
-    df.reset_index(), events_column="report", how_many=6, lag=0
+distance_df["index"] = distance_df.index
+distance_df["mental_preprobe"] = extend_events(
+    distance_df, events_column="mental", how_many=6, lag=0
 )[0]
-
-# load kmeans file
-kmeans_file = (
-    kmeans_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / f"kmeans_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.mat"
-)
-kmeans = sio.loadmat(kmeans_file, simplify_cells=True)
-
-df["labels"] = kmeans["sorted_labels"]
-
+distance_df["alert_preprobe"] = extend_events(
+    distance_df, events_column="alert", how_many=6, lag=0
+)[0]
 # %%
 # storage for outputs
 markov_dfs = []
