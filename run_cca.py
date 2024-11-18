@@ -1,36 +1,48 @@
 # %%
 from pathlib import Path
 
+import pandas as pd
 
-from utils.io import load_mat_patterns, extend_events
+from utils.io import extend_events
 
 # %%
 raw_dir = Path("/data/project/mb_monash/raw/")
 
 bids_dir = Path("/data/project/mb_monash/bids/")
-pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patterns"
-kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmeans"
+distance_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
 cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
 cca_dir.mkdir(parents=True, exist_ok=True)
-
 # %%
 cluster = [3, 4, 5, 6, 7]
-fit_events = [False]
-gs_opt = [False]
+fit_events = [True, False]
+gs_opt = [True, False]
 parcels = [100]
 metric_names = ["manhattan", "euclidean", "cosine"]
 
-cluster = 4
+# %%
+cluster = 5
 fit = False
 gs = False
 parcel = 100
 metric = "manhattan"
 
 # %%
-# load patterns
-patterns = load_mat_patterns(pattern_dir, parcel, gs, fit)
+# load distances
+distance_fname = (
+    distance_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / f"distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.tsv.gz"
+)
 
+distance_df = pd.read_csv(distance_fname, sep="\t")
+distance_df["alert"] = distance_df["alert"].str.split("_", expand=True)[0]
+distance_df["mental"] = distance_df["mental"].str.split("_", expand=True)[0]
+distance_df = distance_df.replace({"NORECALL": "MINDBLANK"})
+
+# %%
 # create connectivity dataframe
 df = pd.DataFrame(
     patterns["patterns"],
