@@ -248,3 +248,21 @@ def vector_to_matrix(patterns, parcel, add_subcortical=True):
     patts = patts + patts.T
 
     return patts
+
+
+def load_distance_csv(distance_dir, parcel, gs, fit, metric, cluster):
+
+    distance_fname = (
+        distance_dir
+        / f"parcel_{parcel}"
+        / f"gs_{gs}"
+        / f"fit_events_{fit}"
+        / f"distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.tsv.gz"
+    )
+
+    distance_df = pd.read_csv(distance_fname, sep="\t")
+    distance_df["alert"] = distance_df["alert"].str.split("_", expand=True)[0]
+    distance_df["mental"] = distance_df["mental"].str.split("_", expand=True)[0]
+    distance_df = distance_df.replace({"NORECALL": "MINDBLANK"})
+
+    return distance_df
