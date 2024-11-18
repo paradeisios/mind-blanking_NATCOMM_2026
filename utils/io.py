@@ -210,3 +210,41 @@ def prepare_classification_dataset(pattern_dir, parcel, gs, fit, item, lag):
         raise ValueError(f"Expected 'mental' or 'alert', got {item}")
 
     return df, pos_label
+
+
+def load_order_file(atlas_dir, parcel, add_subcortical=True):
+
+    atlas_fname = (
+        atlas_dir
+        / f"tpl-MNI152NLin2009cAsym_atlas-Schaefer2018_desc-{parcel}Parcels7Networks_dseg.tsv"
+    )
+
+    atlas_df = pd.read_csv(atlas_fname, sep="\t")
+
+    if add_subcortical:
+        subcort_atlas_fname = atlas_dir / "lut_cortsubcort.txt"
+        column_names = ["index", "name", "a", "b", "c", "d"]
+
+        subcort_df = pd.read_csv(
+            subcort_atlas_fname, sep="\s+", header=None, names=column_names
+        )
+        subcort_df["index"] = subcort_df["index"] + parcel
+        subcort_df["name"] = subcort_df["name"].apply(lambda x: "Subcort_" + x)
+
+        atlas_df = pd.concat(
+            [atlas_df[["name", "index"]], subcort_df[["name", "index"]]]
+        )
+
+    return atlas_df
+
+
+def vector_to_matrix(patterns, parcel, add_subcortical=True):
+
+    parcel += 19 if add_subcortical else parcel
+
+    idx = np.where(np.tril(np.ones((parcel, parcel)), k=-1))
+    patts = np.zeros((parcel, parcel))
+    patts[idx] = patterns
+    patts = patts + patts.T
+
+    return patts

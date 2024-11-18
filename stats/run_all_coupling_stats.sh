@@ -22,6 +22,6 @@ echo
 if [[ $REPLY =~ ^[Yy]$ ]]
 then
     echo "Starting work at $(date --iso-8601=minutes)"
-    parallel -j $NJOBS --joblog ../jobs/job_stats_neurobehavioral.log  --resume --resume-failed --tag --delay 0 Rscript run_coupling_stats.R --parcel={1} --gs={2} --fit={3} --state={4} --lag={5} --metric={6} --cluster={7} ::: $parcels ::: $gs ::: $fit ::: $state ::: $lags ::: $metrics ::: $clusters
+    parallel -j $NJOBS --joblog ../jobs/job_stats_neurobehavioral.log  --resume --resume-failed --tag --delay 0 Rscript run_coupling_stats.R --parcel={1} --gs={2} --fit={3} --lag={4} --metric={5} --cluster={6} ::: $parcels ::: $gs ::: $fit ::: $lags ::: $metrics ::: $clusters
     echo "Finished work at $(date --iso-8601=minutes)"
 fi

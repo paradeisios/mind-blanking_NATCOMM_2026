@@ -7,3 +7,11 @@ Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
 4	:	1731123977.000	 26697.766	0	96462	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=mental --model=xgb --sample=out
 8	:	1731150674.781	226799.707	0	95978	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=alert --model=brf --sample=out
 7	:	1731148832.431	229859.894	0	95775	0	0	python run_classification.py --lag=0 --parcel=100 --gs=yes --fit=yes --item=alert --model=brf --sample=in
+10	:	1731855775.968	    36.315	0	94080	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=yes --item=mental --model=dummy --sample=out
+9	:	1731855775.964	    36.331	0	93887	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=yes --item=mental --model=dummy --sample=in
+11	:	1731855812.290	    37.269	0	93883	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=yes --item=alert --model=dummy --sample=in
+12	:	1731855812.362	    37.500	0	94076	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=yes --item=alert --model=dummy --sample=out
+14	:	1731855849.869	    35.914	0	94081	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=no --item=mental --model=dummy --sample=out
+13	:	1731855849.565	    36.458	0	93888	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=no --item=mental --model=dummy --sample=in
+15	:	1731855885.791	    35.842	0	93884	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=no --item=alert --model=dummy --sample=in
+16	:	1731855886.028	    36.896	0	94077	0	0	python run_classification.py --lag=0 --parcel=100 --gs=no --fit=no --item=alert --model=dummy --sample=out

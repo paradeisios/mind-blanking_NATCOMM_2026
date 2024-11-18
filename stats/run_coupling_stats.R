@@ -37,7 +37,6 @@ args <- parser$parse_args()
 parcel <- args$parcel
 gs <- fix_parser(args$gs)
 fit <- fix_parser(args$fit)
-state <- args$state
 lag <- args$lag
 metric <- args$metric
 cluster <- args$cluster
@@ -46,8 +45,8 @@ cluster <- args$cluster
 
 # time of onset to monitor when analysis begins
 current_time <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
-print(sprintf("[%s] Starting on %s state, metric=%s, cluster=%s lag=%s, fit=%s, gs=%s, parcel=%s across all ROI",
-    current_time, state, metric, cluster, lag, fit, gs, parcel))
+print(sprintf("[%s] Starting metric=%s, cluster=%s lag=%s, fit=%s, gs=%s, parcel=%s across all ROI",
+    current_time,  metric, cluster, lag, fit, gs, parcel))
 flush.console()
 
 ###################################################################
@@ -125,8 +124,8 @@ for (ii in seq(cluster)) {
     res <- summary(emm.cont, infer = c(TRUE, TRUE)) # format contrasts into dataframe with confint and pvals
     res$panov <- Anova(glmm)$`Pr(>Chisq)` *  cluster # get model pval
 
-    out.name <- sprintf("results_distances-item-%s_metric-%s_cluster-%s_centroid-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
-        state, metric, cluster, ii, parcel, gs, fit, lag)
+    out.name <- sprintf("results_distances_metric-%s_cluster-%s_centroid-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
+         metric, cluster, ii, parcel, gs, fit, lag)
 
     out.path <- file.path(distance.dir, sprintf("parcel_%s", parcel), sprintf("gs_%s",
         gs), sprintf("fit_events_%s", fit), "results")
