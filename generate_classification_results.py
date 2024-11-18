@@ -251,11 +251,16 @@ for sample in ["in", "out"]:
             fontsize=15,
         )
 
-        f.savefig(figure_dir / f"classify_{state}_sample_{sample}.png", dpi=300)
+        f.savefig(
+            figure_dir / f"classify_{state}_sample_{sample}.png",
+            dpi=300,
+            bbox_inches="tight",
+        )
         f.savefig(
             figure_dir / f"classify_{state}_sample_{sample}.pdf",
             format="pdf",
             dpi=300,
+            bbox_inches="tight",
         )
 
 
