@@ -1,33 +1,77 @@
 # %%
 from pathlib import Path
+from argparse import ArgumentParser
 
 import pandas as pd
 from sklearn.impute import SimpleImputer
 
 from utils.io import extend_events, load_distance_csv
 from utils.cca_helper import FRONTAL, MIDDLE, BACK
+from utils.parallel_helper import str2bool
+
+# %%
+parser = ArgumentParser(description="Run classification ")
+
+parser.add_argument(
+    "--parcel",
+    metavar="PARCELLATION SIZE",
+    nargs=1,
+    type=int,
+    help="Parcellation",
+    choices=[100, 400],
+)
+
+parser.add_argument(
+    "--gs",
+    type=str2bool,
+    metavar="GLOBAL SIGNAL",
+    nargs=1,
+    help="Whether to load data with gs regressed",
+)
+
+parser.add_argument(
+    "--fit",
+    type=str2bool,
+    metavar="FIT EVENTS",
+    nargs=1,
+    help="Whether to load data with events fit",
+)
+
+parser.add_argument(
+    "--metric",
+    type=str,
+    nargs=1,
+    metavar="CLUSTERING METRIC",
+    help="Which clustering metric to analyze",
+    choices=["manhattan", "cosine", "euclidean"],
+)
+
+parser.add_argument(
+    "--cluster",
+    type=int,
+    nargs=1,
+    metavar="CLUSTER",
+    help="Which cluster size to analyze",
+    choices=[3, 4, 5, 6, 7, 8],
+)
+
+args = parser.parse_args()
+
+parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+gs = args.gs[0] if isinstance(args.gs, list) else args.gs
+fit = args.fit[0] if isinstance(args.fit, list) else args.fit
+metric = args.metric[0] if isinstance(args.metric, list) else args.metric
+cluster = args.cluster[0] if isinstance(args.cluster, list) else args.cluster
 
 # %%
 raw_dir = Path("/data/project/mb_monash/raw/")
-
 bids_dir = Path("/data/project/mb_monash/bids/")
+
 distance_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
 cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
 (cca_dir / "dataframes").mkdir(parents=True, exist_ok=True)
-# %%
-cluster = [3, 4, 5, 6, 7]
-fit_events = [True, False]
-gs_opt = [True, False]
-parcels = [100]
-metric_names = ["manhattan", "euclidean", "cosine"]
-
-# %%
-cluster = 5
-fit = False
-gs = False
-parcel = 100
-metric = "manhattan"
+(cca_dir / "results").mkdir(parents=True, exist_ok=True)
 
 # %%
 # load distances
@@ -186,10 +230,19 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
 
 # %%
 fmri_eeg_df = pd.concat(fmri_eeg_dfs)
-fmri_eeg_df.to_csv(cca_dir / "dataframes" / "fmri-eeg_per_trial.csv", index=None)
-fmri_eeg_imputed = SimpleImputer().fit_transform(fmri_eeg_df)
-fmri_eeg_df = pd.DataFrame(fmri_eeg_imputed, columns=fmri_eeg_df.columns)
 fmri_eeg_df.to_csv(
-    cca_dir / "dataframes" / "fmri-eeg_per_trial_imputed.csv", index=None
+    cca_dir
+    / "dataframes"
+    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
+    index=None,
+)
+
+fmri_eeg_imputed = SimpleImputer().fit_transform(fmri_eeg_df)
+fmri_eeg_imputed_df = pd.DataFrame(fmri_eeg_imputed, columns=fmri_eeg_df.columns)
+fmri_eeg_imputed_df.to_csv(
+    cca_dir
+    / "dataframes"
+    / f"fmri-eeg_imputed_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
+    index=None,
 )
 # %%
