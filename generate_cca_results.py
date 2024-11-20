@@ -21,33 +21,46 @@ parcel = 100
 gs = False
 fit = False
 # %%
-cca_fname = (
-    cca_dir
-    / "results"
-    / f"results-rcc_sw_metric_{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
-)
-
-result = pyreadr.read_r(cca_fname)
-
 # %%
 
-f, a = plt.subplots(cluster, 2, squeeze=False, figsize=(4, 9))  # Ensures 'a' is 2D
-
-for ii in range(cluster):
-    channel_names = [x.split("_")[1] for x in result["rcc.X.loadings"].index]
-    amplitude_values = result["rcc.X.loadings"][ii].values
-
-    sns.heatmap(
-        result["rcc.Y.loadings"][ii].values.reshape(-1, 1), cmap="jet", ax=a[ii, 0]
+for sw_metric in ["density","amplitude","downslope","upslope"]:
+    
+    cca_fname = (
+        cca_dir
+        / "results"
+        / f"results-rcc_sw_metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
     )
-    a[ii, 0].set_xlabel("")
-    a[ii, 0].set_xticks([])
-    a[ii, 0].set_title("Pattern Distances")
-    info = mne.create_info(ch_names=channel_names, sfreq=1000, ch_types="eeg")
-    info.set_montage("standard_1020")
 
-    plot_topomap(amplitude_values, info, axes=a[ii, 1], show=False)
-    a[ii, 1].set_title("SW amplitude")
+    result = pyreadr.read_r(cca_fname)
 
+        
+    f, a = plt.subplots(cluster, 2, squeeze=False, figsize=(3, 9))  # Ensures 'a' is 2D
+
+    for ii in range(cluster):
+        channel_names = [x.split("_")[1] for x in result["rcc.X.loadings"].index]
+        amplitude_values = result["rcc.X.loadings"][ii].values
+
+        sns.heatmap(
+            result["rcc.Y.loadings"][ii].values.reshape(-1, 1),
+            cmap="jet",
+            ax=a[ii, 0],
+            vmax=1,
+            vmin=-1,
+            cbar_kws={"ticks": [-1, 0, 1]},
+        )
+        a[ii, 0].set_xlabel("")
+        a[ii, 0].set_xticks([])
+        a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0)
+        info = mne.create_info(ch_names=channel_names, sfreq=1000, ch_types="eeg")
+        info.set_montage("standard_1020")
+
+        plot_topomap(amplitude_values, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
+
+        if ii == 0:
+            a[ii, 0].set_title("Pattern Distances", fontsize=11)
+            a[ii, 1].set_title(f"SW {sw_metric}", fontsize=11)
+
+
+# %%
 
 # %%
