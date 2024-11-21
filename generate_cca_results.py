@@ -16,11 +16,11 @@ cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 # %%
 metric = "manhattan"
 sw_metric = "amplitude"
-cluster = 5
+cluster = 6
 parcel = 100
 gs = False
 fit = False
-# %%
+
 # %%
 
 for sw_metric in ["density","amplitude","downslope","upslope"]:
