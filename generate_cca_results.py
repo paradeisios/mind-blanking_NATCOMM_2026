@@ -15,7 +15,6 @@ cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
 # %%
 metric = "manhattan"
-sw_metric = "amplitude"
 cluster = 5
 parcel = 100
 gs = False
@@ -28,7 +27,7 @@ for sw_metric in ["density","amplitude","downslope","upslope"]:
     cca_fname = (
         cca_dir
         / "results"
-        / f"results-rcc_sw_metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
+        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
     )
 
     result = pyreadr.read_r(cca_fname)

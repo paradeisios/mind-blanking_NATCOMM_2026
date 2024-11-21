@@ -7,8 +7,6 @@ suppressMessages(library(mixOmics))
 suppressMessages(library(CCP))
 
 source("./rutils/stats_helper.R")
-
-set.seed(2024)
 ###################################################################
 
 # create a parser that will accept all the parameters of analysis

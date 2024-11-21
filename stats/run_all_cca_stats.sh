@@ -1,4 +1,4 @@
-NJOBS=15
+NJOBS=60
 
 parcels=`python ../utils/lists/list_parcel.py`
 gs=`python ../utils/lists/list_gs.py`
@@ -14,7 +14,7 @@ n_metrics=`echo $metrics | wc -w`
 n_clusters=`echo $clusters | wc -w`
 n_sw=`echo $sw_metrics | wc -w`
 
-echo "This will queue ${n_metrics} metrics and ${n_clusters} clusters with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${sw_metrics} sw metrics."
+echo "This will queue ${n_metrics} metrics and ${n_clusters} clusters with ${n_parcels} parcels, ${n_gs} gs options, ${n_fit} fit options and ${n_sw} sw metrics."
 echo "Are you sure? Press y or Y to continue."
 
 read -n 1 -r
