@@ -107,5 +107,5 @@ out_fname <- file.path(cca.dir, "results", sprintf("results-rcc_sw_metric_%s_met
     sw_metric, metric, cluster, parcel, gs, fit))
 
 # Save the objects
-save(rcc.correlations, rcc.X.canonical, rcc.Y.canonical, rcc.X.loadings,
+save(rcc.correlations, rcc.correlations.pvals, rcc.correlations.perms, rcc.X.canonical, rcc.Y.canonical, rcc.X.loadings, 
     rcc.Y.loadings, file = out_fname)
