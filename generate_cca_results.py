@@ -34,7 +34,7 @@ for sw_metric in ["density","amplitude","downslope","upslope"]:
     result = pyreadr.read_r(cca_fname)
 
         
-    f, a = plt.subplots(cluster, 2, squeeze=False, figsize=(3, 9))  # Ensures 'a' is 2D
+    f, a = plt.subplots(cluster, 2, squeeze=False, figsize=(3, 9))
 
     for ii in range(cluster):
         channel_names = [x.split("_")[1] for x in result["rcc.X.loadings"].index]
