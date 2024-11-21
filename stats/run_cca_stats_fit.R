@@ -103,7 +103,7 @@ rcc.Y.loadings <- cor(Y, rcc.Y.canonical)
 # Save RCC results
 
 # Define the output file name
-out_fname <- file.path(cca.dir, "results", sprintf("results-rcc_sw_metric_%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.RData",
+out_fname <- file.path(cca.dir, "results", sprintf("results-rcc_sw-metric-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.RData",
     sw_metric, metric, cluster, parcel, gs, fit))
 
 # Save the objects
