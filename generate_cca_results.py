@@ -22,17 +22,19 @@ gs = False
 fit = False
 
 # %%
-for sw_metric in ["amplitude"]:
 
+for sw_metric in ["density","amplitude","downslope","upslope"]:
+    
     cca_fname = (
         cca_dir
         / "results"
-        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
+        / f"results-rcc_sw_metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
     )
 
     result = pyreadr.read_r(cca_fname)
 
-    f, a = plt.subplots(cluster, 3, figsize=(5, 9))
+        
+    f, a = plt.subplots(cluster, 2, squeeze=False, figsize=(3, 9))
 
     for ii in range(cluster):
         channel_names = [x.split("_")[1] for x in result["rcc.X.loadings"].index]
@@ -48,28 +50,17 @@ for sw_metric in ["amplitude"]:
         )
         a[ii, 0].set_xlabel("")
         a[ii, 0].set_xticks([])
-        a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)], rotation=0)
+        a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0)
         info = mne.create_info(ch_names=channel_names, sfreq=1000, ch_types="eeg")
         info.set_montage("standard_1020")
 
-        plot_topomap(
-            amplitude_values, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap="jet"
-        )
-
-        sns.histplot(x=result["rcc.correlations.perms"][ii], ax=a[ii, 2])
-        a[ii, 2].axvline(
-            result["rcc.correlations"].iloc[ii].values[0],
-            color="red",
-            linestyle="--",
-            linewidth=2,
-        )
-        a[ii, 2].set_ylabel("")
-        a[ii, 2].set_xlabel("Pearson's r", fontsize=11)
-        a[ii, 2].set_yticks([])
-        a[ii, 2].tick_params(axis="x", labelsize=9)
+        plot_topomap(amplitude_values, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
 
         if ii == 0:
             a[ii, 0].set_title("Pattern Distances", fontsize=11)
             a[ii, 1].set_title(f"SW {sw_metric}", fontsize=11)
-            a[ii, 2].set_title(f"Empirical Null Distribution", fontsize=11)
+
+
+# %%
+
 # %%

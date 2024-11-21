@@ -25,9 +25,6 @@ figure_dir = (
 
 
 # %%
-
-
-# %%
 parcels = [100]
 combinations = list(itertools.product(metrics, gs_opt, fit_opt))
 
