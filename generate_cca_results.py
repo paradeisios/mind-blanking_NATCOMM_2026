@@ -14,11 +14,11 @@ bids_dir = Path("/data/project/mb_monash/bids/")
 cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
 # %%
-metric = "euclidean"
-cluster = 6
+metric = "manhattan"
+cluster = 5
 parcel = 100
 gs = True
-fit = True
+fit = False
 sw_metric = "downslope"
 # %%
 cca_fname = (
@@ -51,10 +51,10 @@ for ii in range(cluster):
     cbar.ax.tick_params(labelsize=12)  # Set tick font size
     a[ii, 0].set_xlabel("")
     a[ii, 0].set_xticks([])
-    a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0)
+    a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
+
     info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
     info.set_montage("standard_1020")
-
     plot_topomap(sw_metric_loadings, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
 
     sns.histplot(x=comp_permutations,color="grey",ax=a[ii,2])
@@ -65,13 +65,14 @@ for ii in range(cluster):
 
     if ii == 0:
         a[ii, 0].set_title("Pattern Distances", fontsize=12)
-        a[ii, 1].set_title(f"SW {sw_metric.capitalize()}", fontsize=12)
-        a[ii, 2].set_title(f"Empirical Null Distribution", fontsize=12)
+        a[ii, 1].set_title(f"SW {sw_metric.capitalize()}", fontsize=14)
+        a[ii, 2].set_title(f"Empirical Null Distribution", fontsize=14)
     
     if ii == cluster-1:
-        a[ii,2].set_xlabel("Corr(CC-SW, CC-Distance)",fontsize=12)
+        a[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=14)
+
 
 f.tight_layout()
-# %%
+
 
 # %%
