@@ -1,4 +1,4 @@
-NJOBS=60
+NJOBS=20
 
 parcels=`python ../utils/lists/list_parcel.py`
 gs=`python ../utils/lists/list_gs.py`
