@@ -4,10 +4,9 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+import arviz as az
 import pyreadr
 import mne
-from mne.channels import make_standard_montage
-from mne.viz import plot_topomap
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -38,6 +37,8 @@ for ii in range(cluster):
     patt_distance_loadings = cca_dict["rcc.Y.loadings"][ii].values
     comp_permutations = cca_dict["rcc.correlations.perms"][ii].values
     comp_correlation = cca_dict["rcc.correlations"]["rcc.correlations"][ii]
+    comp_significance = cca_dict["rcc.correlations.pvals"]["rcc.correlations.pvals"][ii]
+
 
     heatmap = sns.heatmap(
         patt_distance_loadings.reshape(-1,1),
@@ -55,10 +56,11 @@ for ii in range(cluster):
 
     info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
     info.set_montage("standard_1020")
-    plot_topomap(sw_metric_loadings, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
+    mne.viz.plot_topomap(sw_metric_loadings, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
 
     sns.histplot(x=comp_permutations,color="grey",ax=a[ii,2])
-    a[ii,2].axvline(x=comp_correlation,color="red",linestyle="--",linewidth=3)
+    color = "red" if comp_significance < .05 else "black"
+    a[ii,2].axvline(x=comp_correlation,color=color,linestyle="--",linewidth=2)
     a[ii,2].set_ylabel("")
     a[ii,2].tick_params(axis="x",labelsize=9)
     a[ii,2].set_yticks([])
