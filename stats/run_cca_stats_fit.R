@@ -7,6 +7,8 @@ suppressMessages(library(mixOmics))
 suppressMessages(library(CCP))
 
 source("./rutils/stats_helper.R")
+
+set.seed(2024)
 ###################################################################
 
 # create a parser that will accept all the parameters of analysis
@@ -85,12 +87,12 @@ for (simul in seq(nSimulations)) {
 p.vals <- sapply(1:5, function(i) {
     mean(rcc_fit$cor[i] < permutations[, i])
 })
-p.vals.fdr <- p.adjust(p.vals, method = "bonferroni")
+p.vals.adjusted <- p.adjust(p.vals, method = "bonferroni")
 
 ###################################################################
 # Format output so that it is clean and easy to output
 rcc.correlations <- rcc_fit$cor
-rcc.correlations.pvals <- p.vals.fdr
+rcc.correlations.pvals <- p.vals.adjusted
 rcc.correlations.perms <- permutations
 rcc.X.canonical <- as.matrix(X) %*% as.matrix(rcc_fit$loadings$X)
 rcc.Y.canonical <- as.matrix(Y) %*% as.matrix(rcc_fit$loadings$Y)
