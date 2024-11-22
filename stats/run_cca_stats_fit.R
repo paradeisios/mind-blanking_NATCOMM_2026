@@ -1,5 +1,6 @@
 #!/usr/bin/env Rscript
 ###################################################################
+
 suppressMessages(library(argparse))
 suppressMessages(library(tidyverse))
 suppressMessages(library(ggplot2))
@@ -38,10 +39,13 @@ sw_metric <- args$sw
 
 nSimulations <- 5000
 ###################################################################
+
 current_time <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
 print(sprintf("[%s] Starting on SW marker %s, Metric %s, Cluster %s, Fit=%s, gs=%s, Parcel=%s",
     current_time, sw_metric, metric, cluster, fit, gs, parcel))
+
 ###################################################################
+
 # create how features of Regularized Canonical Correlation Analysis (RCC)
 bids.dir <- "/data/project/mb_monash/bids/"
 
@@ -58,6 +62,7 @@ X <- cca.df[, grep(sprintf("^EEG_.*_%s", sw_metric), colnames(cca.df),
 Y <- cca.df[, paste0("P", 1:cluster)]
 
 ###################################################################
+
 # FIT RCC
 
 # hyper parameter tuning using 10-fold cross validations
@@ -90,6 +95,7 @@ p.vals <- sapply(1:5, function(i) {
 p.vals.adjusted <- p.adjust(p.vals, method = "bonferroni")
 
 ###################################################################
+
 # Format output so that it is clean and easy to output
 rcc.correlations <- rcc_fit$cor
 rcc.correlations.pvals <- p.vals.adjusted
@@ -100,6 +106,7 @@ rcc.X.loadings <- cor(X, rcc.X.canonical)
 rcc.Y.loadings <- cor(Y, rcc.Y.canonical)
 
 ###################################################################
+
 # Save RCC results
 
 # Define the output file name
