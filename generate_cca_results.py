@@ -14,11 +14,11 @@ cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
 
 # %%
 metric = "manhattan"
-cluster = 5
+cluster = 8
 parcel = 100
-gs = True
+gs = False
 fit = False
-sw_metric = "downslope"
+sw_metric = "amplitude"
 # %%
 cca_fname = (
     cca_dir
@@ -52,7 +52,7 @@ for ii in range(cluster):
     cbar.ax.tick_params(labelsize=12)  # Set tick font size
     a[ii, 0].set_xlabel("")
     a[ii, 0].set_xticks([])
-    a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
+    # a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
 
     info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
     info.set_montage("standard_1020")

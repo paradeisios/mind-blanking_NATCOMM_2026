@@ -89,7 +89,7 @@ for (simul in seq(nSimulations)) {
 }
 
 # extract p values from empirical distribution
-p.vals <- sapply(1:5, function(i) {
+p.vals <- sapply(1:cluster, function(i) {
     mean(rcc_fit$cor[i] < permutations[, i])
 })
 p.vals.adjusted <- p.adjust(p.vals, method = "bonferroni")
