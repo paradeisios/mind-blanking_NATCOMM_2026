@@ -124,7 +124,6 @@ for (c in seq(cluster)){
     emm.cont <- contrast(emm, custom, adjust = "fdr") # get fdr corrected contrasts
     res <- summary(emm.cont, infer = c(TRUE, TRUE)) # format contrasts into dataframe with confint and pvals
     res$panov <- Anova(glmm)$`Pr(>Chisq)` *  cluster # get model pval
-    res <- res[res$p.value < .05,]
     res$pattern <- c
     res$cluster <- cluster
 
