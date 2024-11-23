@@ -1,5 +1,6 @@
 # %%
 from pathlib import Path
+import itertools
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -9,11 +10,13 @@ import arviz as az
 import pyreadr
 import mne
 
-from utils.lists.list_clusters import clusters
-from utils.lists.list_fit import fit_opt
-from utils.lists.list_gs import gs_opt
 from utils.lists.list_sw_metrics import sw_metrics
+from utils.lists.list_metrics import metrics    
+from utils.lists.list_clusters import clusters
 from utils.lists.list_parcel import parcels
+from utils.lists.list_gs import gs_opt
+from utils.lists.list_fit import fit_opt
+
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -28,14 +31,15 @@ figure_dir = (
 )
 figure_dir.mkdir(parents=True, exist_ok=True)
 # %%
-metric = "manhattan"
-cluster = 8
-parcel = 100
-gs = False
-fit = False
-sw_metric = "amplitude"
+combinations = list(itertools.product(sw_metrics, metrics,clusters, parcels, gs_opt, fit_opt))
+
 # %%
-for sw_metric in sw_metrics:
+for (sw_metric, metric, cluster, parcel, gs, fit) in combinations:
+
+    gs = True if gs == "yes" else False
+    fit = True if fit == "yes" else False
+
+    print(sw_metric, metric, cluster, parcel, gs, fit)
     
     cca_fname = (
         cca_dir
@@ -112,5 +116,5 @@ for sw_metric in sw_metrics:
         bbox_inches="tight",
     )
 
-
+    plt.close(f)
 # %%
