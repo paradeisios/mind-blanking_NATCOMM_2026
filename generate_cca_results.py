@@ -8,73 +8,88 @@ import arviz as az
 import pyreadr
 import mne
 
+from utils.lists.list_clusters import clusters
+from utils.lists.list_fit import fit_opt
+from utils.lists.list_gs import gs_opt
+from utils.lists.list_sw_metrics import sw_metrics
+from utils.lists.list_parcel import parcels
+
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
-
+figure_dir = (
+    bids_dir
+    / "derivatives"
+    / "analysis"
+    / "with_subcortical"
+    / "figures"
+    / "cca"
+)
+figure_dir.mkdir(parents=True, exist_ok=True)
 # %%
 metric = "manhattan"
-cluster = 8
+cluster = 5
 parcel = 100
 gs = False
 fit = False
 sw_metric = "amplitude"
 # %%
-cca_fname = (
-    cca_dir
-    / "results"
-    / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
-)
-
-cca_dict = pyreadr.read_r(cca_fname)
-ch_names = [x.split("_")[1] for x in cca_dict["rcc.X.loadings"].index]
-
-f, a = plt.subplots(cluster, 3, squeeze=False, figsize=(7, 10))
-
-for ii in range(cluster):
-
-    sw_metric_loadings = cca_dict["rcc.X.loadings"][ii].values
-    patt_distance_loadings = cca_dict["rcc.Y.loadings"][ii].values
-    comp_permutations = cca_dict["rcc.correlations.perms"][ii].values
-    comp_correlation = cca_dict["rcc.correlations"]["rcc.correlations"][ii]
-    comp_significance = cca_dict["rcc.correlations.pvals"]["rcc.correlations.pvals"][ii]
-
-
-    heatmap = sns.heatmap(
-        patt_distance_loadings.reshape(-1,1),
-        cmap="jet",
-        ax=a[ii, 0],
-        vmax=1,
-        vmin=-1,
-        cbar_kws={"ticks": [-1, 0, 1],"shrink":.7},
+for sw_metric in sw_metrics:
+    cca_fname = (
+        cca_dir
+        / "results"
+        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
     )
-    cbar = heatmap.collections[0].colorbar  # Directly access the colorbar associated with the heatmap
-    cbar.ax.tick_params(labelsize=12)  # Set tick font size
-    a[ii, 0].set_xlabel("")
-    a[ii, 0].set_xticks([])
-    # a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
 
-    info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
-    info.set_montage("standard_1020")
-    mne.viz.plot_topomap(sw_metric_loadings, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
+    cca_dict = pyreadr.read_r(cca_fname)
+    ch_names = [x.split("_")[1] for x in cca_dict["rcc.X.loadings"].index]
 
-    sns.histplot(x=comp_permutations,color="grey",ax=a[ii,2])
-    color = "red" if comp_significance < .05 else "black"
-    a[ii,2].axvline(x=comp_correlation,color=color,linestyle="--",linewidth=2)
-    a[ii,2].set_ylabel("")
-    a[ii,2].tick_params(axis="x",labelsize=9)
-    a[ii,2].set_yticks([])
+    f, a = plt.subplots(cluster, 3, figsize=(6, 10))
 
-    if ii == 0:
-        a[ii, 0].set_title("Pattern Distances", fontsize=12)
-        a[ii, 1].set_title(f"SW {sw_metric.capitalize()}", fontsize=14)
-        a[ii, 2].set_title(f"Empirical Null Distribution", fontsize=14)
-    
-    if ii == cluster-1:
-        a[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=14)
+    for ii in range(cluster):
+
+        sw_metric_loadings = cca_dict["rcc.X.loadings"][ii].values
+        patt_distance_loadings = cca_dict["rcc.Y.loadings"][ii].values
+        comp_permutations = cca_dict["rcc.correlations.perms"][ii].values
+        comp_correlation = cca_dict["rcc.correlations"]["rcc.correlations"][ii]
+        comp_significance = cca_dict["rcc.correlations.pvals"]["rcc.correlations.pvals"][ii]
 
 
-f.tight_layout()
+        heatmap = sns.heatmap(
+            patt_distance_loadings.reshape(-1,1),
+            cmap="jet",
+            ax=a[ii, 0],
+            vmax=1,
+            vmin=-1,
+            cbar_kws={"ticks": [-1, 0, 1],"shrink":.7},
+        )
+        cbar = heatmap.collections[0].colorbar  # Directly access the colorbar associated with the heatmap
+        cbar.ax.tick_params(labelsize=12)  # Set tick font size
+        a[ii, 0].set_xlabel("")
+        a[ii, 0].set_xticks([])
+        a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
+
+        info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
+        info.set_montage("standard_1020")
+        mne.viz.plot_topomap(sw_metric_loadings, info, axes=a[ii, 1], show=False, vlim=(-1, 1), cmap='jet')
+
+        sns.histplot(x=comp_permutations,color="grey",ax=a[ii,2])
+        color = "red" if comp_significance < .05 else "black"
+        a[ii,2].axvline(x=comp_correlation,color=color,linestyle="--",linewidth=2)
+        a[ii,2].set_ylabel("")
+        a[ii,2].tick_params(axis="x",labelsize=9)
+        a[ii,2].set_yticks([])
+
+        if ii == 0:
+            a[ii, 0].set_title("Pattern Distances", fontsize=14)
+            a[ii, 1].set_title(f"SW {sw_metric.capitalize()}", fontsize=14)
+            a[ii, 2].set_title(f"Empirical Distribution", fontsize=14)
+        
+        if ii == cluster-1:
+            a[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=14)
+
+
+    f.tight_layout()
 
 
 # %%
