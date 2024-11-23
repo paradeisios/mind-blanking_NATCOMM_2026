@@ -134,13 +134,17 @@ res.df <- do.call(rbind, res.list)
 
 
 # create file to save data
-out.name <- sprintf("results_coupling_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
+out.distance.name <- sprintf("dataframe_coupling_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
     metric, cluster, parcel, gs, fit, lag)
-
+out.results.name <- sprintf("results_coupling_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
+    metric, cluster, parcel, gs, fit, lag)
+    
 out.path <- file.path(distance.dir, sprintf("parcel_%s",parcel), sprintf("gs_%s", gs), sprintf("fit_events_%s",fit), "results")
 
 if (!dir.exists(out.path)) {
     dir.create(out.path, recursive = TRUE)
 }
 # save data
-write.csv(res.df, file.path(out.path, out.name))
+write.csv(res.df, file.path(out.path, out.results.name))
+write.csv(distance.df, file.path(out.path, out.distance.name))
+
