@@ -91,5 +91,17 @@ for sw_metric in sw_metrics:
 
     f.tight_layout()
 
+    f.savefig(
+        figure_dir / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+        dpi=300,
+        bbox_inches="tight",
+    )
+    f.savefig(
+        figure_dir / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
+        format="pdf",
+        dpi=300,
+        bbox_inches="tight",
+    )
+
 
 # %%
