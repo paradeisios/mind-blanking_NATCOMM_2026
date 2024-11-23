@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 import seaborn as sns
 import arviz as az
 import pyreadr
@@ -78,8 +79,10 @@ for sw_metric in sw_metrics:
         color = "red" if comp_significance < .05 else "black"
         a[ii,2].axvline(x=comp_correlation,color=color,linestyle="--",linewidth=2)
         a[ii,2].set_ylabel("")
-        a[ii,2].tick_params(axis="x",labelsize=9)
+        a[ii,2].tick_params(axis="x",labelsize=12)
         a[ii,2].set_yticks([])
+        a[ii,2].xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.2f}"))
+
 
         if ii == 0:
             a[ii, 0].set_title("Pattern CC", fontsize=14)
