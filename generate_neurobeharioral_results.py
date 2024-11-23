@@ -144,7 +144,35 @@ for ii in range(cluster):
     ]
     annotator.set_pvalues(pvals)
     annotator.annotate()
-
+a[0, 0].annotate(
+    "a",
+    xy=(-0.1, 1.01),
+    xycoords="axes fraction",
+    annotation_clip=False,
+    size="xx-large",
+    fontweight="bold",
+)
+a[0, 1].annotate(
+    "b",
+    xy=(-0.1, 1.01),
+    xycoords="axes fraction",
+    annotation_clip=False,
+    size="xx-large",
+    fontweight="bold",
+)
+f.savefig(
+    figure_dir
+    / f"res_distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+    dpi=300,
+    bbox_inches="tight",
+)
+f.savefig(
+    figure_dir
+    / f"res_distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
+    dpi=300,
+    format="pdf",
+    bbox_inches="tight",
+)
 
 # %%
 parcels = [100]
