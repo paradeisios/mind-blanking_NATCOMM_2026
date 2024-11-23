@@ -94,9 +94,9 @@ for (c in seq(cluster)){
     glmm <- glm(formula = formula,data = distance.df, family=Gamma(link='inverse')) # fit model
     emm <- emmeans(glmm, ~mental.state * alert.state, type = "response") 
     custom <- list(
-                    'MB - MW' = rep(c(1,-1,0),4),
-                    'MB - ON' = rep(c(1,0,-1),4),
-                    'MW - ON' = rep(c(0,1,-1),4),
+                    'MINDBLANK - MINDWANDER' = rep(c(1,-1,0),4),
+                    'MINDBLANK - ONTASK' = rep(c(1,0,-1),4),
+                    'MINDWANDER - ONTASK' = rep(c(0,1,-1),4),
 
                     'ExAlert - Alert' = c(rep(-1,3),rep(1,3),rep(0,6)),
                     'ExAlert - Sleepy' = c(rep(0,3),rep(1,3),rep(0,3),rep(-1,3)),
@@ -105,21 +105,21 @@ for (c in seq(cluster)){
                     'Alert - ExSleepy' = c(rep(1,3),rep(0,3),rep(-1,3),rep(0,3)),
                     'Sleepy - ExSleepy' = c(rep(0,3),rep(0,3),rep(-1,3),rep(1,3)),
 
-                    'Alert : MB-MW' = c(1,-1, 0, rep(0,9)),
-                    'Alert : MB-ON' = c(1,0,-1,rep(0,9)),
-                    'Alert : MW-ON' = c(0,1,-1,rep(0,9)),
+                    'Alert : MINDBLANK-MINDWANDER' = c(1,-1, 0, rep(0,9)),
+                    'Alert : MINDBLANK-ONTASK' = c(1,0,-1,rep(0,9)),
+                    'Alert : MINDWANDER-ONTASK' = c(0,1,-1,rep(0,9)),
 
-                    'ExAlert : MB-MW' = c(rep(0,3),1,-1,0,rep(0,6)),
-                    'ExAlert : MB-ON' = c(rep(0,3),1,0,-1,rep(0,6)),
-                    'ExAlert : MW-ON' = c(rep(0,3),0,1,-1,rep(0,6)),
+                    'ExAlert : MINDBLANK-MINDWANDER' = c(rep(0,3),1,-1,0,rep(0,6)),
+                    'ExAlert : MINDBLANK-ONTASK' = c(rep(0,3),1,0,-1,rep(0,6)),
+                    'ExAlert : MINDWANDER-ONTASK' = c(rep(0,3),0,1,-1,rep(0,6)),
 
-                    'ExSleepy : MB-MW' = c(rep(0,6),1,-1,0,rep(0,3)),
-                    'ExSleepy : MB-ON' = c(rep(0,6),1,0,-1,rep(0,3)),
-                    'ExSleepy : MW-ON' = c(rep(0,6),0,1,-1,rep(0,3)),         
+                    'ExSleepy : MINDBLANK-MINDWANDER' = c(rep(0,6),1,-1,0,rep(0,3)),
+                    'ExSleepy : MINDBLANK-ONTASK' = c(rep(0,6),1,0,-1,rep(0,3)),
+                    'ExSleepy : MINDWANDER-ONTASK' = c(rep(0,6),0,1,-1,rep(0,3)),         
 
-                    'Sleepy : MB-MW' = c(rep(0,9),1,-1,0),
-                    'Sleepy : MB-ON' = c(rep(0,9),1,0,-1),
-                    'Sleepy : MW-ON' = c(rep(0,9),0,1,-1)
+                    'Sleepy : MINDBLANK-MINDWANDER' = c(rep(0,9),1,-1,0),
+                    'Sleepy : MINDBLANK-ONTASK' = c(rep(0,9),1,0,-1),
+                    'Sleepy : MINDWANDER-ONTASK' = c(rep(0,9),0,1,-1)
                 )  
     emm.cont <- contrast(emm, custom, adjust = "fdr") # get fdr corrected contrasts
     res <- summary(emm.cont, infer = c(TRUE, TRUE)) # format contrasts into dataframe with confint and pvals
