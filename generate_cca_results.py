@@ -35,6 +35,7 @@ fit = False
 sw_metric = "amplitude"
 # %%
 for sw_metric in sw_metrics:
+    
     cca_fname = (
         cca_dir
         / "results"
@@ -81,14 +82,14 @@ for sw_metric in sw_metrics:
         a[ii,2].set_yticks([])
 
         if ii == 0:
-            a[ii, 0].set_title("Pattern Distances", fontsize=14)
-            a[ii, 1].set_title(f"SW {sw_metric.capitalize()}", fontsize=14)
+            a[ii, 0].set_title("Pattern CC", fontsize=14)
+            a[ii, 1].set_title(f"SW CC", fontsize=14)
             a[ii, 2].set_title(f"Empirical Distribution", fontsize=14)
         
         if ii == cluster-1:
             a[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=14)
 
-
+    f.suptitle(f"SW {sw_metric.capitalize()}", fontsize=14)
     f.tight_layout()
 
     f.savefig(
