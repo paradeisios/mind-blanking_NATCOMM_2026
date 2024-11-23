@@ -5,6 +5,7 @@ import itertools
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import ptitprince as pt
 from statannotations.Annotator import Annotator
 
 from utils.io import extend_events
@@ -17,11 +18,132 @@ from utils.lists.list_lags import lags
 from utils.lists.list_items import items
 
 # %%
+color_dict = {
+    x: sns.color_palette("colorblind")[ii]
+    for ii, x in enumerate(
+        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
+    )
+}
+alert_order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
+mental_order = ["ONTASK", "MINDWANDER", "MINDBLANK"]
+
+# %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 distances_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
 figure_dir = (
     bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "distances"
 )
+
+# %%
+metric = "manhattan"
+cluster = 5
+parcel = 100
+gs = False
+fit = False
+lag = 0
+# %%
+distance_df_fname = (
+    distances_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / "results"
+    / f"dataframe_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+)
+
+distance_results_fname = (
+    distances_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / "results"
+    / f"results_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+)
+
+distance_df = pd.read_csv(distance_df_fname)
+results_df = pd.read_csv(distance_results_fname)
+
+f, a = plt.subplots(cluster, 2, figsize=(10, 12))
+
+for ii in range(cluster):
+
+    ################# ALERT PLOTS ###########################
+    alert_dict = {
+        "data": distance_df,
+        "x": "alert.state",
+        "y": f"P{ii+1}",
+        "order": alert_order,
+    }
+    pt.RainCloud(
+        **alert_dict,
+        ax=a[ii, 0],
+        edgecolor="white",
+        jitter=1,
+        bw=0.7,
+        width_viol=0.5,
+        palette=color_dict,
+    )
+
+    a[ii, 0].set_ylabel(f"Distance from P{ii+1}", fontsize=12)
+    a[ii, 0].set_xlabel("")
+
+    cluster_alert_pvals_df = results_df.loc[
+        (~results_df["contrast"].str.contains(":"))
+        & (results_df["pattern"] == ii + 1)
+        & (results_df["contrast"].str.contains("|".join(alert_order)))
+    ]
+    pairs = [
+        (x.split(" - ")[0], x.split(" - ")[1])
+        for x in cluster_alert_pvals_df["contrast"].values
+    ]
+    annotator = Annotator(a[ii, 0], pairs, **alert_dict)
+    annotator.configure(test=None, text_format="simple", hide_non_significant=True)
+    pvals = [
+        x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
+        for _, x in cluster_alert_pvals_df.iterrows()
+    ]
+    annotator.set_pvalues(pvals)
+    annotator.annotate()
+    ################# MENTAL PLOTS ###########################
+    mental_dict = {
+        "data": distance_df,
+        "x": "mental.state",
+        "y": f"P{ii+1}",
+        "order": mental_order,
+    }
+
+    pt.RainCloud(
+        **mental_dict,
+        ax=a[ii, 1],
+        edgecolor="white",
+        jitter=1,
+        bw=0.5,
+        width_viol=0.5,
+        palette=color_dict,
+    )
+
+    a[ii, 1].set_ylabel("")
+    a[ii, 1].set_xlabel("")
+    a[ii, 1].set_xticklabels(["ONTASK", "OFFTASK", "BLANK"])
+
+    cluster_mental_pvals_df = results_df.loc[
+        (~results_df["contrast"].str.contains(":"))
+        & (results_df["pattern"] == ii + 1)
+        & (results_df["contrast"].str.contains("|".join(mental_order)))
+    ]
+
+    pairs = [
+        (x.split(" - ")[0], x.split(" - ")[1])
+        for x in cluster_mental_pvals_df["contrast"].values
+    ]
+    annotator = Annotator(a[ii, 1], pairs, **mental_dict)
+    annotator.configure(test=None, text_format="simple", hide_non_significant=True)
+    pvals = [
+        x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
+        for _, x in cluster_mental_pvals_df.iterrows()
+    ]
+    annotator.set_pvalues(pvals)
+    annotator.annotate()
 
 
 # %%
