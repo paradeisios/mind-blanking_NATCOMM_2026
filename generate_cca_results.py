@@ -29,7 +29,7 @@ figure_dir = (
 figure_dir.mkdir(parents=True, exist_ok=True)
 # %%
 metric = "manhattan"
-cluster = 5
+cluster = 8
 parcel = 100
 gs = False
 fit = False
@@ -56,7 +56,6 @@ for sw_metric in sw_metrics:
         comp_correlation = cca_dict["rcc.correlations"]["rcc.correlations"][ii]
         comp_significance = cca_dict["rcc.correlations.pvals"]["rcc.correlations.pvals"][ii]
 
-
         heatmap = sns.heatmap(
             patt_distance_loadings.reshape(-1,1),
             cmap="jet",
@@ -69,7 +68,13 @@ for sw_metric in sw_metrics:
         cbar.ax.tick_params(labelsize=12)  # Set tick font size
         a[ii, 0].set_xlabel("")
         a[ii, 0].set_xticks([])
-        a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
+
+        if cluster <= 6:
+            a[ii, 0].set_yticklabels([f"P{x+1}" for x in range(cluster)],rotation=0,fontsize=14)
+        else:
+            yticks = a[ii, 0].get_yticks()
+            ytick_labels = [f"P{int(x)+1}" for x in yticks]
+            a[ii, 0].set_yticklabels(ytick_labels, rotation=0, fontsize=14)
 
         info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
         info.set_montage("standard_1020")
@@ -92,7 +97,7 @@ for sw_metric in sw_metrics:
         if ii == cluster-1:
             a[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=14)
 
-    f.suptitle(f"SW {sw_metric.capitalize()}", fontsize=14)
+    f.suptitle(f"SW={sw_metric.capitalize()}, Metric={metric.capitalize()}, Fit={fit}, GS={gs} ", fontsize=14)
     f.tight_layout()
 
     f.savefig(
