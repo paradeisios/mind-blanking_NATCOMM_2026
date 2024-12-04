@@ -41,10 +41,9 @@ parcel = 100
 lag = 0
 gs = False
 fit = False
-item = "alert"
 
 # %%
-df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit, item)
+df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit)
 
 pvals_file = list(
     global_signal_dir.glob(

@@ -112,7 +112,8 @@ emm.cont <- contrast(emm,custom,adjust = 'fdr')
 res <- summary(emm.cont, infer = c(TRUE, TRUE))
 
 # create file to save data
-out.name <- sprintf("results_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
+res.name <- sprintf("results_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
+data.name <- sprintf("dataframe_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
 
 out.path <- file.path(bids.dir, 
                       sprintf("parcel_%s",parcel), 
@@ -124,5 +125,6 @@ if (!dir.exists(out.path)) {
     dir.create(out.path, recursive = TRUE)
 }
 # save data
-write.csv(res, file.path(out.path, out.name))
+write.csv(res, file.path(out.path, res.name))
 
+write.csv(gs.df, file.path(out.path, data.name))
