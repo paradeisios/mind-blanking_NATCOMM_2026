@@ -1,0 +1,13 @@
+Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+6	:	1733338946.883	    45.916	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=2
+3	:	1733338946.873	    46.277	0	92	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=2
+4	:	1733338946.876	    46.440	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=0
+5	:	1733338946.879	    47.559	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=1
+10	:	1733338946.896	    47.706	0	94	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=0
+1	:	1733338946.866	    47.876	0	92	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=0
+2	:	1733338946.870	    48.243	0	92	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=1
+9	:	1733338946.892	    49.090	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=2
+11	:	1733338946.904	    50.029	0	94	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=1
+7	:	1733338946.886	    51.250	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=0
+12	:	1733338946.917	    52.549	0	94	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=2
+8	:	1733338946.889	    57.291	0	93	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=1

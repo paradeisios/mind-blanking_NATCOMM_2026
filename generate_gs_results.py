@@ -43,39 +43,135 @@ gs = False
 fit = False
 
 # %%
-df = load_and_clean_gs_data(global_signal_dir, parcel, gs, fit)
+data_fname = (
+    global_signal_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / "results"
+    / f"dataframe_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+)
 
-pvals_file = list(
-    global_signal_dir.glob(
-        f"**/results_amp-per-{item}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-    )
-)[0]
+pval_fname = (
+    global_signal_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / "results"
+    / f"results_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+)
 
-pvals_df = pd.read_csv(pvals_file)
+data_df = pd.read_csv(data_fname)
+pval_df = pd.read_csv(pval_fname)
+
 
 # %%
-order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
+color_dict = {
+    x: sns.color_palette("colorblind")[ii]
+    for ii, x in enumerate(
+        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
+    )
+}
+alert_order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
+mental_order = ["ONTASK", "MINDWANDER", "MINDBLANK"]
 
-f, a = plt.subplots(figsize=(10, 6))
+# %%
+f, a = plt.subplots(1, 2, figsize=(12, 5))
+plt.subplots_adjust(left=0.1, right=0.95, wspace=0.1)
 
-plot_dict = {
-    "data": df.groupby(["subj_ID", "run_ID", "state"])["global_signal_amplitude"]
+alert_plot_dict = {
+    "data": data_df.groupby(["subj_ID", "alert.state"])["global_signal_amplitude"]
     .mean()
     .reset_index(),
-    "x": "state",
+    "x": "alert.state",
     "y": "global_signal_amplitude",
-    "order": order,
+    "order": alert_order,
 }
+
+mental_plot_dict = {
+    "data": data_df.groupby(["subj_ID", "mental.state"])["global_signal_amplitude"]
+    .mean()
+    .reset_index(),
+    "x": "mental.state",
+    "y": "global_signal_amplitude",
+    "order": mental_order,
+}
+
+####################################################################################################
+####################################################################################################
+####################################################################################################
+
 pt.RainCloud(
-    **plot_dict,
-    ax=a,
+    **alert_plot_dict,
+    ax=a[0],
     edgecolor="white",
     jitter=1,
     bw=1,
     width_viol=1,
     palette=color_dict,
 )
-sns.pointplot(**plot_dict, color="black", ax=a)
+sns.pointplot(**alert_plot_dict, color="black", ax=a[0])
+
+pt.RainCloud(
+    **mental_plot_dict,
+    ax=a[1],
+    edgecolor="white",
+    jitter=1,
+    bw=1,
+    width_viol=1,
+    palette=color_dict,
+)
+sns.pointplot(**mental_plot_dict, color="black", ax=a[1])
+
+a[0].set_xlabel("")
+a[0].set_ylabel("Global Signal Amplitude", fontsize=14)
+a[0].tick_params(axis="both", labelsize=14)
+a[0].set_xlim(a[0].get_xlim()[0] - 0.3, a[0].get_xlim()[1] - 0.3)
+
+a[1].set_xlabel("")
+a[1].set_ylabel("")
+a[1].set_xticklabels(["ONTASK", "OFFTASK", "BLANK"])
+a[1].tick_params(axis="both", labelsize=14)
+a[1].set_xlim(a[1].get_xlim()[0] - 0.3, a[1].get_xlim()[1] - 0.3)
+
+
+####################################################################################################
+####################################################################################################
+####################################################################################################
+
+
+alert_pvals_df = pval_df[
+    ~pval_df["contrast"].str.contains(":")
+    & pval_df["contrast"].str.contains("|".join(alert_order))
+]
+alert_pairs = [
+    (x.split(" - ")[0], x.split(" - ")[1]) for x in alert_pvals_df["contrast"].values
+]
+alert_pvals = alert_pvals_df["p.value"].values
+
+annotator = Annotator(a[0], alert_pairs, **alert_plot_dict)
+annotator.configure(test=None, text_format="simple", hide_non_significant=True)
+annotator.set_pvalues(alert_pvals)
+annotator.annotate()
+
+
+mental_pvals_df = pval_df[
+    ~pval_df["contrast"].str.contains(":")
+    & pval_df["contrast"].str.contains("|".join(mental_order))
+]
+mental_pairs = [
+    (x.split(" - ")[0], x.split(" - ")[1]) for x in mental_pvals_df["contrast"].values
+]
+mental_pvals = mental_pvals_df["p.value"].values
+
+
+annotator = Annotator(a[0], mental_pairs, **mental_plot_dict)
+annotator.configure(test=None, text_format="simple", hide_non_significant=True)
+annotator.set_pvalues(mental_pvals)
+annotator.annotate()
+
+# %%
+f.tight_layout()
 
 pairs = [(x.split(" - ")[0], x.split(" - ")[1]) for x in pvals_df["contrast"].values]
 
