@@ -12,7 +12,6 @@ from utils.lists.list_parcel import parcels
 from utils.lists.list_lags import lags
 from utils.lists.list_gs import gs_opt
 from utils.lists.list_fit import fit_opt
-from utils.lists.list_items import items
 from utils.io import load_and_clean_gs_data
 
 # %%
