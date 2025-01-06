@@ -35,12 +35,12 @@ figure_dir = (
 )
 
 # %%
-metric = "manhattan"
+metric = "euclidean"
 cluster = 5
 parcel = 100
 gs = False
 fit = False
-lag = 0
+lag = 2
 # %%
 distance_df_fname = (
     distances_dir
@@ -190,7 +190,7 @@ for item in items:
         else ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
     )
     xticks = (
-        ["ONTASK", "OFFTASK", "BLANK"]
+        ["ON", "OFF", "BLANK"]
         if item == "mental"
         else ["EXALERT", "ALERT", "SLEEPY", "EXSLEEPY"]
     )
@@ -209,63 +209,43 @@ for item in items:
                 fit = True if fit == "yes" else False
                 gs = True if gs == "yes" else False
 
-                f, a = plt.subplots(len(clusters), max(clusters), figsize=(16, 10))
+                f, a = plt.subplots(len(clusters), max(clusters), figsize=(16, 14))
 
                 used_indices = []
 
                 for ii, cluster in enumerate(clusters):
 
-                    distance_file = (
+                    distance_df_fname = (
                         distances_dir
                         / f"parcel_{parcel}"
                         / f"gs_{gs}"
                         / f"fit_events_{fit}"
-                        / f"distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.tsv.gz"
+                        / "results"
+                        / f"dataframe_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
                     )
 
-                    distance_df = pd.read_csv(distance_file, sep="\t")
+                    distance_results_fname = (
+                        distances_dir
+                        / f"parcel_{parcel}"
+                        / f"gs_{gs}"
+                        / f"fit_events_{fit}"
+                        / "results"
+                        / f"results_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+                    )
+                    distance_df = pd.read_csv(distance_df_fname)
+                    results_df = pd.read_csv(distance_results_fname)
 
                     for centroid in range(cluster):
-                        centroid_df = distance_df.copy().query(
-                            f"centroid == 'P{centroid+1}'"
-                        )
-                        centroid_df.loc[:, "report"] = centroid_df[f"{item}"].str.split(
-                            "_", expand=True
-                        )[0]
-                        centroid_df = centroid_df.replace(
-                            {"report": {"NORECALL": "MINDBLANK"}}
-                        ).reset_index()
-                        extended_array, time_array = extend_events(
-                            df=centroid_df,
-                            events_column="report",
-                            how_many=6,
-                            lag=lag,
-                            extend=0,
-                        )
-                        centroid_df["state"] = extended_array
-                        centroid_df = centroid_df.query('state != "-1"')
-
-                        pvals_file = (
-                            distances_dir
-                            / f"parcel_{parcel}"
-                            / f"gs_{gs}"
-                            / f"fit_events_{fit}"
-                            / "results"
-                            / f"results_distances-item-{item}_metric-{metric}_cluster-{cluster}_centroid-{centroid+1}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-                        )
-                        pvals_df = pd.read_csv(pvals_file)
-
-                        plot_df = (
-                            centroid_df.groupby(["subj_ID", "state"])[f"{metric}"]
-                            .mean()
-                            .reset_index()
-                        )
 
                         plot_dict = {
-                            "data": plot_df,
-                            "x": "state",
-                            "y": f"{metric}",
-                            "order": order,
+                            "data": distance_df.groupby(["subj_ID", f"{item}.state"])[
+                                f"P{centroid+1}"
+                            ]
+                            .mean()
+                            .reset_index(),
+                            "x": f"{item}.state",
+                            "y": f"P{centroid+1}",
+                            "order": alert_order if item == "alert" else mental_order,
                         }
 
                         sns.stripplot(
@@ -279,18 +259,24 @@ for item in items:
                             ax=a[ii, centroid],
                         )
 
+                        cluster_pvals_df = results_df.loc[
+                            (~results_df["contrast"].str.contains(":"))
+                            & (results_df["pattern"] == centroid + 1)
+                            & (
+                                results_df["contrast"].str.contains(
+                                    "|".join(
+                                        alert_order if item == "alert" else mental_order
+                                    )
+                                )
+                            )
+                        ]
                         pairs = [
                             (x.split(" - ")[0], x.split(" - ")[1])
-                            for x in pvals_df["contrast"].values
+                            for x in cluster_pvals_df["contrast"].values
                         ]
-                        annotator = Annotator(
-                            a[ii, centroid], pairs, verbose=0, **plot_dict
-                        )
+                        annotator = Annotator(a[ii, centroid], pairs, **plot_dict)
                         annotator.configure(
-                            test=None,
-                            text_format="simple",
-                            hide_non_significant=True,
-                            fontsize=8,
+                            test=None, text_format="simple", hide_non_significant=True
                         )
                         pvals = [
                             (
@@ -298,7 +284,7 @@ for item in items:
                                 if (x["p.value"] < 0.05) and (x["panov"] < 0.05)
                                 else 1
                             )
-                            for _, x in pvals_df.iterrows()
+                            for _, x in cluster_pvals_df.iterrows()
                         ]
                         annotator.set_pvalues(pvals)
                         annotator.annotate()
@@ -339,3 +325,5 @@ for item in items:
                 )
 
                 plt.close(f)
+
+# %%

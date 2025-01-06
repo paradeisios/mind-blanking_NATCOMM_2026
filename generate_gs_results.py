@@ -173,6 +173,17 @@ annotator.configure(
 annotator.set_pvalues(mental_pvals)
 annotator.annotate()
 
+f.savefig(
+    figure_dir / f"figure_gs_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+    dpi=300,
+    bbox_inches="tight",
+)
+f.savefig(
+    figure_dir / f"figure_gs_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
+    format="pdf",
+    dpi=300,
+    bbox_inches="tight",
+)
 
 # %%
 ####################################################################################################
