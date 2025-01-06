@@ -106,6 +106,7 @@ for tpoint in range(phi.shape[1]):
     Patterns = np.concatenate(
         (Patterns, patt[idx].reshape((len(patt[idx]), 1))), axis=1
     )
+    subj_pointer.append(subject)
 # %%
 
 Patterns = Patterns[:, 1:]
@@ -130,6 +131,6 @@ end = time.time()
 
 iso_format_time = datetime.now().isoformat()
 print(
-    f"{iso_format_time} --- Finished {subject}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
+    f"{iso_format_time} --- Finished RS {subject}, Parcel {parcel}, GS {gs}, Fit {fit} --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
 # %%

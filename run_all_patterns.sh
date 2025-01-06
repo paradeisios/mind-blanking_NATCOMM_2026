@@ -23,7 +23,7 @@ echo "Starting work at $(date --iso-8601=minutes)"
 if [[ $REPLY =~ ^[Yy]$ ]]
 then
     echo "Starting work at $(date --iso-8601=minutes)"
-    parallel -j $NJOBS --joblog ./jobs/job_patterns.log  --resume --resume-failed --tag --delay 0 python run_patterns.py --subject={1}  --parcel={2} --gs={3} --fit={4}  ::: $subjects ::: $parcels ::: $gs ::: $fit 
+    parallel -j $NJOBS --joblog ./jobs/job_patterns.log  --resume --resume-failed --tag --delay 0 python rs_analysis/run_patterns.py --subject={1}  --parcel={2} --gs={3} --fit={4}  ::: $subjects ::: $parcels ::: $gs ::: $fit 
     echo "Finished work at $(date --iso-8601=minutes)"
 
 fi

@@ -1,3 +1,3 @@
-fit_opt = ["yes", "no"]
+fit_opt = ["no"]
 for fit in fit_opt:
     print(fit)
