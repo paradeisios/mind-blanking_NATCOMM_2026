@@ -138,22 +138,16 @@ def load_mat_patterns(pattern_dir, parcel, gs, fit, rest=False):
             else:
                 data_dict[key].append(mat[key])
 
-        for key in data_dict.keys():
-            if len(data_dict[key]) != 38:
-                raise ValueError(
-                    f"Expected array of 38 items, instead key={key}, gs={gs}, fit={fit} yielded {len(data_dict[key])} items"
-                )
+    for key in data_dict.keys():
+        data_dict[key] = np.concatenate(data_dict[key], axis=0)
 
-        for key in data_dict.keys():
-            data_dict[key] = np.concatenate(data_dict[key], axis=0)
+    len_patterns = data_dict["patterns"].shape[0]
 
-        len_patterns = data_dict["patterns"].shape[0]
-
-        for key in data_dict.keys():
-            if data_dict[key].shape[0] != len_patterns:
-                raise ValueError(
-                    f"Pattern shape = {data_dict['patterns'].shape}, {key} shape = {data_dict[key]} = {data_dict[key].shape[0] }"
-                )
+    for key in data_dict.keys():
+        if data_dict[key].shape[0] != len_patterns:
+            raise ValueError(
+                f"Pattern shape = {data_dict['patterns'].shape}, {key} shape = {data_dict[key]} = {data_dict[key].shape[0] }"
+            )
 
     return data_dict
 

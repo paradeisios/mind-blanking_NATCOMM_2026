@@ -74,7 +74,7 @@ kmeans_dir.mkdir(parents=True, exist_ok=True)
 
 # %%
 # if you only have subjective files, merge them, then delete the individual ones
-data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
+data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit, rest=True)
 # %%
 # load metric
 metric_func = get_kmeans_metric(metric_name=metric, return_function=False)

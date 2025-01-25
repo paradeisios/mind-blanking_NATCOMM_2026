@@ -31,3 +31,23 @@ fix_parser <- function(x){
     return('False')
   }
 }
+
+
+# Define the custom summary function with rounding
+describe_variable <- function(x) {
+
+  desc <- data.frame(
+    Mean = round(mean(x, na.rm = TRUE), 3),
+    Median = round(median(x, na.rm = TRUE), 3),
+    Min = round(min(x, na.rm = TRUE), 3),
+    Max = round(max(x, na.rm = TRUE), 3),
+    Variance = round(var(x, na.rm = TRUE), 3),
+    SD = round(sd(x, na.rm = TRUE), 3),
+    IQR1 = round(quantile(x, 0.25, na.rm = TRUE), 3),
+    IQR3 = round(quantile(x, 0.75, na.rm = TRUE), 3),
+    Skewness = round(skewness(x, na.rm = TRUE), 3),
+    Kurtosis = round(kurtosis(x, na.rm = TRUE), 3)
+  )
+
+  return(desc)
+}

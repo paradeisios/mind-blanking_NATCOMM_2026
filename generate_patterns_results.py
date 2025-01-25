@@ -22,7 +22,7 @@ from utils.lists.list_metrics import metrics
 from utils.lists.list_clusters import clusters
 
 # %%
-bids_dir = Path("/data/project/mb_monash/bids/")
+bids_dir = Path("/data/project/mb_monash/bids/rest")
 atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018" / "with_subcortical"
 pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patterns"
 kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmeans"
@@ -34,12 +34,9 @@ figure_dir = (
 parcel = 100
 fit = False
 gs = False
-metric = "manhattan"
+metric = "euclidean"
 cluster = 5
-
 atlas = list(atlas_dir.glob(f"*{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"))[0]
-atlas_img = nb.load(atlas)
-atlas_coords = plotting.find_parcellation_cut_coords(atlas_img)
 
 # %%
 kmeans_file = (
@@ -51,24 +48,21 @@ kmeans_file = (
 )
 
 mat = sio.loadmat(kmeans_file, simplify_cells=True)
-data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
+data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit, rest=True)
 
 labels_df = pd.DataFrame(
     {
         "subject_ID": data_dict["subj_pointer"],
-        "run_ID": data_dict["run_pointer"],
         "labels": mat["sorted_labels"],
     }
 )
 
 label_counts = (
-    labels_df.groupby(["subject_ID", "run_ID", "labels"])
-    .size()
-    .reset_index(name="count")
+    labels_df.groupby(["subject_ID", "labels"]).size().reset_index(name="count")
 )
-total_counts = label_counts.groupby(["subject_ID", "run_ID"])["count"].transform("sum")
+total_counts = label_counts.groupby(["subject_ID"])["count"].transform("sum")
 label_counts["proportion"] = label_counts["count"] / total_counts
-label_proportions = label_counts[["subject_ID", "run_ID", "labels", "proportion"]]
+label_proportions = label_counts[["subject_ID", "labels", "proportion"]]
 
 label_proportions.to_csv(
     kmeans_dir
@@ -109,23 +103,7 @@ a[-1].set_ylabel("Proportion", fontsize=13)
 a[-1].tick_params(axis="both", which="major", labelsize=13)
 
 f.tight_layout()
-# %%
-for ii in range(cluster):
 
-    patterns = mat["sorted_centers"][ii]
-    patterns_matrix = vector_to_matrix(patterns, parcel, add_subcortical=True)
-    order = load_order_file(atlas_dir, parcel, add_subcortical=True)
-    ordered_pattern, lims, inds, plot_names = reorder_patterns(patterns_matrix, order)
-
-    plotting.plot_connectome(
-        ordered_pattern,
-        atlas_coords,
-        edge_threshold="99%",
-        display_mode="z",
-        edge_cmap="RdBu_r",
-        edge_vmin=-0.7,
-        edge_vmax=0.7,
-    )
 
 # %%
 f, a = plt.subplots(figsize=(7, 5))
@@ -168,28 +146,27 @@ for iter, (metric, parcel, gs, fit) in enumerate(combinations):
         )
 
         mat = sio.loadmat(kmeans_file, simplify_cells=True)
-        data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit)
+        data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit, rest=True)
 
         labels_df = pd.DataFrame(
             {
                 "subject_ID": data_dict["subj_pointer"],
-                "run_ID": data_dict["run_pointer"],
                 "labels": mat["sorted_labels"],
             }
         )
 
         label_counts = (
-            labels_df.groupby(["subject_ID", "run_ID", "labels"])
-            .size()
-            .reset_index(name="count")
+            labels_df.groupby(["subject_ID", "labels"]).size().reset_index(name="count")
         )
-        total_counts = label_counts.groupby(["subject_ID", "run_ID"])[
+        total_counts = label_counts.groupby(
+            [
+                "subject_ID",
+            ]
+        )[
             "count"
         ].transform("sum")
         label_counts["proportion"] = label_counts["count"] / total_counts
-        label_proportions = label_counts[
-            ["subject_ID", "run_ID", "labels", "proportion"]
-        ]
+        label_proportions = label_counts[["subject_ID", "labels", "proportion"]]
 
         label_proportions.to_csv(
             kmeans_dir
