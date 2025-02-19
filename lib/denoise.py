@@ -2,16 +2,24 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import nibabel as nb
-from scipy.special import legendre
-from scipy.signal import detrend
-from scipy.stats import pearsonr
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+import nibabel as nb
+from nilearn.glm.first_level import compute_regressor
+from scipy.special import legendre
+from scipy.signal import detrend
+
 
 def create_design_matrix(
-    subject_list, run_list, confounds_file, desmat_dir, regress_gs=False, remove_first=5
+    fname_template,
+    confounds_file,
+    denoise_dir,
+    TR,
+    remove_first,
+    remove_gs,
+    remove_task,
+    events_file,
 ):
 
     # load confounds
@@ -63,7 +71,7 @@ def create_design_matrix(
         "white_matter_derivative1_power2",
     ]
 
-    if regress_gs:
+    if remove_gs:
         tissue_params += [
             "global_signal",
             "global_signal_derivative1",
@@ -74,31 +82,68 @@ def create_design_matrix(
     tissue_df = confounds_df[tissue_params]
     standardized_tissue_df = tissue_df.apply(lambda x: (x - x.mean()) / x.std())
 
-    # create dataframe and remove first 5
+    # create dataframe
     desmat_df = pd.concat(
         [term_df, standardized_realign_df, outlier_df, standardized_tissue_df], axis=1
-    ).iloc[remove_first:, :]
+    )
+    # remove the first scans
+    desmat_df = desmat_df.iloc[remove_first:, :]
+
+    if remove_task and (events_file != None):
+        # load data
+        events = pd.read_csv(events_file, sep="\t")
+        # adjust timing to ensure that onsets reflect removed first scans
+        events["onset"] = events["onset"] - remove_task * TR
+        # remove an non-positive event onsets as they occur too early after scan removal
+        events = events.query("onset > 0")
+        # create an array to be use to create regressor timed at TR
+        frame_times = np.arange(desmat_df.shape[0]) * TR
+        # remove periods of alertness / mental states
+        exclude_trials = [
+            "ONTASK",
+            "MINDWANDER",
+            "MINDBLANK",
+            "NORECALL",
+            "Alert",
+            "ExAlert",
+            "Sleepy",
+            "ExSleepy",
+        ]
+        events = events[~events["trial_type"].isin(exclude_trials)]
+
+        # loop over every trial_type, create the regressor and save it
+        event_dict = {}
+        for regressor_name, group in events.groupby("trial_type"):
+            mat = np.array(
+                [group.onset, group.duration, np.ones_like(group.onset.values)]
+            )
+            tmp, _ = compute_regressor(
+                mat, hrf_model="glover", frame_times=frame_times, min_onset=0
+            )
+            event_dict[regressor_name] = tmp.flatten()
+
+        # create regressor dataframe
+        task_regressor_df = pd.DataFrame(event_dict)
+
+        # there is an index mismatch between the desmat_df, which starts counting from 3:
+        # and the task regressor df, which removes indices marked as menta state / alertness level
+        # this fixes this i hope ?
+        desmat_df.reset_index(drop=True, inplace=True)
+        task_regressor_df.reset_index(drop=True, inplace=True)
+
+        # concatenate dataframes
+        desmat_df = pd.concat([task_regressor_df, desmat_df], axis=1, ignore_index=True)
 
     # create storage
-    desmat_out_dir = desmat_dir / subject_list
+    desmat_out_dir = denoise_dir / "desmat"
     desmat_out_dir.mkdir(exist_ok=True, parents=True)
 
     # save dataframe
     desmat_out_name = (
         desmat_out_dir
-        / f"{subject_list}_run-{run_list}_regress_gs-{regress_gs}_desmat.txt"
+        / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_desmat.txt"
     )
     np.savetxt(desmat_out_name, desmat_df.values)
-
-    # #save plot
-    # desmat_out_figname = (
-    #     desmat_out_dir
-    #     / f"{subject_list}_run-{run_list}_regress_gs-{regress_gs}_desmat.png"
-    #     )
-    # f, a = plt.subplots(figsize=(10, 8))
-    # sns.heatmap(desmat_df, cmap="viridis", ax=a)
-    # f.savefig(desmat_out_figname)
-    # plt.close(f)
 
     return desmat_df, desmat_out_name
 

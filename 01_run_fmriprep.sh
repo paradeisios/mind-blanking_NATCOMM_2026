@@ -6,9 +6,9 @@ output_dir=${bids_root_dir}/derivatives/fmriprep
 output_space=MNI152NLin2009cAsym
 resolution=res-2
 
-for subj in $(ls $bids_root_dir | grep "^sub")
-do
-
+# for subj in $(ls $bids_root_dir | grep "^sub")
+# do
+subj=sub-206
 fmriprep-docker $bids_root_dir $output_dir participant \
 --participant-label $subj \
 --fs-license-file=${bids_root_dir}/derivatives/licenses/license.txt \
