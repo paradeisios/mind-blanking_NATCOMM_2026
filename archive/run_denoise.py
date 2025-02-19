@@ -33,7 +33,7 @@ subject_list_full = sorted(
     [x.name for x in bids_dir.glob("*") if x.name.startswith("sub") and x.is_dir()]
 )
 
-atlas_list = [600]
+atlas_list = [100]
 
 TR = 1.56
 
@@ -227,13 +227,7 @@ for subject_list in subject_list_full:
     )
     denoise_wf.run(plugin="MultiProc", plugin_args={"n_procs": 2})
 
-    shutil.rmtree((deriv_dir / "denoise_wf"), ignore_errors=False, onerror=None)
+    # shutil.rmtree((deriv_dir / "denoise_wf"), ignore_errors=False, onerror=None)
 
-    if not fsl:
-        shutil.rmtree(
-            (deriv_dir / "first_level" / f"{subject_list[0]}"),
-            ignore_errors=False,
-            onerror=None,
-        )
 
 # %%
