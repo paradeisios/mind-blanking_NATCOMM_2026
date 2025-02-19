@@ -1,4 +1,8 @@
-from pathlib import Path
+# author: BOULAKIS Paradeisios Alexandros
+# date: 2019-02-19
+# email: paradeisios.boulakis@uliege.be
+
+# %%
 
 import numpy as np
 import pandas as pd
@@ -11,6 +15,7 @@ from scipy.special import legendre
 from scipy.signal import detrend
 
 
+# %%
 def create_design_matrix(
     fname_template,
     confounds_file,
@@ -21,7 +26,54 @@ def create_design_matrix(
     remove_task,
     events_file,
 ):
+    """
+    Creates a design matrix for fMRI data analysis, incorporating confounds, motion parameters,
+    and task-related regressors. Optionally removes the first few scans, global signal, and task-related
+    events, and saves the final design matrix to a specified directory.
 
+    Parameters:
+    -----------
+    fname_template : str
+        The template for the output file name, used to generate the final design matrix file name.
+
+    confounds_file : str
+        Path to the confounds file (in .csv or .tsv format) that includes motion parameters, global signal,
+        tissue noise components, and other confounds.
+
+    denoise_dir : pathlib.Path
+        Directory where the denoised files are stored and where the design matrix will be saved.
+
+    TR : float
+        The repetition time (TR) of the fMRI data, used to adjust event timings and frame times.
+
+    remove_first : int
+        The number of initial scans to remove from the analysis.
+
+    remove_gs : bool
+        If True, removes global signal regressors (e.g., global signal, its derivatives, and powers).
+
+    remove_task : bool
+        If True, task-related events are incorporated into the design matrix. If False, task regressors are excluded.
+
+    events_file : str or None
+        Path to the events file (in .csv or .tsv format) containing task events. Only used if `remove_task` is True.
+        If None, task events are not included.
+
+    Returns:
+    --------
+    desmat_df : pandas.DataFrame
+        The resulting design matrix as a DataFrame, including confounds, realignment parameters,
+        task regressors (if specified), and any additional terms (e.g., demeaned/detrended BOLD data).
+
+    desmat_out_name : pathlib.Path
+        Path to the saved design matrix file.
+
+    Notes:
+    ------
+    The function also applies motion correction (realignment), detrending, and standardization to the
+    confound variables, including white matter and CSF signals, if available. The final design matrix
+    is saved in the `denoise_dir` under the specified file name template.
+    """
     # load confounds
     confounds_df = pd.read_csv(confounds_file, sep="\t")
 
@@ -149,6 +201,33 @@ def create_design_matrix(
 
 
 def bandpass_filter(signal, lowpass_freq, highpass_freq, TR):
+    """
+    Apply a bandpass filter to a 4D fMRI NIfTI image using a Fast Fourier Transform (FFT).
+
+    Parameters:
+    -----------
+    signal : str or nibabel.nifti1.Nifti1Image
+        Path to a NIfTI file or a loaded NIfTI image.
+    lowpass_freq : float
+        Upper cutoff frequency (Hz). Frequencies above this value will be removed.
+        Use 0 to disable lowpass filtering.
+    highpass_freq : float
+        Lower cutoff frequency (Hz). Frequencies below this value will be removed.
+        Use 0 to disable highpass filtering.
+    TR : float
+        Repetition time (seconds), defining the temporal resolution of the data.
+
+    Returns:
+    --------
+    nibabel.nifti1.Nifti1Image
+        The bandpass-filtered NIfTI image with the same affine and header as the input.
+
+    Notes:
+    ------
+    - The function uses a Fourier Transform to filter frequencies outside the specified range.
+    - If both `lowpass_freq` and `highpass_freq` are 0, the function returns the original data.
+    - The filtering is applied along the last axis (time) of the 4D fMRI data.
+    """
 
     # Load image if path is provided
     if isinstance(signal, nb.nifti1.Nifti1Image):
@@ -178,7 +257,38 @@ def bandpass_filter(signal, lowpass_freq, highpass_freq, TR):
 
 
 def roi_t_extract(func_img, atlas_img, zero_threshold=0.8):
+    """
+    Extracts the average time series for each Region of Interest (ROI) from a functional MRI (fMRI) image,
+    using an anatomical atlas for ROI definition. This function will average the voxel time series within
+    each ROI and discard voxels with a high proportion of zero values.
 
+    Parameters:
+    -----------
+    func_img : str or nibabel.Nifti1Image
+        The file path or NIfTI image object containing the functional MRI data (4D image: x, y, z, time).
+
+    atlas_img : str or nibabel.Nifti1Image
+        The file path or NIfTI image object containing the anatomical atlas (3D image) with ROI labels.
+
+    zero_threshold : float, optional, default=0.8
+        The proportion of zero values in a voxel's time series above which the voxel will be excluded
+        from the ROI average (voxels with more than `zero_threshold` proportion of zeros will be ignored).
+
+    Returns:
+    --------
+    roi_signal : numpy.ndarray
+        A 2D array of shape (n_ROI, n_scans), where `n_ROI` is the number of regions in the atlas
+        (excluding background) and `n_scans` is the number of time points in the functional data.
+        Each row corresponds to the average time series of a specific ROI.
+
+    Notes:
+    ------
+    - The ROI regions are defined by the unique values in the atlas image. The function assumes that
+      the atlas uses integer labels for ROIs and that the background is labeled as 0.
+    - Voxels that belong to an ROI but have a time series with too many zeros (greater than `zero_threshold`)
+      are discarded from the average calculation for that ROI.
+    - The functional image data is averaged over the voxels assigned to each ROI.
+    """
     # Load func data and atlas
     if isinstance(func_img, nb.nifti1.Nifti1Image):
         func_data = func_img.get_fdata()
@@ -231,7 +341,52 @@ def roi_t_extract(func_img, atlas_img, zero_threshold=0.8):
 def plot_denoising_QA(
     subject, run, QA_dir, roi_signal, masked_img, atlas_img, regress_gs
 ):
+    """
+    Plots Quality Assurance (QA) results for fMRI denoising, comparing the denoised ROI time series
+    with raw (unprocessed) ROI time series. The function generates two plots: one showing the denoised
+    time series for each ROI and the other comparing the distribution of Pearson correlation coefficients
+    for denoised and raw signals.
 
+    Parameters:
+    -----------
+    subject : str
+        The subject identifier (e.g., "sub-01").
+
+    run : str
+        The run identifier (e.g., "1").
+
+    QA_dir : pathlib.Path
+        The directory where the QA plots will be saved.
+
+    roi_signal : numpy.ndarray
+        A 2D array containing the denoised ROI time series (shape: n_ROI x n_scans).
+
+    masked_img : str or nibabel.Nifti1Image
+        The file path or NIfTI image object containing the masked functional MRI data (4D image: x, y, z, time).
+
+    atlas_img : str or nibabel.Nifti1Image
+        The file path or NIfTI image object containing the anatomical atlas (3D image) with ROI labels.
+
+    regress_gs : bool
+        Whether global signal regression was applied during denoising (True/False).
+
+    Returns:
+    --------
+    None
+        The function saves the QA plot as a PNG file to the specified `QA_dir`.
+
+    Notes:
+    ------
+    - The function generates two plots:
+      1. A plot of the denoised ROI time series.
+      2. A kernel density estimate (KDE) plot comparing the distribution of Pearson correlation
+         coefficients between denoised and raw signals.
+    - The Pearson correlations are computed using `estimate_pearson_per_ROI` for both the denoised
+      and raw signals, where the raw signals are extracted from the functional MRI data using the
+      `roi_t_extract` function.
+    - The output plot is saved as a PNG file named with the subject, run, and whether global signal
+      regression was applied.
+    """
     # Generate connectivity for roi signal
     denoised_correlations = estimate_pearson_per_ROI(roi_signal)
 
@@ -269,6 +424,29 @@ def plot_denoising_QA(
 
 
 def estimate_pearson_per_ROI(roi_signal):
+    """
+    Computes the Pearson correlation coefficients between different Regions of Interest (ROI) signals.
+    The input is a 2D matrix where each row corresponds to the time series of a particular ROI, and
+    each column corresponds to a specific time point in the fMRI data.
+
+    Parameters:
+    -----------
+    roi_signal : numpy.ndarray
+        A 2D array of shape (n_ROI, n_scans), where `n_ROI` is the number of regions and `n_scans` is the number
+        of time points. Each row represents the time series of a specific ROI.
+
+    Returns:
+    --------
+    correlations : numpy.ndarray
+        A 1D array containing the upper triangular Pearson correlation coefficients (excluding the diagonal)
+        between the ROI signals. The length of this array is given by n_ROI * (n_ROI - 1) / 2.
+
+    Notes:
+    ------
+    - The Pearson correlation coefficient is computed between pairs of ROI signals, yielding a symmetric correlation
+      matrix, from which the upper triangle (excluding the diagonal) is extracted and returned.
+    - The input `roi_signal` should be a 2D array where each row corresponds to the time series of a different ROI.
+    """
 
     corr_matrix = np.corrcoef(roi_signal)
     correlations = corr_matrix[np.triu_indices_from(corr_matrix, k=1)]
