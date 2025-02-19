@@ -1,0 +1,14 @@
+name: fmriprep-env
+channels:
+  - conda-forge
+  - r
+  - defaults
+dependencies:
+  - python=3.10
+  - hcc::afni
+  - ca-certificates
+  - openssl
+  - nilearn
+  - certifi
+  - pyqt
+prefix: /home/boulakispar/miniforge3/envs/fmriprep_env
