@@ -3,6 +3,7 @@
 # author: BOULAKIS Paradeisios Alexandros
 # date: 2019-02-19
 # email: paradeisios.boulakis@uliege.be
+# affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 NJOBS=24
 
