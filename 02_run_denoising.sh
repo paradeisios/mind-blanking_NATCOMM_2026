@@ -1,3 +1,5 @@
+#!/bin/bash
+
 NJOBS=24
 
 subjects=$(python ./lib/lists/list_subjects.py)
