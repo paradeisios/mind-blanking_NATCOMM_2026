@@ -1,4 +1,9 @@
 # %%
+# author: BOULAKIS Paradeisios Alexandros
+# date: 2019-02-19
+# email: paradeisios.boulakis@uliege.be
+
+# %%
 import shutil
 import time
 from argparse import ArgumentParser

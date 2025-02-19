@@ -1,24 +1,34 @@
 #!/bin/bash
 
-bids_root_dir=/data/project/mb_monash/bids
-output_dir=${bids_root_dir}/derivatives/fmriprep
+# author: BOULAKIS Paradeisios Alexandros
+# date: 2019-02-19
+# email: paradeisios.boulakis@uliege.be
 
-output_space=MNI152NLin2009cAsym
-resolution=res-2
+# paths
+BIDS_ROOT_DIR="/data/project/mb_monash/bids"
+OUTPUT_DIR="${BIDS_ROOT_DIR}/derivatives/fmriprep"
+FS_LICENSE="${BIDS_ROOT_DIR}/derivatives/licenses/license.txt"
 
-# for subj in $(ls $bids_root_dir | grep "^sub")
-# do
-subj=sub-206
-fmriprep-docker $bids_root_dir $output_dir participant \
---participant-label $subj \
---fs-license-file=${bids_root_dir}/derivatives/licenses/license.txt \
---output-spaces=${output_space}:${resolution} \
---ignore slicetiming \
---random-seed=2024 \
---n_cpus=32 \
---omp-nthreads=8 \
---mem 128GB \
---fs-no-reconall \
---n_cpus=32 \
---write-graph \
--u $( id -u )
+# params
+OUTPUT_SPACE="MNI152NLin2009cAsym"
+RESOLUTION="res-2"
+N_CPUS=32
+OMP_THREADS=8
+MEMORY="128GB"
+SEED=2024
+
+subj="sub-244"
+
+
+fmriprep-docker "$BIDS_ROOT_DIR" "$OUTPUT_DIR" participant \
+  --participant-label "$subj" \
+  --fs-license-file "$FS_LICENSE" \
+  --output-spaces "${OUTPUT_SPACE}:${RESOLUTION}" \
+  --ignore slicetiming \
+  --random-seed "$SEED" \
+  --n_cpus "$N_CPUS" \
+  --omp-nthreads "$OMP_THREADS" \
+  --mem "$MEMORY" \
+  --fs-no-reconall \
+  --write-graph \
+  -u "$(id -u)"

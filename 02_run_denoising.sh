@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# author: BOULAKIS Paradeisios Alexandros
+# date: 2019-02-19
+# email: paradeisios.boulakis@uliege.be
+
 NJOBS=24
 
 subjects=$(python ./lib/lists/list_subjects.py)
