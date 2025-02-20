@@ -23,24 +23,23 @@ SUBJECTS=$(python ./lib/lists/list_subjects.py)
 echo "Starting work at $(date --iso-8601=minutes)"
 
 for subj in $SUBJECTS; do
-  echo "Processing subject: $subj"
+    echo "Processing subject: $subj"
 
-  fmriprep-docker "$BIDS_ROOT_DIR" "$OUTPUT_DIR" participant \
-    --participant-label "$subj" \
-    --fs-license-file "$FS_LICENSE" \
-    --output-spaces "${OUTPUT_SPACE}:${RESOLUTION}" \
-    --ignore slicetiming \
-    --random-seed "$SEED" \
-    --n_cpus "$N_CPUS" \
-    --omp-nthreads "$OMP_THREADS" \
-    --mem "$MEMORY" \
-    --fs-no-reconall \
-    --write-graph \
-    -u "$(id -u)"
-    
+    fmriprep-docker "$BIDS_ROOT_DIR" "$OUTPUT_DIR" participant \
+        --participant-label "$subj" \
+        --fs-license-file "$FS_LICENSE" \
+        --output-spaces "${OUTPUT_SPACE}:${RESOLUTION}" \
+        --ignore slicetiming \
+        --random-seed "$SEED" \
+        --n_cpus "$N_CPUS" \
+        --omp-nthreads "$OMP_THREADS" \
+        --mem "$MEMORY" \
+        --fs-no-reconall \
+        --write-graph \
+        -u "$(id -u)"
+
     echo "Finished processing $subj"
 done
-
 
 echo "Finished work at $(date --iso-8601=minutes)"
 echo "All subjects processed!"

@@ -1,12 +1,14 @@
 #!/bin/bash
 
-# author: BOULAKIS Paradeisios Alexandros
-# date: 2019-02-19
-# email: paradeisios.boulakis@uliege.be
-# affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+# Author: BOULAKIS Paradeisios Alexandros
+# Date: 2019-02-19
+# Email: paradeisios.boulakis@uliege.be
+# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
+# Configuration
 NJOBS=24
 
+# Parallel parameters
 subjects=$(python ./lib/lists/list_subjects.py)
 runs=$(python ./lib/lists/list_runs.py)
 parcels=$(python ./lib/lists/list_parcels.py)
@@ -16,30 +18,31 @@ n_subjects=$(wc -w <<< "$subjects")
 n_runs=$(wc -w <<< "$runs")
 n_parcels=$(wc -w <<< "$parcels")
 n_regressions=$(wc -w <<< "$regressions")
-
-# Calculate total jobs
-total_jobs=$(( n_subjects * n_runs * n_parcels * n_regressions * n_regressions ))
+total_jobs=$((n_subjects * n_runs * n_parcels * n_regressions * n_regressions))
 
 echo "This will queue fMRI denoising for $n_subjects subjects with $n_runs runs."
 echo "Total jobs: $total_jobs"
 echo
 
+# Preview first subject's jobs to ensure you pass the correct arguments
 first_subject=$(head -n 1 <<< "$subjects")
-
 echo "Previewing jobs for subject: $first_subject"
 echo "----------------------------------------"
-parallel --dry-run python run_denoising.py --subject=$first_subject --run {1} --parcel {2} --remove-gs {3} --remove-task {4} ::: $runs ::: $parcels ::: $regressions ::: $regressions
+parallel --dry-run python run_denoising.py \
+    --subject="$first_subject" --run {1} --parcel {2} \
+    --remove-gs {3} --remove-task {4} ::: "$runs" ::: "$parcels" ::: "$regressions" ::: "$regressions"
 echo "----------------------------------------"
 
-echo "Would you run ALL jobs? Press Y/y to continue."
-read -n 1 -r
+# Confirm job execution
+read -n 1 -r -p "Would you run ALL jobs? Press Y/y to continue: "
 echo
-
 
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     echo "Starting work at $(date --iso-8601=minutes)"
     parallel -j "$NJOBS" --joblog ./jobs/denoising.log --tag --resume \
-             python run_denoising.py --subject {1} --run {2} --parcel {3} --remove-gs {4} --remove-task {5} ::: $subjects ::: $runs ::: $parcels ::: $regressions ::: $regressions
+        python run_denoising.py \
+        --subject {1} --run {2} --parcel {3} --remove-gs {4} --remove-task {5} \
+        ::: "$subjects" ::: "$runs" ::: "$parcels" ::: "$regressions" ::: "$regressions"
     echo "Finished work at $(date --iso-8601=minutes)"
 else
     echo "Job execution canceled."
