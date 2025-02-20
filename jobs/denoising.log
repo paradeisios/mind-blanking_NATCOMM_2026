@@ -1,0 +1,25 @@
+Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+10	:	1740091281.536	     9.437	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 100 --remove-gs y --remove-task n
+12	:	1740091281.543	     9.436	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 100 --remove-gs n --remove-task n
+22	:	1740091281.575	     9.408	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 400 --remove-gs y --remove-task n
+13	:	1740091281.546	     9.443	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 400 --remove-gs y --remove-task y
+17	:	1740091281.560	     9.434	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 100 --remove-gs y --remove-task y
+2	:	1740091281.508	     9.491	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 100 --remove-gs y --remove-task n
+18	:	1740091281.563	     9.440	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 100 --remove-gs y --remove-task n
+5	:	1740091281.519	     9.488	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 400 --remove-gs y --remove-task y
+14	:	1740091281.549	     9.463	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 400 --remove-gs y --remove-task n
+1	:	1740091281.504	     9.513	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 100 --remove-gs y --remove-task y
+16	:	1740091281.556	     9.466	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 400 --remove-gs n --remove-task n
+3	:	1740091281.511	     9.515	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 100 --remove-gs n --remove-task y
+7	:	1740091281.526	     9.503	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 400 --remove-gs n --remove-task y
+9	:	1740091281.533	     9.500	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 100 --remove-gs y --remove-task y
+4	:	1740091281.515	     9.530	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 100 --remove-gs n --remove-task n
+8	:	1740091281.529	     9.540	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 400 --remove-gs n --remove-task n
+11	:	1740091281.540	     9.558	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 100 --remove-gs n --remove-task y
+15	:	1740091281.553	     9.565	0	0	1	0	python run_denoising.py --subject sub-236 --run 2 --parcel 400 --remove-gs n --remove-task y
+19	:	1740091281.566	     9.584	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 100 --remove-gs n --remove-task y
+20	:	1740091281.569	     9.607	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 100 --remove-gs n --remove-task n
+21	:	1740091281.572	     9.631	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 400 --remove-gs y --remove-task y
+23	:	1740091281.578	     9.631	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 400 --remove-gs n --remove-task y
+24	:	1740091281.581	     9.638	0	0	1	0	python run_denoising.py --subject sub-236 --run 3 --parcel 400 --remove-gs n --remove-task n
+6	:	1740091281.522	     9.804	0	0	1	0	python run_denoising.py --subject sub-236 --run 1 --parcel 400 --remove-gs y --remove-task n

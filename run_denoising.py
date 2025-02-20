@@ -92,7 +92,7 @@ DENOISE_DIR.mkdir(parents=True, exist_ok=True)
 
 log_out_name = DENOISE_DIR / f"{out_name_template}-denoise.log"
 set_log_file(log_out_name)
-configure_logging()
+configure_logging(project="MONASH")
 log_versions()
 
 # %%
