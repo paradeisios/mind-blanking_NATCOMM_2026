@@ -256,9 +256,9 @@ logger.info(f"Saved ROI timeseries from {roi_out_name}")
 
 
 # %% Delete temporary folder
-# logger.info(f"Deleting temporary folder {tmp_dir} ...")
-# shutil.rmtree(tmp_dir, ignore_errors=False, onerror=None)
-# logger.info(f"Deleted temporary folder {tmp_dir}")
+logger.info(f"Deleting temporary folder {tmp_dir} ...")
+shutil.rmtree(tmp_dir, ignore_errors=False, onerror=None)
+logger.info(f"Deleted temporary folder {tmp_dir}")
 
 # %% Denoise end time
 end = time.time()
