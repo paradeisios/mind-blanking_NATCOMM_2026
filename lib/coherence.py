@@ -5,7 +5,6 @@
 # email: paradeisios.boulakis@uliege.be
 # affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
-# %%
 from scipy import signal
 import numpy as np
 import emd
@@ -18,7 +17,7 @@ def bp_filter(sig, fmin, fmax, TR, order):
     Parameters:
     -----------
     sig : ndarray
-        2D NumPy array where each row represents a separate signal, 
+        2D NumPy array where each row represents a separate signal,
         and columns represent time points.
     fmin : float
         The lower cutoff frequency of the bandpass filter (Hz).
@@ -27,7 +26,7 @@ def bp_filter(sig, fmin, fmax, TR, order):
     TR : float
         The sampling interval (time between successive samples, in seconds).
     order : int
-        The order of the Butterworth filter, which determines the steepness of 
+        The order of the Butterworth filter, which determines the steepness of
         the frequency response.
 
     Returns:
@@ -45,8 +44,8 @@ def adif(phi1, phi2):
     """
     Compute the absolute angular difference between two angles in radians.
 
-    This function calculates the smallest absolute difference between two angles 
-    while accounting for circular wrap-around at ±π. It is fully vectorized to 
+    This function calculates the smallest absolute difference between two angles
+    while accounting for circular wrap-around at ±π. It is fully vectorized to
     operate efficiently on NumPy arrays.
 
     Parameters:
@@ -68,7 +67,7 @@ def adif(phi1, phi2):
 
 def extract_first_imf(roi):
     """
-    Extract the first Intrinsic Mode Function (IMF) from a given signal using 
+    Extract the first Intrinsic Mode Function (IMF) from a given signal using
     Empirical Mode Decomposition (EMD).
 
     Parameters:
@@ -79,7 +78,7 @@ def extract_first_imf(roi):
     Returns:
     --------
     first_imf : ndarray
-        The first IMF extracted from the input signal. If extraction fails, 
+        The first IMF extracted from the input signal. If extraction fails,
         returns a zero array of the same shape as `roi`.
     """
     try:

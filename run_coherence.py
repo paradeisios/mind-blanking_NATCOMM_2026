@@ -10,53 +10,65 @@ import time
 from argparse import ArgumentParser
 
 import numpy as np
+from scipy import io as sio
 from scipy.stats import zscore
-from scipy import signal
-import scipy.io as sio
 from mne.utils import set_log_file
 
-from lib.constants import (ROI_DIR,CONN_DIR,REST_TR,TASK_TR)
-from lib.coherence import bp_filter, adif, extract_first_imf
+from lib.constants import (
+    ROI_DIR,
+    CONN_DIR,
+    TASK_TR,
+    REST_TR,
+)
+
 from lib.logger import *
 from lib.parallel import *
+from lib.coherence import *
 
-# %%
+# %% Denoise start time
 start = time.time()
 
-# %% Create a parser
+## %% Create a parser
 
-parser = ArgumentParser(description="Run fMRI denoising")
-parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
-parser.add_argument("--run", nargs=1, type=str, help="fMRI run to denoise")
-parser.add_argument(
-    "--parcel",
-    nargs=1,
-    type=int,
-    choices=[100, 200, 400, 600, 1000],
-    help="Parcellation size to use",
-)
-parser.add_argument(
-    "--remove-gs",
-    nargs=1,
-    type=str2bool,
-    help="Regress global signal (GS + 3 expansion)",
-)
-parser.add_argument(
-    "--remove-task",
-    nargs=1,
-    type=str2bool,
-    help="Create a task regressor for SART task and include it in GLM",
-)
+# parser = ArgumentParser(description="Run fMRI denoising")
+# parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
+# parser.add_argument("--run", nargs=1, type=str, help="fMRI run to denoise")
+# parser.add_argument(
+#     "--parcel",
+#     nargs=1,
+#     type=int,
+#     choices=[100, 200, 400, 600, 1000],
+#     help="Parcellation size to use",
+# )
+# parser.add_argument(
+#     "--remove-gs",
+#     nargs=1,
+#     type=str2bool,
+#     help="Regress global signal (GS + 3 expansion)",
+# )
+# parser.add_argument(
+#     "--remove-task",
+#     nargs=1,
+#     type=str2bool,
+#     help="Create a task regressor for SART task and include it in GLM",
+# )
 
-args = parser.parse_args()
 
-subject = args.subject[0] if isinstance(args.subject, list) else args.subject
-run = args.run[0] if isinstance(args.run, list) else args.run
-parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
-remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remove_gs
-remove_task = (
-    args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
-)
+# args = parser.parse_args()
+
+# subject = args.subject[0] if isinstance(args.subject, list) else args.subject
+# run = args.run[0] if isinstance(args.run, list) else args.run
+# parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+# remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remove_gs
+# remove_task = (
+#     args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
+# )
+# %%
+subject = "sub-205"
+run = 1
+parcel = 100
+remove_gs = False
+remove_task = False
 
 # %%
 TR = REST_TR if run == "rest" else TASK_TR  # use task TR only for runs, not for rest
@@ -67,18 +79,21 @@ task_name = "Rest" if run == "rest" else "gonogo"  # for template purposes
 
 # %% define output format to save space earlier
 if task_name == "Rest":
-    fname_template = f"{subject}_task-{task_name}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}"
+    fname_template = (
+        f"{subject}_task-{task_name}_desc-regressGS-{remove_gs}_nROI-{n_roi}"
+    )
 else:
     fname_template = f"{subject}_task-{task_name}_run-0{run}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}"
 
-# %%
+
 # %% Create a logger
 CONN_DIR.mkdir(parents=True, exist_ok=True)
 
 log_out_name = CONN_DIR / f"{fname_template}-coherence.log"
 set_log_file(log_out_name)
-configure_logging(project="MONASH")
+configure_logging()
 log_versions()
+
 
 # %%
 logger.info(f"Starting denoising pipeline ...")
@@ -91,7 +106,7 @@ logger.info(f"Remove global signal {remove_gs}")
 logger.info(f"Remove task events {remove_task}")
 
 # %%
-roi_file = (ROI_DIR/ f"{subject}"/ f"{fname_template}_ROI-timeseries.txt")
+roi_file = ROI_DIR / f"{subject}" / f"{fname_template}_ROI-timeseries.txt"
 logger.info(f"Loading ROI timeseries from {roi_file} ...")
 roi_sig = np.loadtxt(roi_file)
 logger.info(f"Expected {n_roi} ROI, got {roi_sig.shape[0]} ROI")
@@ -111,7 +126,9 @@ bpf_sig = sigf[:, zscore_sig.shape[1] : zscore_sig.shape[1] * 2]
 logger.info(f"Bandpass filtering finished")
 
 # %%
-logger.info(f"Applying Empirical Mode Decomposition and extracting first IMF at each ROI ...")
+logger.info(
+    f"Applying Empirical Mode Decomposition and extracting first IMF at each ROI ..."
+)
 first_imf_sig = np.array([extract_first_imf(roi) for roi in bpf_sig])
 first_imf_sig[np.isnan(first_imf_sig)] = 0
 logger.info(f"Empirical Mode Decomposition finished")
@@ -148,16 +165,16 @@ res["remove_task"] = remove_task
 res["parcel"] = parcel
 
 # %%
-# %%
 out_dir = CONN_DIR / subject
 out_dir.mkdir(parents=True, exist_ok=True)
-out_name = (out_dir / f"{fname_template}_IPC.mat")
+out_name = out_dir / f"{fname_template}_IPC.mat"
 logger.info(f"Saving mat file at {out_name}...")
 sio.savemat(out_name, mdict=res)
 logger.info(f"Saving mat finished")
 end = time.time()
-logger.info(f" Finished FC coherence pipeline --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}")
+logger.info(
+    f" Finished FC coherence pipeline --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
+)
+remove_file_logging()
 
-
-
-
+# %%

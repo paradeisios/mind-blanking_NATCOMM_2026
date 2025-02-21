@@ -92,7 +92,7 @@ DENOISE_DIR.mkdir(parents=True, exist_ok=True)
 
 log_out_name = DENOISE_DIR / f"{out_name_template}-denoise.log"
 set_log_file(log_out_name)
-configure_logging(project="MONASH")
+configure_logging()
 log_versions()
 
 # %%
@@ -265,4 +265,5 @@ end = time.time()
 logger.info(
     f"Finished denoising pipeline  --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
+remove_file_logging()
 # %%

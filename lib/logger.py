@@ -58,7 +58,7 @@ def log_versions():
     logger.info("========================")
 
 
-def configure_logging(project):
+def configure_logging():
     """
     Configures logging to output messages to both a file and stdout.
 
@@ -67,22 +67,16 @@ def configure_logging(project):
     2. Setting the log message format for `FileHandler` to include the date, log level, project name, and message.
     3. Adding a `StreamHandler` to log messages to stdout with the same format as file logging.
 
-    The log format is set to: "DATE - PROJECT - LEVEL - MESSAGE" with the date formatted as "DD/MM/YYYY HH:MM:SS".
-
-    Args:
-        project (str): The name of the project to be included in the log format (replaces "MONASH").
     """
     handlers = logger.handlers
-    output_format = "%(asctime)s - " + project + " - %(levelname)s - %(message)s"
+    output_format = "%(asctime)s - MONASH - %(levelname)s - %(message)s"
     date_format = "%d/%m/%Y %H:%M:%S"
-
     for h in handlers:
         if not isinstance(h, logging.FileHandler):
             logger.removeHandler(h)
             print(f"Removing handler {h}")
         else:
             h.setFormatter(logging.Formatter(output_format, datefmt=date_format))
-
     lh = logging.StreamHandler(WrapStdOut())
     lh.setFormatter(logging.Formatter(output_format))
     logger.addHandler(lh)
