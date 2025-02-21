@@ -21,54 +21,48 @@ from lib.constants import (
     REST_TR,
 )
 
+from lib.coherence import *
 from lib.logger import *
 from lib.parallel import *
-from lib.coherence import *
 
 # %% Denoise start time
 start = time.time()
 
 ## %% Create a parser
 
-# parser = ArgumentParser(description="Run fMRI denoising")
-# parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
-# parser.add_argument("--run", nargs=1, type=str, help="fMRI run to denoise")
-# parser.add_argument(
-#     "--parcel",
-#     nargs=1,
-#     type=int,
-#     choices=[100, 200, 400, 600, 1000],
-#     help="Parcellation size to use",
-# )
-# parser.add_argument(
-#     "--remove-gs",
-#     nargs=1,
-#     type=str2bool,
-#     help="Regress global signal (GS + 3 expansion)",
-# )
-# parser.add_argument(
-#     "--remove-task",
-#     nargs=1,
-#     type=str2bool,
-#     help="Create a task regressor for SART task and include it in GLM",
-# )
+parser = ArgumentParser(description="Run fMRI denoising")
+parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
+parser.add_argument("--run", nargs=1, type=str, help="fMRI run to denoise")
+parser.add_argument(
+    "--parcel",
+    nargs=1,
+    type=int,
+    choices=[100, 200, 400, 600, 1000],
+    help="Parcellation size to use",
+)
+parser.add_argument(
+    "--remove-gs",
+    nargs=1,
+    type=str2bool,
+    help="Regress global signal (GS + 3 expansion)",
+)
+parser.add_argument(
+    "--remove-task",
+    nargs=1,
+    type=str2bool,
+    help="Create a task regressor for SART task and include it in GLM",
+)
 
 
-# args = parser.parse_args()
+args = parser.parse_args()
 
-# subject = args.subject[0] if isinstance(args.subject, list) else args.subject
-# run = args.run[0] if isinstance(args.run, list) else args.run
-# parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
-# remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remove_gs
-# remove_task = (
-#     args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
-# )
-# %%
-subject = "sub-205"
-run = 1
-parcel = 100
-remove_gs = False
-remove_task = False
+subject = args.subject[0] if isinstance(args.subject, list) else args.subject
+run = args.run[0] if isinstance(args.run, list) else args.run
+parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remove_gs
+remove_task = (
+    args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
+)
 
 # %%
 TR = REST_TR if run == "rest" else TASK_TR  # use task TR only for runs, not for rest
