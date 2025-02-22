@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 
-# author: BOULAKIS Paradeisios Alexandros
-# date: 2019-02-19
-# email: paradeisios.boulakis@uliege.be
-# affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+# Author: stolen from RAIMONDO Federico
+# Date: 2019-02-19
+# Email: paradeisios.boulakis@uliege.be
+# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 # %%
 import sys
 import logging

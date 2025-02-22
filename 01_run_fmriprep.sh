@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# author: BOULAKIS Paradeisios Alexandros
-# date: 2019-02-19
-# email: paradeisios.boulakis@uliege.be
-# affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+# Author: BOULAKIS Paradeisios Alexandros
+# Date: 2019-02-19
+# Email: paradeisios.boulakis@uliege.be
+# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 # paths
 BIDS_ROOT_DIR="/data/project/mb_monash/bids"
@@ -21,6 +21,8 @@ SEED=2024
 SUBJECTS=$(python ./lib/lists/list_subjects.py)
 
 echo "Starting work at $(date --iso-8601=minutes)"
+
+start_time=$(date +%s)  
 
 for subj in $SUBJECTS; do
     echo "Processing subject: $subj"
@@ -41,5 +43,10 @@ for subj in $SUBJECTS; do
     echo "Finished processing $subj"
 done
 
+end_time=$(date +%s)  # Capture end time
+duration=$((end_time - start_time))
+hours=$((duration / 3600))
+minutes=$(((duration % 3600) / 60))
+
 echo "Finished work at $(date --iso-8601=minutes)"
-echo "All subjects processed!"
+echo "Total execution time: ${hours}h ${minutes}m"

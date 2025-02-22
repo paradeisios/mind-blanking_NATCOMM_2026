@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 
-# author: BOULAKIS Paradeisios Alexandros
-# date: 2019-02-19
-# email: paradeisios.boulakis@uliege.be
-# affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+# Author: BOULAKIS Paradeisios Alexandros
+# Date: 2019-02-19
+# Email: paradeisios.boulakis@uliege.be
+# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 # %%
 import time
@@ -28,7 +28,7 @@ from lib.parallel import *
 # %% Denoise start time
 start = time.time()
 
-## %% Create a parser
+# %% Create a parser
 
 parser = ArgumentParser(description="Run fMRI denoising")
 parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
@@ -64,11 +64,14 @@ remove_task = (
     args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
 )
 
+# Validate argument combinations
+if run == "rest" and remove_task:
+    parser.error("The option '--remove-task' cannot be 'True' when '--run' is 'rest'.")
+
 # %%
 TR = REST_TR if run == "rest" else TASK_TR  # use task TR only for runs, not for rest
 remove_first = 3  # remove the first three volumes
 n_roi = parcel + 32  # the total ROI = Schaefer + Tian
-remove_task = remove_task and (run != "rest")  # there are no tasks to remove in rest
 task_name = "Rest" if run == "rest" else "gonogo"  # for template purposes
 
 # %% define output format to save space earlier
@@ -84,11 +87,9 @@ else:
 CONN_DIR.mkdir(parents=True, exist_ok=True)
 
 log_out_name = CONN_DIR / f"{fname_template}-coherence.log"
-set_log_file(log_out_name)
+set_log_file(log_out_name, overwrite=False)
 configure_logging()
 log_versions()
-
-
 # %%
 logger.info(f"Starting denoising pipeline ...")
 logger.info(f"Subject {subject}")

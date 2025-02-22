@@ -39,12 +39,23 @@ read -n 1 -r -p "Would you run ALL jobs? Press Y/y to continue: "
 echo
 
 if [[ $REPLY =~ ^[Yy]$ ]]; then
+
+    start_time=$(date +%s)
+
     echo "Starting work at $(date --iso-8601=minutes)"
+
     parallel -j "$NJOBS" --joblog ./jobs/coherence.log --tag --resume \
         python run_coherence.py \
         --subject {1} --run {2} --parcel {3} --remove-gs {4} --remove-task {5} \
         ::: "$subjects" ::: "$runs" ::: "$parcels" ::: "$regressions" ::: "$regressions"
+
+    end_time=$(date +%s)  # Capture end time
+    duration=$((end_time - start_time))
+    hours=$((duration / 3600))
+    minutes=$(((duration % 3600) / 60))
+
     echo "Finished work at $(date --iso-8601=minutes)"
+    echo "Total execution time: ${hours}h ${minutes}m"
 else
     echo "Job execution canceled."
 fi
