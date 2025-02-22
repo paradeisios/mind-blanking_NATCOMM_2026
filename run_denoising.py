@@ -7,7 +7,9 @@
 
 # %%
 import shutil
+import tempfile
 import time
+from pathlib import Path
 from argparse import ArgumentParser
 
 import numpy as np
@@ -68,16 +70,25 @@ remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remo
 remove_task = (
     args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
 )
+
 # %%
+# Validate argument combinations
+if run == "rest" and remove_task:
+    parser.error("The option '--remove-task' cannot be 'True' when '--run' is 'rest'.")
+
+# %%
+# Some config parameters to ensure I am not fucking up everything later
+
 TR = REST_TR if run == "rest" else TASK_TR  # use task TR only for runs, not for rest
 remove_first = 3  # remove the first three volumes
 n_roi = parcel + 32  # the total ROI = Schaefer + Tian
-remove_task = remove_task and (run != "rest")  # there are no tasks to remove in rest
-task_name = "Rest" if run == "rest" else "gonogo"  # for template purposes
+task_name = "rest" if run == "rest" else "gonogo"  # for template purposes
 
 # %% define output format to save space earlier
-if task_name == "Rest":
-    fname_template = f"{subject}_task-{task_name}"
+if task_name == "rest":
+    fname_template = (
+        f"{subject}_task-{task_name.capitalize()}"  # naming should be Rest, not rest
+    )
     out_name_template = fname_template + f"_desc-regressGS-{remove_gs}_nROI-{n_roi}"
 
 else:
@@ -91,7 +102,7 @@ else:
 DENOISE_DIR.mkdir(parents=True, exist_ok=True)
 
 log_out_name = DENOISE_DIR / f"{out_name_template}-denoise.log"
-set_log_file(log_out_name)
+set_log_file(log_out_name, overwrite=False)
 configure_logging()
 log_versions()
 
@@ -104,19 +115,6 @@ logger.info(f"TR {TR}")
 logger.info(f"N Parcels {n_roi}")
 logger.info(f"Remove global signal {remove_gs}")
 logger.info(f"Remove task events {remove_task}")
-
-# %%
-tmp_dir = (
-    DENOISE_DIR
-    / "tmp"
-    / f"{subject}"
-    / f"run_{run}"
-    / f"regress_gs_{remove_gs}"
-    / f"remove_task_{remove_task}"
-    / f"parcel_{parcel}"
-)
-tmp_dir.mkdir(parents=True, exist_ok=True)
-logger.info(f"Created temporary folder at {tmp_dir}")
 
 # %% Data Loading
 func_img = (
@@ -158,6 +156,12 @@ if remove_task:
     assert events_file.exists()
     logger.info(f"Loading events file from {events_file}")
 
+# %%
+tmp_dir_name = tempfile.mkdtemp()  # Creates a temp directory
+tmp_dir_name = Path(tmp_dir_name)
+
+logger.info(f"Temporary directory created: {tmp_dir_name}")
+
 # %% Design matrix
 logger.info(f"Creating design matrix ...")
 
@@ -185,8 +189,7 @@ logger.info(f"Removing the first {remove_first} BOLD volumes ...")
 extracter = ExtractROI()
 extracter.inputs.in_file = func_img
 extracter.inputs.roi_file = str(
-    tmp_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_removed-{remove_first}-scans_bold.nii.gz"
+    tmp_dir_name / f"{out_name_template}_removed-first-{remove_first}-scans_bold.nii.gz"
 )
 extracter.inputs.t_min = remove_first
 extracter.inputs.t_size = -1
@@ -199,10 +202,7 @@ logger.info(f"Masking functional image ...")
 
 masker = ApplyMask()
 masker.inputs.in_file = extracted.roi_file
-masker.inputs.out_file = str(
-    tmp_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_desc-masked_bold.nii.gz"
-)
+masker.inputs.out_file = str(tmp_dir_name / f"{out_name_template}_masked_bold.nii.gz")
 masker.inputs.mask_file = mask_img
 masked = masker.run().outputs
 
@@ -213,13 +213,9 @@ logger.info(f"Regressing out confounds ...")
 
 glm = GLM()
 glm.inputs.in_file = masked.out_file
-glm.inputs.out_file = str(
-    tmp_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_glm.nii.gz"
-)
+glm.inputs.out_file = str(tmp_dir_name / f"{out_name_template}_GLM.nii.gz")
 glm.inputs.out_res_name = str(
-    tmp_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_glm-residuals.nii.gz"
+    tmp_dir_name / f"{out_name_template}_GLM-residuals.nii.gz"
 )
 glm.inputs.design = desmat_out_name
 residuals = glm.run().outputs
@@ -229,41 +225,37 @@ logger.info(f"Saved GLM residuals at {residuals.out_res}")
 # %% Bandpass filter
 logger.info(f"Bandpass filtering {residuals.out_res}...")
 
-residuals_out_name = (
-    tmp_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_glm-residuals-bpf.nii.gz"
-)
-
 bpf_residuals = bandpass_filter(
     signal=residuals.out_res, lowpass_freq=0.09, highpass_freq=0.008, TR=TR
 )
-bpf_residuals.to_filename(residuals_out_name)
-logger.info(f"Saved band-passed GLM residuals at {residuals_out_name}")
+
+bpf_residuals_out_name = tmp_dir_name / f"{out_name_template}_GLM-residuals-bpf.nii.gz"
+bpf_residuals.to_filename(bpf_residuals_out_name)
+
+logger.info(f"Saved band-passed GLM residuals at {bpf_residuals_out_name}")
 
 # %% Extract ROI
-logger.info(f"Extracting ROI timeseries from {residuals_out_name}...")
+logger.info(f"Extracting ROI timeseries from {bpf_residuals_out_name}...")
 
 roi_signal = roi_t_extract(bpf_residuals, atlas_img)
 
-out_dir = ROI_DIR / f"{subject}"
-out_dir.mkdir(parents=True, exist_ok=True)
-roi_out_name = (
-    out_dir
-    / f"{fname_template}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}_ROI-timeseries.txt"
-)
+roi_subj_dir = ROI_DIR / f"{subject}"
+roi_subj_dir.mkdir(parents=True, exist_ok=True)
+
+roi_out_name = roi_subj_dir / f"{out_name_template}_ROI-timeseries.txt"
 np.savetxt(roi_out_name, roi_signal)
+
 logger.info(f"Saved ROI timeseries from {roi_out_name}")
 
-
-# %% Delete temporary folder
-logger.info(f"Deleting temporary folder {tmp_dir} ...")
-shutil.rmtree(tmp_dir, ignore_errors=False, onerror=None)
-logger.info(f"Deleted temporary folder {tmp_dir}")
-
+# %%
+logger.info(f"Removing tmp folder at {tmp_dir_name} ...")
+shutil.rmtree(tmp_dir_name)
+assert not tmp_dir_name.exists()
+logger.info(f"Removed tmp folder")
 # %% Denoise end time
 end = time.time()
 logger.info(
     f"Finished denoising pipeline  --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 )
+# %% Close logger
 remove_file_logging()
-# %%
