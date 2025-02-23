@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Author: BOULAKIS Paradeisios Alexandros
-# Date: 2019-02-19
+# Date: 2025-02-19
 # Email: paradeisios.boulakis@uliege.be
 # Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 

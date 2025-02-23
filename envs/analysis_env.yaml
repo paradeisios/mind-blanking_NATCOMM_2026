@@ -10,9 +10,10 @@ dependencies:
   - matplotlib
   - seaborn
   - jupyter
-  - r-bas
   - emd
   - scipy
+  - mne
+  - r-base
   - r-essentials
   - r-cca
   - r-irkernel
@@ -20,8 +21,3 @@ dependencies:
   - r-lme4
   - r-car
   - r-emmeans
-  - mne
-  - ca-certificates
-  - certifi
-  - openssl
-prefix: /home/boulakispar/miniforge3/envs/monash-env

@@ -1,0 +1,15 @@
+name: pycluster-env
+channels:
+  - conda-forge
+  - r
+  - defaults
+dependencies:
+  - python=3.6
+  - scipy=1.1
+  - matplotlib=3.0
+  - numpy=1.15.2
+  - pillow=5.2
+  - jupyter
+  - pip  
+  - pip:
+      - pyclustering  
