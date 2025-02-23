@@ -72,10 +72,10 @@ if run == "rest" and remove_task:
 TR = REST_TR if run == "rest" else TASK_TR  # use task TR only for runs, not for rest
 remove_first = 3  # remove the first three volumes
 n_roi = parcel + 32  # the total ROI = Schaefer + Tian
-task_name = "Rest" if run == "rest" else "gonogo"  # for template purposes
+task_name = "rest" if run == "rest" else "gonogo"  # for template purposes
 
 # %% define output format to save space earlier
-if task_name == "Rest":
+if task_name == "rest":
     fname_template = (
         f"{subject}_task-{task_name}_desc-regressGS-{remove_gs}_nROI-{n_roi}"
     )
