@@ -1,5 +1,6 @@
 # %%
 from pathlib import Path
+from argparse import ArgumentParser
 
 import numpy as np
 import pandas as pd
@@ -13,10 +14,15 @@ offset = remove_first * TASK_TR
 duration_scans = int(10 / TASK_TR)
 
 # %%
-subject = "sub-205"
-run = 1
-lag = 0
+parser = ArgumentParser(description="Run fMRI denoising")
+parser.add_argument("--subject", nargs=1, type=str, help="Subject ID to denoise")
+parser.add_argument("--run", nargs=1, type=str, help="fMRI run to denoise")
+parser.add_argument("--lag", nargs=1, type=int, help="How long to allow BOLD response to lag")
 
+args = parser.parse_args()
+subject = args.subject[0] if isinstance(args.subject, list) else args.subject
+run = args.run[0] if isinstance(args.run, list) else args.run
+lag = args.lag[0] if isinstance(args.lag, list) else args.lag
 # %%
 events_fname = BIDS_DIR / f"{subject}" / "func" / f"{subject}_task-gonogo_run-0{run}_events.tsv"
 func_fname = BIDS_DIR / f"{subject}" / "func" / f"{subject}_task-gonogo_run-0{run}_bold.nii.gz"
@@ -54,10 +60,11 @@ for indx,row in alert_events_df.iterrows():
 
 # %%
 lag_df = pd.DataFrame({"mental":mental_array,"alert":alert_array})
+
 # %%
 lag_out_dir = ANALYSIS_DIR / "lags" / f"{subject}"
 lag_out_dir.mkdir(parents=True,exist_ok=True)
+lag_out_name = lag_out_dir / f"{subject}_task-gonogo_run-0{run}_desc-lag-{lag}_events.tsv"
 
-lag_out_name = lag_out_dir / f"{subject}_task-gonogo_run-0{run}_desc-probe-{probe}_lag-{lag}_events.txt"
-
-np.savetxt(lag_out_name, probe_array)
+lag_df.to_csv(lag_out_name,sep="\t",index=None)
+# %%
