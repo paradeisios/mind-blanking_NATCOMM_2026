@@ -32,6 +32,7 @@ ANALYSIS_DIR = DERIVATIVES_DIR / "analysis"
 ROI_DIR = ANALYSIS_DIR / "ROI_timeseries"
 CONN_DIR = ANALYSIS_DIR / "coherence_mats"
 KMEANS_DIR = ANALYSIS_DIR / "kmeans"
+BEHAV_DIR = ANALYSIS_DIR / "behav"
 
 # %%
 REST_TR = 0.91
