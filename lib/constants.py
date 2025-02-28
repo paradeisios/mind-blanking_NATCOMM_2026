@@ -36,3 +36,6 @@ KMEANS_DIR = ANALYSIS_DIR / "kmeans"
 # %%
 REST_TR = 0.91
 TASK_TR = 1.56
+
+# %%
+SEED = 2024
