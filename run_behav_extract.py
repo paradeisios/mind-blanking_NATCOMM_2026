@@ -88,7 +88,10 @@ mental_events_df["onset_scan"] = (mental_events_df["onset_sec"] / TASK_TR).astyp
 for indx,row in mental_events_df.iterrows():
     # subtract by one because you start counting scans from 1, not 0
     start = row["onset_scan"] + lag - 1
+    if start < 0:
+        continue
     end = start + duration_scans
+    logger.info(f"Scan window: {[start,end]}")
     mental_array[start:end] = "_".join([row["trial_type"],subject,f"run_{run}",f"lag_{lag}",f"indx_{indx}"])
 
 logger.info(f"Total mental state probes = {len(np.unique(mental_array)) - 1}")
@@ -106,14 +109,14 @@ alert_events_df["onset_scan"] = (alert_events_df["onset_sec"] / TASK_TR).astype(
 for indx,row in alert_events_df.iterrows():
     # subtract by one because you start counting scans from 1, not 0
     start = row["onset_scan"] + lag - 1
+    if start < 0:
+        continue
+    end = start + duration_scans
+    logger.info(f"Scan window: {[start,end]}")
     end = start + duration_scans
     alert_array[start:end] = "_".join([row["trial_type"],subject,f"run_{run}",f"lag_{lag}",f"indx_{indx}"])
 
 logger.info(f"Total alert state probes = {len(np.unique(alert_array)) - 1}")
-
-if not (len(alert_array[alert_array != "task"]) / 6).is_integer():
-    logger.warning(f"For the alert states, some probes do not have 6 scans preceding them")
-
 # %%
 lag_df = pd.DataFrame({"mental":mental_array,"alert":alert_array})
 lag_df = lag_df.assign(subj_id = subject,
@@ -125,10 +128,7 @@ logger.info(f"Total combined probes = {total_probes}")
 if total_probes != 10:
     logger.warning(f"There are missing probes")
 
-if not total_probes.is_integer():
-    logger.warning(f"There is a mismatch with how many scans belong to each session. Probably pre-probe period is too short")
-# %%
-
+#%%
 lag_out_dir = BEHAV_DIR / f"{subject}" / "lags" 
 lag_out_dir.mkdir(parents=True,exist_ok=True)
 lag_out_name = lag_out_dir / f"{fname_template}_desc-lag-{lag}_events.tsv"
@@ -148,6 +148,14 @@ logger.info(f"Loading dataframe from {events_block_fname}")
 
 # %%
 events_block_df = pd.read_csv(events_block_fname)
+
+# %% in some cases, the experiment start and the person did a couple of go/nogo and 
+# immediately was probed in report. I am adding a bad trial flag to check whether these affect results
+
+required_preprobe_period = offset + 6*TASK_TR # how much period should exist before
+block_copy = events_block_df.copy()
+bad_df = block_copy.query("Onset < @required_preprobe_period and Type.str.contains('Stop')")
+total_starting_bad = bad_df.shape[0]
 # %%
 logger.info(f"Extracting probe and response times ...")
 
@@ -169,7 +177,7 @@ rt_df = pd.DataFrame({"onset":onset,"response":response,"mental":mental_state,"a
 rt_df["rt"] = rt_df["response"] - rt_df["onset"]
 rt_df = rt_df.assign(subj_id = subject,
              run_id = run)
-
+# %%
 logger.info(f"Reaction frame dataframe shape = {rt_df.shape}")
 
 valid_shape = rt_df.query('rt > 0').shape[0]
