@@ -148,14 +148,6 @@ logger.info(f"Loading dataframe from {events_block_fname}")
 
 # %%
 events_block_df = pd.read_csv(events_block_fname)
-
-# %% in some cases, the experiment start and the person did a couple of go/nogo and 
-# immediately was probed in report. I am adding a bad trial flag to check whether these affect results
-
-required_preprobe_period = offset + 6*TASK_TR # how much period should exist before
-block_copy = events_block_df.copy()
-bad_df = block_copy.query("Onset < @required_preprobe_period and Type.str.contains('Stop')")
-total_starting_bad = bad_df.shape[0]
 # %%
 logger.info(f"Extracting probe and response times ...")
 
@@ -170,6 +162,23 @@ response = q1_resp["Onset"].values
 mental_state = q1_probe["Type"].str.replace("Q1","").values
 alert_state = q3_resp["Type"].str.replace("Q3Resp","").values
 
+# subject specific fixes
+
+# subject sub-208 had a big run (run=1) and a smaller run (run=2), where run=2 had only one probe
+# so i need to remove the first of the two alert states as being carried over from other run
+if subject == "sub-208" and run == "2":
+    alert_state = alert_state[1:]
+
+# subject sub-218 had one very big run and then a smaller one. run=1 was interrupted mid report
+# so the final report is inconclusive 
+if subject == "sub-218" and run == "1":
+    onset = onset[:-1]
+    mental_state = mental_state[:-1]
+
+if subject == "sub-207" and run == "2":
+    onset = onset[:-1]
+    response = response[:-1]
+    mental_state = mental_state[:-1]
 # %%
 logger.info(f"Creating reaction time dataframe ...")
 
