@@ -6,7 +6,7 @@
 # Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 # Configuration
-NJOBS=1
+NJOBS=32
 
 # Parallel parameters
 subjects=$(python ./lib/lists/list_subjects.py)
