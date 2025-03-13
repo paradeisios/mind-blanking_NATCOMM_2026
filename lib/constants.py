@@ -33,6 +33,7 @@ ROI_DIR = ANALYSIS_DIR / "ROI_timeseries"
 CONN_DIR = ANALYSIS_DIR / "coherence_mats"
 KMEANS_DIR = ANALYSIS_DIR / "kmeans"
 BEHAV_DIR = ANALYSIS_DIR / "behav"
+GS_DIR = ANALYSIS_DIR / "global_signal"
 
 # %%
 REST_TR = 0.91
