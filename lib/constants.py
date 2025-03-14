@@ -35,6 +35,8 @@ KMEANS_DIR = ANALYSIS_DIR / "kmeans"
 BEHAV_DIR = ANALYSIS_DIR / "behav"
 GS_DIR = ANALYSIS_DIR / "global_signal"
 
+FIG_DIR = ANALYSIS_DIR / "figures"
+BEHAV_FIG_DIR = FIG_DIR / "behav"
 # %%
 REST_TR = 0.91
 TASK_TR = 1.56
