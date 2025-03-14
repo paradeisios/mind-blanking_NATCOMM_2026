@@ -6,15 +6,15 @@
 # Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 ###################################################################
-suppressMessages(library(tidyverse))
-suppressMessages(library(lme4))
-suppressMessages(library(emmeans))
-suppressMessages(library(car))
-suppressMessages(library(tidyverse))
-suppressMessages(library(rcompanion))
-suppressMessages(library(rstatix))
-suppressMessages(library(easystats))
-suppressMessages(library(purrr))
+library(lme4)
+library(emmeans)
+library(car)
+library(tidyverse)
+library(rcompanion)
+library(rstatix)
+library(easystats)
+library(purrr)
+library(argparse)
 
 source('rutils/stats_helper.R')
 
@@ -34,13 +34,16 @@ parser$add_argument("--lag", metavar = "lag", type = "integer",
 
 args <- parser$parse_args()
 
-regress.gs <- fix_parser(args$gs)
-regress.task <- fix_parser(args$fit)
 parcel <- args$parcel
+regress.gs <-  args$remove_gs
+regress.task <-  args$remove_task
 lag <- args$lag
 
-n.roi = parcel + 32
+###################################################################
+if (regress.gs=='y') {regress.gs = 'True'} else {regress.gs = 'False'}
+if (regress.task=='y') {regress.task = 'True'} else {regress.task = 'False'}
 
+n.roi = parcel + 32
 ###################################################################
 bids.dir <- '/data/project/mb_monash/bids/derivatives/'
 gs.dir <- file.path(bids.dir,'analysis','global_signal')
@@ -66,7 +69,29 @@ gs.df |>
         mental = factor(mental, levels=c("ONTASK","OFFTASK","MINDBLANK")),
         alert = factor(alert, levels=c("Alert","Sleepy")),
     ) -> gs.df
+
+# create file to save dataframe
+df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_gs.tsv", regress.gs, regress.task, n.roi, lag)
+write.table(gs.df, file.path(gs.results.dir, df.fname),sep = "\t",row.names = FALSE)
+
 ###################################################################
+gs.df |>
+  group_by(mental) |>
+  summarise(summary = list(describe_distribution(global_signal_hilbert)), .groups = "drop") |>
+  unnest_wider(summary) -> gs.mental.descriptive
+
+df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_descriptive-mental-gs.tsv", regress.gs, regress.task, n.roi, lag)
+write.table(gs.mental.descriptive, file.path(gs.results.dir, df.fname),sep = "\t",row.names = FALSE)
+
+gs.df |>
+  group_by(alert) |>
+  summarise(summary = list(describe_distribution(global_signal_hilbert)), .groups = "drop") |>
+  unnest_wider(summary) -> gs.alert.descriptive
+
+df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_descriptive-alert-gs.tsv", regress.gs, regress.task, n.roi, lag)
+write.table(gs.alert.descriptive, file.path(gs.results.dir, df.fname),sep = "\t",row.names = FALSE)
+###################################################################
+
 model.gs <- glmer(formula = global_signal_hilbert ~ mental * alert + (1| subj_id),
                          data = gs.df, 
                          family = Gamma(link = 'inverse'),
@@ -92,10 +117,9 @@ rbind(main_mental,main_alert,interactions) |>
 
 res$model.chisq <- anova(null.gs,model.gs)$Chisq[2]
 res$mode.pvalue <- anova(null.gs,model.gs)$`Pr(>Chisq)`[2]
-###################################################################
-# create file to save data
-res.name <- sprintf("results_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_global-signal-amplitude.tsv", regress.gs, regress.task, n.roi, lag)
-write.table(res, file.path(gs.results.dir, res.name),sep = "\t",row.names = FALSE)
 
+# create file to save data
+res.name <- sprintf("results_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_gs.tsv", regress.gs, regress.task, n.roi, lag)
+write.table(res, file.path(gs.results.dir, res.name),sep = "\t",row.names = FALSE)
 
 
