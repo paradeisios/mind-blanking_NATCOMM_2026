@@ -20,7 +20,7 @@ pal = sns.color_palette("dark")
 palette_dict = {
     "ON": pal[0],  # Blue
     "OFF": pal[1],  # Orange
-    "BLANK": pal[2],  # Green
+    "MB": pal[2],  # Green
     "Alert": pal[3],  # Red
     "Sleepy": pal[4],  # Purple
 }
@@ -32,7 +32,7 @@ mental_props_fname = (
 )
 mental_props_df = pd.read_csv(mental_props_fname, sep="\t")
 mental_props_df.replace(
-    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "BLANK"}, inplace=True
+    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
 f = plt.figure(figsize=(10, 8))
@@ -53,7 +53,7 @@ a1.set_xlabel("")
 a1.set_ylabel("Density", size=16)
 a1.set_xticks([])
 a1.tick_params(axis="y", labelsize=16)
-a1.legend(labels=["BLANK", "OFF", "ON"], prop={"size": 16})
+a1.legend(labels=["MB", "OFF", "ON"], prop={"size": 16})
 a1.set_xlim(-0.1, 1.3)
 
 a1.spines["top"].set_visible(False)
@@ -163,7 +163,7 @@ mental_alerts_props_fname = (
 )
 mental_alerts_props_df = pd.read_csv(mental_alerts_props_fname, sep="\t")
 mental_alerts_props_df.replace(
-    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "BLANK"}, inplace=True
+    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
 f, a = plt.subplots(figsize=(10, 8))
@@ -210,10 +210,10 @@ rt_fname = BEHAV_DIR / "results" / "dataframe_all-subjects_behavioral.tsv"
 rt_df = pd.read_csv(rt_fname, sep="\t")
 rt_df.replace(
     {
-        "NORECALL": "BLANK",
+        "NORECALL": "MB",
         "OFFTASK": "OFF",
         "ONTASK": "ON",
-        "MINDBLANK": "BLANK",
+        "MINDBLANK": "MB",
         "ExSleepy": "Sleepy",
         "ExAlert": "Alert",
     },
@@ -230,7 +230,7 @@ sns.violinplot(
     x="mental",
     y="rt",
     hue="alert",
-    order=["ON", "OFF", "BLANK"],
+    order=["ON", "OFF", "MB"],
     fill=None,
     inner=None,
     cut=0,
@@ -244,7 +244,7 @@ sns.stripplot(
     x="mental",
     y="rt",
     hue="alert",
-    order=["ON", "OFF", "BLANK"],
+    order=["ON", "OFF", "MB"],
     dodge=True,
     size=10,
     alpha=0.7,

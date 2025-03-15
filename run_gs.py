@@ -14,11 +14,7 @@ import pandas as pd
 from scipy import signal
 from mne.utils import set_log_file
 
-from lib.constants import (
-    ROI_DIR,
-    BEHAV_DIR,
-    GS_DIR
-)
+from lib.constants import ROI_DIR, BEHAV_DIR, GS_DIR
 
 from lib.logger import *
 from lib.parallel import *
@@ -55,7 +51,7 @@ parser.add_argument(
     nargs=1,
     type=int,
     help="How much to allow BOLD to lag",
-    choices=[0,1,2,3],
+    choices=[0, 1, 2, 3],
 )
 
 
@@ -74,7 +70,7 @@ lag = args.lag[0] if isinstance(args.lag, list) else args.lag
 if run == "rest":
     parser.error("The option '--run' is 'rest'. Invalid for present analysis")
 
-# %% 
+# %%
 n_roi = parcel + 32  # the total ROI = Schaefer + Tian
 # %% define output format to save space earlier
 
@@ -98,13 +94,22 @@ logger.info(f"Remove global signal {remove_gs}")
 logger.info(f"Remove task events {remove_task}")
 
 # %%
-roi_file = ROI_DIR / f"{subject}" / f"{subject}_task-gonogo_run-0{run}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}_ROI-timeseries.txt"
+roi_file = (
+    ROI_DIR
+    / f"{subject}"
+    / f"{subject}_task-gonogo_run-0{run}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}_ROI-timeseries.txt"
+)
 logger.info(f"Loading ROI timeseries from {roi_file} ...")
 roi_sig = np.loadtxt(roi_file).T
 logger.info(f"Expected {n_roi} ROI, got {roi_sig.shape[1]} ROI")
 
 # %%
-lag_file = BEHAV_DIR / f"{subject}" / "lags" / f"{subject}_task-gonogo_run-0{run}_desc-lag-{lag}_events.tsv"
+lag_file = (
+    BEHAV_DIR
+    / f"{subject}"
+    / "lags"
+    / f"{subject}_task-gonogo_run-0{run}_desc-lag-{lag}_events.tsv"
+)
 logger.info(f"Loading lag file from {lag_file} ...")
 lag_df = pd.read_csv(lag_file, sep="\t")
 
@@ -122,7 +127,7 @@ assert lag_df.shape[0] == roi_sig.shape[0]
 
 # tmp_dfs = []
 # for indx, report_df in lag_df_nontask.groupby("mental"):
-    
+
 #     tmp_df = pd.DataFrame([{"subj_id" : report_df["subj_id"].values[0],
 #                             "run_id" : report_df["run_id"].values[0],
 #                             "mental" : report_df["mental"].values[0].split('_')[0],
@@ -158,8 +163,8 @@ lag_df["global_signal_hilbert"] = np.abs(signal.hilbert(lag_df["global_signal"].
 
 # %% Generate using hilbert
 gs_df = lag_df.query('mental != "task" and alert != "task"')
-gs_df["mental"] = gs_df["mental"].str.split("_",expand=True)[0]
-gs_df["alert"] = gs_df["alert"].str.split("_",expand=True)[0]
+gs_df["mental"] = gs_df["mental"].str.split("_", expand=True)[0]
+gs_df["alert"] = gs_df["alert"].str.split("_", expand=True)[0]
 
 # %%
 # %%
@@ -168,7 +173,7 @@ out_dir.mkdir(parents=True, exist_ok=True)
 out_name = out_dir / f"{fname_template}_global-signal-amplitude.tsv"
 logger.info(f"Saving tsv file at {out_name}...")
 
-gs_df.to_csv(out_name,sep="\t",index=None)
+gs_df.to_csv(out_name, sep="\t", index=None)
 
 logger.info(f"Saving tsv finished")
 end = time.time()
