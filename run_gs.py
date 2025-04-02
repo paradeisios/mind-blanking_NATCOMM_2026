@@ -162,7 +162,7 @@ lag_df["global_signal"] = np.mean(roi_sig, axis=1)
 lag_df["global_signal_hilbert"] = np.abs(signal.hilbert(lag_df["global_signal"].values))
 
 # %% Generate using hilbert
-gs_df = lag_df.query('mental != "task" and alert != "task"')
+gs_df = lag_df.query('mental != "task" and alert != "task"').copy()
 gs_df["mental"] = gs_df["mental"].str.split("_", expand=True)[0]
 gs_df["alert"] = gs_df["alert"].str.split("_", expand=True)[0]
 

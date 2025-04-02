@@ -76,9 +76,7 @@ task_name = "rest" if run == "rest" else "gonogo"  # for template purposes
 
 # %% define output format to save space earlier
 if task_name == "rest":
-    fname_template = (
-        f"{subject}_task-{task_name}_desc-regressGS-{remove_gs}_nROI-{n_roi}"
-    )
+    fname_template = f"{subject}_task-{task_name.capitalize()}_desc-regressGS-{remove_gs}_nROI-{n_roi}"
 else:
     fname_template = f"{subject}_task-{task_name}_run-0{run}_desc-regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}"
 

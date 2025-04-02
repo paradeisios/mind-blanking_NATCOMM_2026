@@ -18,6 +18,9 @@ from lib.constants import CONN_DIR, KMEANS_DIR, SEED
 from lib.logger import *
 from lib.parallel import *
 
+# %% KMeans start time
+start = time.time()
+
 # %% Create a parser
 parser = ArgumentParser(description="Run KMeans clustering")
 parser.add_argument(
@@ -32,7 +35,7 @@ parser.add_argument(
     nargs=1,
     type=int,
     help="How many clusters to use for clustering",
-    choices=range(3, 9),
+    choices=[3, 4, 5, 6, 7, 8],
 )
 parser.add_argument(
     "--task",
@@ -78,7 +81,22 @@ remove_task = (
 if task == "rest" and remove_task:
     parser.error("The option '--remove-task' cannot be 'True' when '--run' is 'rest'.")
 
+
+# %%
+n_roi = parcel + 32
+# %% DEV OPTIONS
+
+metric = "euclidean"
+k_clusters = 4
+task = "gonogo"
+parcel = 100
+remove_gs = False
+remove_task = False
+
 # %% load data
+
+if task == "gonogo":
+    con_fname_list = 
 # %% load metric ?
 
 # %% initialize cluster
