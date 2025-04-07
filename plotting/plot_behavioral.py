@@ -21,11 +21,14 @@ palette_dict = {
     "ON": pal[0],  # Blue
     "OFF": pal[1],  # Orange
     "MB": pal[2],  # Green
-    "Alert": pal[3],  # Red
-    "Sleepy": pal[4],  # Purple
+    "ExAlert": pal[3],
+    "Alert": pal[4],  # Red
+    "Sleepy": pal[5],  # Purple
+    "ExSleepy": pal[6],  # Purple
 }
 # %%
 BEHAV_FIG_DIR.mkdir(exist_ok=True, parents=True)
+
 # %%
 mental_props_fname = (
     BEHAV_DIR / "results" / "dataframe_all-subjects_descriptive-mental-props.tsv"
@@ -205,6 +208,7 @@ a.spines["right"].set_visible(False)
 
 fig_out_name = BEHAV_FIG_DIR / "figure_mental-alert-report-frequency.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
+
 # %%
 rt_fname = BEHAV_DIR / "results" / "dataframe_all-subjects_behavioral.tsv"
 rt_df = pd.read_csv(rt_fname, sep="\t")
@@ -214,8 +218,8 @@ rt_df.replace(
         "OFFTASK": "OFF",
         "ONTASK": "ON",
         "MINDBLANK": "MB",
-        "ExSleepy": "Sleepy",
-        "ExAlert": "Alert",
+        # "ExSleepy": "Sleepy",
+        # "ExAlert": "Alert",
     },
     inplace=True,
 )
@@ -223,19 +227,18 @@ rt_df_subject_level = (
     rt_df.groupby(["subj_id", "mental", "alert"])["rt"].mean().reset_index()
 )
 
-f, a = plt.subplots(figsize=(10, 8))
+f, a = plt.subplots(1, 2, figsize=(12, 8))
 
 sns.violinplot(
     data=rt_df_subject_level,
     x="mental",
     y="rt",
-    hue="alert",
     order=["ON", "OFF", "MB"],
     fill=None,
     inner=None,
     cut=0,
     legend=False,
-    ax=a,
+    ax=a[0],
     palette=palette_dict,
 )
 
@@ -243,22 +246,56 @@ sns.stripplot(
     data=rt_df_subject_level,
     x="mental",
     y="rt",
-    hue="alert",
     order=["ON", "OFF", "MB"],
-    dodge=True,
+    jitter=0.3,
     size=10,
     alpha=0.7,
-    ax=a,
+    ax=a[0],
     palette=palette_dict,
 )
 
-a.set_ylim(-0.1, 11)
-a.tick_params(axis="both", which="major", labelsize=16)
-a.set_ylabel(r"Reaction Time $(\Delta(\mathrm{report} - \mathrm{probe}))$ (s)", size=16)
-a.set_xlabel("")
-a.legend(prop={"size": 16}, loc=2)
-a.spines["top"].set_visible(False)
-a.spines["right"].set_visible(False)
+a[0].set_ylim(-0.1, 9)
+a[0].tick_params(axis="both", which="major", labelsize=16)
+a[0].set_ylabel(
+    r"Reaction Time $(\Delta(\mathrm{report} - \mathrm{probe}))$ (s)", size=16
+)
+a[0].set_xlabel("")
+a[0].spines["top"].set_visible(False)
+a[0].spines["right"].set_visible(False)
+
+
+sns.violinplot(
+    data=rt_df_subject_level,
+    x="alert",
+    y="rt",
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    ax=a[1],
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    data=rt_df_subject_level,
+    x="alert",
+    y="rt",
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
+    jitter=0.2,
+    size=10,
+    alpha=0.7,
+    ax=a[1],
+    palette=palette_dict,
+)
+
+a[1].set_ylim(-0.1, 9)
+a[1].tick_params(axis="both", which="major", labelsize=16)
+a[1].set_ylabel("")
+a[1].set_xlabel("")
+a[1].spines["top"].set_visible(False)
+a[1].spines["right"].set_visible(False)
+
 
 fig_out_name = BEHAV_FIG_DIR / "figure_mental-alert-rt.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)

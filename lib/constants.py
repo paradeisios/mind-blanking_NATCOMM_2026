@@ -45,3 +45,16 @@ TASK_TR = 1.56
 
 # %%
 SEED = 2024
+
+# %%
+NETWORK_ORDER = [
+    "Default",
+    "DorsAttn",
+    "SalVentAttn",
+    "Cont",
+    "Limbic",
+    "SomMot",
+    "Vis",
+    "Subcort",
+]
+NETWORK_ABBRV = ["DN", "DA", "VA", "CN", "LM", "SM", "VS", "SC"]

@@ -47,7 +47,16 @@ def log_versions():
         - Library versions for numpy, scipy, pandas, nipype, nilearn, sklearn, emd (if available).
     """
 
-    default_pkgs = ["numpy", "scipy", "pandas", "nipype", "nilearn", "sklearn", "emd"]
+    default_pkgs = [
+        "numpy",
+        "scipy",
+        "pandas",
+        "nipype",
+        "nilearn",
+        "sklearn",
+        "emd",
+        "pyclustering",
+    ]
 
     versions = get_versions(sys)
     logger.info("===== Lib Versions =====")

@@ -18,11 +18,13 @@ from lib.constants import GS_DIR, GS_FIG_DIR
 pal = sns.color_palette("dark")
 
 palette_dict = {
-    "ON": pal[0],
-    "OFF": pal[1],
-    "MB": pal[2],
-    "Alert": pal[3],
-    "Sleepy": pal[4],
+    "ON": pal[0],  # Blue
+    "OFF": pal[1],  # Orange
+    "MB": pal[2],  # Green
+    "ExAlert": pal[3],
+    "Alert": pal[4],  # Red
+    "Sleepy": pal[5],  # Purple
+    "ExSleepy": pal[6],  # Purple
 }
 
 # %%
@@ -30,8 +32,8 @@ GS_FIG_DIR.mkdir(exist_ok=True, parents=True)
 
 # %% main plot params
 parcel = 100
-regress_gs = True
-regress_task = True
+regress_gs = False
+regress_task = False
 lag = 0
 
 n_roi = parcel + 32
@@ -50,8 +52,8 @@ gs_df.replace(
         "OFFTASK": "OFF",
         "ONTASK": "ON",
         "MINDBLANK": "MB",
-        "ExSleepy": "Sleepy",
-        "ExAlert": "Alert",
+        # "ExSleepy": "Sleepy",
+        # "ExAlert": "Alert",
     },
     inplace=True,
 )
@@ -121,7 +123,7 @@ sns.violinplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     fill=None,
     inner=None,
     cut=0,
@@ -135,7 +137,7 @@ sns.stripplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     size=6,
     alpha=0.2,
     ax=a2,
@@ -146,7 +148,7 @@ sns.pointplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     errorbar=("ci", 95),
     estimator="median",
     linestyle="none",
@@ -168,7 +170,7 @@ sns.violinplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     hue="mental",
     hue_order=["ON", "OFF", "MB"],
     fill=None,
@@ -182,7 +184,7 @@ sns.stripplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     hue_order=["ON", "OFF", "MB"],
     hue="mental",
     dodge=True,
@@ -197,7 +199,7 @@ sns.pointplot(
     data=gs_df_subject_level,
     x="alert",
     y="global_signal_hilbert",
-    order=["Alert", "Sleepy"],
+    order=["ExAlert", "Alert", "Sleepy", "ExSleepy"],
     hue="mental",
     hue_order=["ON", "OFF", "MB"],
     errorbar=("ci", 95),
@@ -216,7 +218,7 @@ a3.set_ylabel("Global Signal Amplitude (a.u.)", size=11)
 a3.tick_params(axis="both", which="major", labelsize=12)
 a3.spines["top"].set_visible(False)
 a3.spines["right"].set_visible(False)
-a3.legend(prop={"size": 12}, loc="upper center")
+a3.legend(prop={"size": 12}, loc="upper left")
 
 fig_out_name = (
     GS_FIG_DIR
@@ -225,7 +227,6 @@ fig_out_name = (
 f.savefig(fig_out_name, format="svg", dpi=300)
 
 # %%
-
 n_roi = parcel + 32
 
 gs_fname = (
