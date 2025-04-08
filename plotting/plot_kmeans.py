@@ -10,7 +10,7 @@ import scipy.io as sio
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-import matplotlib.gridspec as gridspec
+from matplotlib.gridspec import GridSpec
 import seaborn as sns
 from nilearn import plotting
 
@@ -130,6 +130,7 @@ f.tight_layout()
 
 fig_out_name = KMEANS_FIG_DIR / "figure_kmeans-main-matrix.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
+
 # %%
 f, a = plt.subplots(1, k_clusters, figsize=(15, 3))
 
@@ -153,5 +154,78 @@ f.tight_layout()
 fig_out_name = KMEANS_FIG_DIR / "figure_kmeans-main-brain.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
 
+
+# %%
+ipvc_vals = []
+center_vals = []
+distance_vals = []
+
+f = plt.figure(figsize=(14, 14))
+
+# gridspec contains 8 rows (6 for clusters and 2 for descriptives)
+# gridspec contains 7 columns (6 for clusters and 1 for distribution)
+grid = GridSpec(8, 8, figure=f, wspace=0.01, hspace=0.01)
+
+for ii, k_clusters in enumerate(range(3,9)):
+    kmeans_fname = (
+        KMEANS_DIR
+        / f"kmeans_metric-{metric}_k-clusters-{k_clusters}_task-{task}_regressGS-{regress_gs}_regressTask-{regress_task}_nROI-{n_roi}.mat"
+    )
+    mat = sio.loadmat(kmeans_fname, simplify_cells=True)
+
+    cor, var = IPVC(mat)
+    ipvc_vals.append(var)
+
+    center_vals.append(mat["centers"])
+
+    for k in range(k_clusters):
+
+        print(ii,k, k_clusters)
+        tmp_ax = f.add_subplot(grid[ii, k])
+        plot_patt = vector_to_matrix(mat["centers"][k], parcel=parcel)
+        heatmap = sns.heatmap(
+            plot_patt,
+            ax=tmp_ax,
+            cmap="turbo",
+            vmin=-0.5,
+            vmax=0.5,
+            cbar_kws={"location": "left", "shrink":.8},
+            square=True,
+        )
+        # COLORBAR SPECIFICATION
+        cbar = heatmap.collections[0].colorbar
+        if k != 0:
+            cbar.ax.set_visible(False)
+        else:
+            cbar.set_ticks([-0.4, 0, 0.4])
+            cbar.ax.tick_params(labelsize=18)
+
+        # XY TICKS AND TICKLABELS
+        tmp_ax.set_yticks([])
+        tmp_ax.set_xticks([])
+    
+# # plot distance matrices
+tmp_ax = f.add_subplot(grid[6:-1, 0:2])
+distance_arr = estimate_distance(k_clusters=4, k=1, center_vals=center_vals, metric=metric)
+sns.heatmap(distance_arr,ax=tmp_ax,cmap="turbo", cbar_kws={"location": "left", "shrink":.8})
+cbar = heatmap.collections[0].colorbar
+cbar.ax.tick_params(labelsize=18)
+
+
+tmp_ax = f.add_subplot(grid[6:-1, 2:4])
+distance_arr = estimate_distance(k_clusters=4, k=4, center_vals=center_vals, metric=metric)
+sns.heatmap(distance_arr,ax=tmp_ax,cmap="turbo", cbar_kws={"location": "left", "shrink":.8})
+cbar = heatmap.collections[0].colorbar
+cbar.ax.tick_params(labelsize=18)
+
+# # plot IPVC
+tmp_ax = f.add_subplot(grid[6:7, 5:8])
+
+sns.lineplot(x=np.arange(3,9),y=ipvc_vals,ax=tmp_ax)
+tmp_ax.set_ylabel("IPVC", size=16)
+tmp_ax.set_xlabel("Pattern", size=16)
+tmp_ax.set_yticks([])
+tmp_ax.set_xticks(np.arange(3,9))
+tmp_ax.set_xticklabels(np.arange(3,9), fontsize=16)
 
 # %%

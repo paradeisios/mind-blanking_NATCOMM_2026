@@ -87,3 +87,75 @@ def load_network_order_file(atlas_dir, parcel, network_order):
 
 
 # %%
+def IPVC(mat):
+
+    n_clusters = mat["centers"].shape[0]
+
+    res = np.zeros((n_clusters, n_clusters))
+
+    for ii in range(n_clusters):
+        for jj in range(n_clusters):
+            res[ii, jj] = np.corrcoef(
+                mat["centers"][ii], mat["centers"][jj]
+            )[1, 0]
+
+    return res, np.var(res)
+# %%
+def manhattan_distance(A, B):
+    if isinstance(A, list):
+        A = np.array(A)
+    if isinstance(B, list):
+        B = np.array(B)
+    return np.sum(np.abs(A - B))
+
+def euclidean_distance(A, B):
+    if isinstance(A, list):
+        A = np.array(A)
+    if isinstance(B, list):
+        B = np.array(B)
+    return np.linalg.norm(A - B, ord=2)
+
+
+def squared_euclidean_distance(A, B):
+    if isinstance(A, list):
+        A = np.array(A)
+    if isinstance(B, list):
+        B = np.array(B)
+
+    return np.sum((A - B) ** 2)
+
+
+def cosine_similarity(A, B):
+    if isinstance(A, list):
+        A = np.array(A)
+    if isinstance(B, list):
+        B = np.array(B)
+    similarity = np.dot(A, B) / (np.linalg.norm(A) * np.linalg.norm(B))
+    return similarity
+
+
+def cosine_distance(A, B):
+    return 1 - cosine_similarity(A, B)
+# %%
+def estimate_distance(k_clusters, k, center_vals, metric):
+    if metric == "manhattan":
+        distance_func = manhattan_distance
+    elif metric == "euclidean":
+        distance_func = squared_euclidean_distance
+    elif metric == "cosine":
+        distance_func = cosine_distance
+    else:
+        raise ValueError("You chose something that is not in ['manhattan','euclidean','cosine']")
+    
+
+    base_pat = center_vals[k_clusters-3][k-1]
+
+    distance_arr = np.zeros((6,8))
+
+    for ii in range(len(center_vals)):
+        for jj in range(len(center_vals[ii])):
+            print(ii,jj)
+            distance_arr[ii,jj] = distance_func(base_pat,center_vals[ii][jj])
+
+    return distance_arr
+# %%
