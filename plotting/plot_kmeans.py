@@ -12,8 +12,9 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 import matplotlib.gridspec as gridspec
 import seaborn as sns
+from nilearn import plotting
 
-from lib.constants import CONN_DIR, KMEANS_DIR, KMEANS_FIG_DIR, NETWORK_ABBRV
+from lib.constants import *
 from lib.kmeans import *
 
 # %%
@@ -51,6 +52,30 @@ for network in mat["net_order"]:
     net_names.append(NETWORK_ABBRV[network])
     net_pos.append(len(mat["net_order"][network]) // 2 + curr)
     curr += len(mat["net_order"][network])
+
+# %% FIX CUT COORDS FOR CONNECTIVITY
+#%%
+atlas_img = (
+    SCHAEFER_EXT_DIR
+    / "MNIvolumetric"
+    / f"Schaefer2018_{parcel}Parcels_7Networks_order_Tian_Subcortex_S2_3T_MNI152NLin2009cAsym_2mm.nii.gz"
+)
+
+cut_coords = plotting.find_parcellation_cut_coords(atlas_img)
+
+atlas_order = load_network_order_file(
+    atlas_dir=SCHAEFER_EXT_DIR, parcel=parcel, network_order=NETWORK_ORDER
+)
+
+# first create a new ordering based on what i want in network order
+new_order = {}
+for network in NETWORK_ORDER:
+    net_indx = atlas_order.query("belongs == @network").index.values
+    new_order[network] = net_indx
+
+new_order_indx = np.concatenate(list(new_order.values()))
+
+new_cut_coords = cut_coords[new_order_indx]
 
 # %%
 f, a = plt.subplots(1, k_clusters, figsize=(15, 3))
@@ -102,4 +127,31 @@ for k in range(k_clusters):
 
 
 f.tight_layout()
+
+fig_out_name = KMEANS_FIG_DIR / "figure_kmeans-main-matrix.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
+# %%
+f, a = plt.subplots(1, k_clusters, figsize=(15, 3))
+
+for k in range(k_clusters):
+    plot_patt = vector_to_matrix(mat["centers"][k], parcel=parcel)
+    plotting.plot_connectome(
+        adjacency_matrix=plot_patt,
+        node_coords=new_cut_coords,
+        edge_cmap="turbo",
+        node_color='black',      
+        node_size=10,
+        edge_vmin=-.5,
+        edge_vmax=.5,
+        edge_threshold="85%",
+        display_mode="z",
+        alpha=.7,
+        edge_kwargs={"linewidth": .5, "alpha": 1},
+        axes = a[k]
+)
+f.tight_layout()
+fig_out_name = KMEANS_FIG_DIR / "figure_kmeans-main-brain.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
+
+
 # %%

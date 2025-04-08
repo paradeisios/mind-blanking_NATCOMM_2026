@@ -69,9 +69,8 @@ def load_network_order_file(atlas_dir, parcel, network_order):
         atlas_dir
         / f"Schaefer2018_{parcel}Parcels_7Networks_order_Tian_Subcortex_S2_label.txt"
     )
-    atlas_df = pd.read_csv(atlas_desc_fname, header=None)
-    roi_df = atlas_df.iloc[0::2]  # extract only prime
-    roi_df.columns = ["ROI"]
+    atlas_df = pd.read_csv(atlas_desc_fname, header=None,names=["ROI"])
+    roi_df= atlas_df.iloc[0::2]  # extract only prime
 
     belongs = []
 
