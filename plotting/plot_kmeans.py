@@ -155,16 +155,22 @@ fig_out_name = KMEANS_FIG_DIR / "figure_kmeans-main-brain.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
 
 
-# %%
+
+
+#%%
 ipvc_vals = []
 center_vals = []
 distance_vals = []
 
 f = plt.figure(figsize=(14, 14))
 
-# gridspec contains 8 rows (6 for clusters and 2 for descriptives)
-# gridspec contains 7 columns (6 for clusters and 1 for distribution)
-grid = GridSpec(8, 8, figure=f, wspace=0.01, hspace=0.01)
+gs = f.add_gridspec(2, 1, hspace=0.08, height_ratios=[7,2])
+
+gs0 = gs[0].subgridspec(6, 8, wspace=0.05, hspace=0.05)
+gs1 = gs[1].subgridspec(1, 3, wspace=0.1, hspace=0.1)
+patt_ax = gs0.subplots()
+desc_ax = gs1.subplots()
+
 
 for ii, k_clusters in enumerate(range(3,9)):
     kmeans_fname = (
@@ -181,51 +187,58 @@ for ii, k_clusters in enumerate(range(3,9)):
     for k in range(k_clusters):
 
         print(ii,k, k_clusters)
-        tmp_ax = f.add_subplot(grid[ii, k])
         plot_patt = vector_to_matrix(mat["centers"][k], parcel=parcel)
-        heatmap = sns.heatmap(
-            plot_patt,
-            ax=tmp_ax,
-            cmap="turbo",
-            vmin=-0.5,
-            vmax=0.5,
-            cbar_kws={"location": "left", "shrink":.8},
-            square=True,
-        )
-        # COLORBAR SPECIFICATION
-        cbar = heatmap.collections[0].colorbar
+
         if k != 0:
-            cbar.ax.set_visible(False)
+            heatmap = sns.heatmap(
+                plot_patt,
+                ax=patt_ax[ii,k],
+                cmap="turbo",
+                vmin=-0.5,
+                vmax=0.5,
+                cbar=False
+            )
         else:
-            cbar.set_ticks([-0.4, 0, 0.4])
-            cbar.ax.tick_params(labelsize=18)
+            heatmap = sns.heatmap(
+                plot_patt,
+                ax=patt_ax[ii,k],
+                cmap="turbo",
+                vmin=-0.5,
+                vmax=0.5,
+                cbar_kws={"location": "left", "shrink":.8},
+            )            
 
-        # XY TICKS AND TICKLABELS
-        tmp_ax.set_yticks([])
-        tmp_ax.set_xticks([])
-    
-# # plot distance matrices
-tmp_ax = f.add_subplot(grid[6:-1, 0:2])
+for patt_ax in patt_ax.flatten():
+    # XY TICKS AND TICKLABELS
+    patt_ax.set_yticks([])
+    patt_ax.set_xticks([])
+    patt_ax.axis("off")
+
 distance_arr = estimate_distance(k_clusters=4, k=1, center_vals=center_vals, metric=metric)
-sns.heatmap(distance_arr,ax=tmp_ax,cmap="turbo", cbar_kws={"location": "left", "shrink":.8})
-cbar = heatmap.collections[0].colorbar
-cbar.ax.tick_params(labelsize=18)
+sns.heatmap(distance_arr,ax=desc_ax[0],cmap="turbo",  cbar_kws={"shrink":.8, "location": "left", "format":"{x:.0e}", "pad":.12})
+desc_ax[0].tick_params(axis='both', labelsize=12)  # Set tick label size
+desc_ax[0].set_title("Distance from P1, k=4", fontsize=16)
+desc_ax[0].set_xticks(np.arange(.5,8.5))
+desc_ax[0].set_xticklabels(np.arange(1,9), fontsize=16)
+desc_ax[0].set_yticks(np.arange(.5,6.5))
+desc_ax[0].set_yticklabels(np.arange(3,9), fontsize=16)
 
+distance_arr = estimate_distance(k_clusters=4, k=3, center_vals=center_vals, metric=metric)
+sns.heatmap(distance_arr,ax=desc_ax[1],cmap="turbo",  cbar_kws={"shrink":.8, "location": "left", "format":"{x:.0e}","pad":.12})
+desc_ax[1].tick_params(axis='both', labelsize=12)  # Set tick label size
+desc_ax[1].set_title("Distance from P4, k=3", fontsize=16)
+desc_ax[1].set_xticks(np.arange(.5,8.5))
+desc_ax[1].set_xticklabels(np.arange(1,9), fontsize=16)
+desc_ax[1].set_yticks(np.arange(.5,6.5))
+desc_ax[1].set_yticklabels(np.arange(3,9), fontsize=16)
 
-tmp_ax = f.add_subplot(grid[6:-1, 2:4])
-distance_arr = estimate_distance(k_clusters=4, k=4, center_vals=center_vals, metric=metric)
-sns.heatmap(distance_arr,ax=tmp_ax,cmap="turbo", cbar_kws={"location": "left", "shrink":.8})
-cbar = heatmap.collections[0].colorbar
-cbar.ax.tick_params(labelsize=18)
+sns.lineplot(x=np.arange(3,9),y=ipvc_vals,ax=desc_ax[2])
+desc_ax[2].set_ylabel("IPVC", size=16)
+desc_ax[2].set_xlabel("Pattern", size=16)
+desc_ax[2].set_yticks([])
+desc_ax[2].set_xticks(np.arange(3,9))
+desc_ax[2].set_xticklabels(np.arange(3,9), fontsize=16)
 
-# # plot IPVC
-tmp_ax = f.add_subplot(grid[6:7, 5:8])
-
-sns.lineplot(x=np.arange(3,9),y=ipvc_vals,ax=tmp_ax)
-tmp_ax.set_ylabel("IPVC", size=16)
-tmp_ax.set_xlabel("Pattern", size=16)
-tmp_ax.set_yticks([])
-tmp_ax.set_xticks(np.arange(3,9))
-tmp_ax.set_xticklabels(np.arange(3,9), fontsize=16)
-
+fig_out_name = KMEANS_FIG_DIR / f"figure_kmeans-_metric-{metric}_task-{task}_regressGS-{regress_gs}_regressTask-{regress_task}_nROI-{n_roi}.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
 # %%
