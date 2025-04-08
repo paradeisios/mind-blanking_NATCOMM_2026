@@ -38,6 +38,7 @@ GS_DIR = ANALYSIS_DIR / "global_signal"
 FIG_DIR = ANALYSIS_DIR / "figures"
 BEHAV_FIG_DIR = FIG_DIR / "behav"
 GS_FIG_DIR = FIG_DIR / "global_signal"
+KMEANS_FIG_DIR = KMEANS_DIR / "global_signal"
 
 # %%
 REST_TR = 0.91
@@ -57,4 +58,6 @@ NETWORK_ORDER = [
     "Vis",
     "Subcort",
 ]
-NETWORK_ABBRV = ["DN", "DA", "VA", "CN", "LM", "SM", "VS", "SC"]
+NETWORK_ABBRV = {"Default":"DN", "DorsAttn":"DA", "SalVentAttn":"VA", "Cont":"CN", "Limbic":"LM", "SomMot":"SM", "Vis":"VS", "Subcort":"SC"}
+
+# %%

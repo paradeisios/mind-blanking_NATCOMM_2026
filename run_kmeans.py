@@ -16,6 +16,7 @@ from pyclustering.cluster.center_initializer import kmeans_plusplus_initializer
 
 from lib.constants import CONN_DIR, KMEANS_DIR, SEED, SCHAEFER_EXT_DIR, NETWORK_ORDER
 from lib.kmeans import *
+from lib.distances import *
 from lib.logger import *
 from lib.parallel import *
 
@@ -87,7 +88,11 @@ if task == "rest" and remove_task:
 n_roi = parcel + 32
 
 # %%
-kmeans_template = f"kmeans_k-clusters-{k_clusters}_metric-{metric}_task-{task}_regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}"
+if task == "gonogo":
+    kmeans_template = f"kmeans_metric-{metric}_k-clusters-{k_clusters}_task-{task}_regressGS-{remove_gs}_regressTask-{remove_task}_nROI-{n_roi}"
+else:
+    kmeans_template = f"kmeans_metric-{metric}_k-clusters-{k_clusters}_task-{task}_regressGS-{remove_gs}_nROI-{n_roi}"
+
 # %%
 KMEANS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -149,6 +154,7 @@ kmeans_instance = kmeans(
     initial_centers=initial_centers,
     metric=distance_metric,
     itermax=200,
+    ccore=True,
 )
 
 kmeans_instance.process()
@@ -177,18 +183,18 @@ roi_df = load_network_order_file(
 )
 
 # first create a new ordering based on what i want in network order
-new_order = []
+new_order = {}
 for network in NETWORK_ORDER:
     net_indx = roi_df.query("belongs == @network").index.values
-    new_order.append(net_indx)
+    new_order[network] = net_indx
 
-new_order = np.concatenate(new_order)
+new_order_indx = np.concatenate(list(new_order.values()))
 
 # loop over patterns and rearanged each
 new_patterns = []
 for pattern in sorted_centers:
     mat_pattern = vector_to_matrix(pattern, parcel=parcel)
-    aranged_mat_pattern = mat_pattern[new_order, :][:, new_order]
+    aranged_mat_pattern = mat_pattern[new_order_indx, :][:, new_order_indx]
     aranged_vector_pattern = matrix_to_vector(aranged_mat_pattern, parcel=parcel)
     new_patterns.append(aranged_vector_pattern)
 
@@ -208,6 +214,7 @@ res = {
     },
     "labels": sorted_labels,
     "centers": sorted_aranged_centers,
+    "net_order": new_order
 }
 
 out_name = KMEANS_DIR / f"{kmeans_template}.mat"
