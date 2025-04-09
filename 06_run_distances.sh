@@ -1,14 +1,12 @@
 #!/bin/bash
 
 # Author: BOULAKIS Paradeisios Alexandros
-# Date: 2025-04-07
+# Date: 2025-04-09
 # Email: paradeisios.boulakis@uliege.be
 # Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
 
 # Configuration
-# NOTE : If you plan to run the 400 parcellation, set njobs to 1 (mem for a job is ~230gb). Else set at 8-10
-
-NJOBS=12
+NJOBS=20
 
 # Parallel parameters
 metrics=$(python ./lib/lists/list_metrics.py)
@@ -24,18 +22,19 @@ n_regressions=$(wc -w <<< "$regressions")
 n_parcels=$(wc -w <<< "$parcels")
 total_jobs=$((n_metrics * n_clusters * n_parcels * n_regressions * n_regressions * n_parcels))
 
-echo "This will queue KMeans for $n_metrics metrics with $n_clusters clusters each."
+echo "This will queue distance extraction for $n_metrics metrics with $n_clusters clusters each."
 echo "Total jobs: $total_jobs"
 echo
 
-# Preview first subject's jobs to ensure you pass the correct arguments
+# Preview first metric's jobs to ensure you pass the correct arguments
 first_metric=$(head -n 1 <<< "$metrics")
 echo "Previewing jobs for metric: $first_metric"
 echo "----------------------------------------"
-parallel --dry-run python run_kmeans.py \
-    --metric="$first_metric" --k-clusters {1} --task {2} \
+parallel --dry-run python run_distances.py \
+    --metric="$first_metric" --k-clusters {1} --distance-from {2} \
     --parcel {3} --remove-gs {4} --remove-task {5} ::: "$clusters" ::: "$tasks" ::: "$parcels" ::: "$regressions" ::: "$regressions"
 echo "----------------------------------------"
+
 
 # Confirm job execution
 read -n 1 -r -p "Would you run ALL jobs? Press Y/y to continue: "
@@ -47,9 +46,9 @@ if [[ $REPLY =~ ^[Yy]$ ]]; then
 
     echo "Starting work at $(date --iso-8601=minutes)"
 
-    parallel -j "$NJOBS" --joblog ./jobs/kmeans.log --tag --resume \
-        python run_kmeans.py \
-        --metric {1} --k-clusters {2} --task {3} --remove-gs {4} --remove-task {5} --parcel {6} \
+    parallel -j "$NJOBS" --joblog ./jobs/distances.log --tag --resume \
+        python run_distances.py \
+        --metric {1} --k-clusters {2} --distance-from {3} --remove-gs {4} --remove-task {5} --parcel {6} \
         ::: "$metrics" ::: "$clusters" ::: "$tasks" ::: "$regressions" ::: "$regressions" ::: "$parcels"
 
     end_time=$(date +%s)  # Capture end time

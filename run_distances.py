@@ -80,14 +80,6 @@ remove_task = (
     args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
 )
 
-# %% DEV
-metric = "manhattan"
-k_clusters = 5
-distance_from = "gonogo"
-parcel = 100
-remove_gs = False
-remove_task = False
-
 # %%
 n_roi = parcel + 32
 
@@ -132,6 +124,7 @@ else:
 
 logger.info(f"Loading KMeans clusters from {kmeans_fname}")
 mat = sio.loadmat(kmeans_fname, simplify_cells=True)
+
 # %%
 con_fname_list = list(
     CONN_DIR.rglob(
@@ -165,10 +158,38 @@ for ii, conn_mat in enumerate(data_dict["conn"]):
 
     dfs.append(distance_from_center_df)
 
-res = pd.concat(dfs)
+res = pd.concat(dfs).reset_index()
 
 # %%
-out_name = DISTANCES_DIR / f"{distance_template}.tsv.gz"
+events_dfs = []
+for (subject, run), data in res.groupby(["subj_id", "run_id"], sort=False):
+
+    subject_dfs = []
+    for lag in range(0, 4):
+
+        lag_fname = list(
+            BEHAV_DIR.rglob(
+                f"{subject}_task-gonogo_run-0{run}_desc-lag-{lag}_events.tsv"
+            )
+        )[0]
+        lag_df = pd.read_csv(lag_fname, sep="\t")
+
+        assert data.shape[0] == lag_df.shape[0]
+
+        event_df = lag_df[["mental", "alert"]]
+        event_df.columns = [col + f"_lag_{lag}" for col in event_df.columns]
+        subject_dfs.append(event_df)
+
+    subject_df = pd.concat(subject_dfs, axis=1)
+    assert data.shape[0] == subject_df.shape[0]
+
+    events_dfs.append(subject_df)
+
+event_df = pd.concat(events_dfs).reset_index()
+# %%
+res = pd.concat([res, event_df], axis=1)
+# %%
+out_name = DISTANCES_DIR / f"{distance_template}_dataframe.tsv.gz"
 res.to_csv(out_name, sep="\t", compression="gzip")
 
 # %%
