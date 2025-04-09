@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import scipy.io as sio
 
+
 # %%
 def load_mat_files(con_fname_list):
 
@@ -28,7 +29,6 @@ def load_mat_files(con_fname_list):
         data_dict[key] = np.concatenate(data_dict[key], axis=0)
 
     return data_dict
-
 
 
 def vector_to_matrix(vector, parcel, subcortical=32):
@@ -69,8 +69,8 @@ def load_network_order_file(atlas_dir, parcel, network_order):
         atlas_dir
         / f"Schaefer2018_{parcel}Parcels_7Networks_order_Tian_Subcortex_S2_label.txt"
     )
-    atlas_df = pd.read_csv(atlas_desc_fname, header=None,names=["ROI"])
-    roi_df= atlas_df.iloc[0::2]  # extract only prime
+    atlas_df = pd.read_csv(atlas_desc_fname, header=None, names=["ROI"])
+    roi_df = atlas_df.iloc[0::2]  # extract only prime
 
     belongs = []
 
@@ -95,11 +95,11 @@ def IPVC(mat):
 
     for ii in range(n_clusters):
         for jj in range(n_clusters):
-            res[ii, jj] = np.corrcoef(
-                mat["centers"][ii], mat["centers"][jj]
-            )[1, 0]
+            res[ii, jj] = np.corrcoef(mat["centers"][ii], mat["centers"][jj])[1, 0]
 
     return res, np.var(res)
+
+
 # %%
 def manhattan_distance(A, B):
     if isinstance(A, list):
@@ -107,6 +107,7 @@ def manhattan_distance(A, B):
     if isinstance(B, list):
         B = np.array(B)
     return np.sum(np.abs(A - B))
+
 
 def euclidean_distance(A, B):
     if isinstance(A, list):
@@ -136,6 +137,8 @@ def cosine_similarity(A, B):
 
 def cosine_distance(A, B):
     return 1 - cosine_similarity(A, B)
+
+
 # %%
 def estimate_distance(k_clusters, k, center_vals, metric):
     if metric == "manhattan":
@@ -145,17 +148,45 @@ def estimate_distance(k_clusters, k, center_vals, metric):
     elif metric == "cosine":
         distance_func = cosine_distance
     else:
-        raise ValueError("You chose something that is not in ['manhattan','euclidean','cosine']")
-    
+        raise ValueError(
+            "You chose something that is not in ['manhattan','euclidean','cosine']"
+        )
 
-    base_pat = center_vals[k_clusters-3][k-1]
+    base_pat = center_vals[k_clusters - 3][k - 1]
 
-    distance_arr = np.zeros((6,8))
+    distance_arr = np.zeros((6, 8))
 
     for ii in range(len(center_vals)):
         for jj in range(len(center_vals[ii])):
-            print(ii,jj)
-            distance_arr[ii,jj] = distance_func(base_pat,center_vals[ii][jj])
+            print(ii, jj)
+            distance_arr[ii, jj] = distance_func(base_pat, center_vals[ii][jj])
 
     return distance_arr
+
+
 # %%
+
+
+def get_network_labels_and_coords(mat, network_abbrv):
+    curr = 0
+    net_names = []
+    net_pos = []
+    for network in mat["net_order"]:
+        net_names.append(network_abbrv[network])
+        net_pos.append(len(mat["net_order"][network]) // 2 + curr)
+        curr += len(mat["net_order"][network])
+
+    return net_names, net_pos
+
+
+def reorder_cut_coords(cut_coords, atlas_order, network_order):
+
+    new_order = {}
+    for network in network_order:
+        net_indx = atlas_order.query("belongs == @network").index.values
+        new_order[network] = net_indx
+
+    new_order_indx = np.concatenate(list(new_order.values()))
+    new_cut_coords = cut_coords[new_order_indx]
+
+    return new_cut_coords

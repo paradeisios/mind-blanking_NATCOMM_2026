@@ -34,11 +34,13 @@ CONN_DIR = ANALYSIS_DIR / "coherence_mats"
 KMEANS_DIR = ANALYSIS_DIR / "kmeans"
 BEHAV_DIR = ANALYSIS_DIR / "behav"
 GS_DIR = ANALYSIS_DIR / "global_signal"
+DISTANCES_DIR = ANALYSIS_DIR / "distances"
 
 FIG_DIR = ANALYSIS_DIR / "figures"
 BEHAV_FIG_DIR = FIG_DIR / "behav"
 GS_FIG_DIR = FIG_DIR / "global_signal"
-KMEANS_FIG_DIR = KMEANS_DIR / "global_signal"
+KMEANS_FIG_DIR = FIG_DIR / "kmeans"
+DISTANCES_FIG_DIR = FIG_DIR / "distances"
 
 # %%
 REST_TR = 0.91
@@ -58,6 +60,15 @@ NETWORK_ORDER = [
     "Vis",
     "Subcort",
 ]
-NETWORK_ABBRV = {"Default":"DN", "DorsAttn":"DA", "SalVentAttn":"VA", "Cont":"CN", "Limbic":"LM", "SomMot":"SM", "Vis":"VS", "Subcort":"SC"}
+NETWORK_ABBRV = {
+    "Default": "DN",
+    "DorsAttn": "DA",
+    "SalVentAttn": "VA",
+    "Cont": "CN",
+    "Limbic": "LM",
+    "SomMot": "SM",
+    "Vis": "VS",
+    "Subcort": "SC",
+}
 
 # %%

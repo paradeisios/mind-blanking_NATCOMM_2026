@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+
+# Author: BOULAKIS Paradeisios Alexandros
+# Date: 2025-04-09
+# Email: paradeisios.boulakis@uliege.be
+# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+
+# %%
+import time
+from argparse import ArgumentParser
+
+import scipy.io as sio
+
+from lib.logger import *
+from lib.parallel import *
+
+# %%
+start = time.time()
+
+# %%
+parser = ArgumentParser(description="Run distance estimation")
+
+parser.add_argument(
+    "--metric",
+    nargs=1,
+    type=str,
+    help="Which clustering metric to use",
+    choices=["euclidean", "manhattan", "cosine"],
+)
+parser.add_argument(
+    "--k-clusters",
+    nargs=1,
+    type=int,
+    help="How many clusters to use for clustering",
+    choices=[3, 4, 5, 6, 7, 8],
+)
+parser.add_argument(
+    "--distance-from",
+    nargs=1,
+    type=str,
+    help="Whether to estimate distance from the go/nogo or the rest clusters",
+    choices=["gonogo", "rest"],
+)
+
+parser.add_argument(
+    "--parcel",
+    nargs=1,
+    type=int,
+    choices=[100, 200, 400, 600, 1000],
+    help="Parcellation size to use",
+)
+parser.add_argument(
+    "--remove-gs",
+    nargs=1,
+    type=str2bool,
+    help="Regress global signal (GS + 3 expansion)",
+)
+parser.add_argument(
+    "--remove-task",
+    nargs=1,
+    type=str2bool,
+    help="Create a task regressor for SART task and include it in GLM",
+)
+
+args = parser.parse_args()
+
+metric = args.metric[0] if isinstance(args.metric, list) else args.metric
+k_clusters = (
+    args.k_clusters[0] if isinstance(args.k_clusters, list) else args.k_clusters
+)
+task = args.task[0] if isinstance(args.task, list) else args.task
+parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
+remove_gs = args.remove_gs[0] if isinstance(args.remove_gs, list) else args.remove_gs
+remove_task = (
+    args.remove_task[0] if isinstance(args.remove_task, list) else args.remove_task
+)

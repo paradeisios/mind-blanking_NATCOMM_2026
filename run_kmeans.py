@@ -214,7 +214,7 @@ res = {
     },
     "labels": sorted_labels,
     "centers": sorted_aranged_centers,
-    "net_order": new_order
+    "net_order": new_order,
 }
 
 out_name = KMEANS_DIR / f"{kmeans_template}.mat"

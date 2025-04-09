@@ -15,6 +15,7 @@ from pyclustering.utils.metric import (
     manhattan_distance,
 )
 
+
 def euclidean_distance(A, B):
     if isinstance(A, list):
         A = np.array(A)
