@@ -156,7 +156,7 @@ assert lag_df.shape[0] == roi_sig.shape[0]
 #     f" Finished global signal amplitude pipeline --- Total time {time.strftime('%H:%M:%S', time.gmtime(end - start))}"
 # )
 # remove_file_logging()
-# %%
+
 # %% Estimate global signal
 lag_df["global_signal"] = np.mean(roi_sig, axis=1)
 lag_df["global_signal_hilbert"] = np.abs(signal.hilbert(lag_df["global_signal"].values))

@@ -18,8 +18,8 @@ KMEANS_FIG_DIR.mkdir(exist_ok=True, parents=True)
 
 # %% MAIN PLOT CONFIG
 metric = "manhattan"
-k_clusters = 4
-task = "rest"
+k_clusters = 5
+task = "gonogo"
 remove_gs = False
 remove_task = False
 parcel = 100
