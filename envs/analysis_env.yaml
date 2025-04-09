@@ -4,7 +4,7 @@ channels:
   - r
   - defaults
 dependencies:
-  - python
+  - python=3.12
   - nipype
   - pandas
   - matplotlib
@@ -21,3 +21,9 @@ dependencies:
   - r-lme4
   - r-car
   - r-emmeans
+  - r-buildmer
+  - r-rcompanion
+  - r-e1071
+  - r-rstatix
+  - r-easystats
+  - r-optimx
