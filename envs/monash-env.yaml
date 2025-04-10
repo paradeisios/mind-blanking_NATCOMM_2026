@@ -28,4 +28,5 @@ dependencies:
   - r-rstatix
   - r-easystats
   - r-optimx
-  - 
+  - r-argparse
+  - r-lmertest
