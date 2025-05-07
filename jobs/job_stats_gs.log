@@ -1,0 +1,25 @@
+Seq	Host	Starttime	JobRuntime	Send	Receive	Exitval	Signal	Command
+2	:	1746639268.697	    43.365	0	5729	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=1
+3	:	1746639268.701	    43.795	0	5729	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=2
+7	:	1746639268.715	    43.945	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=0
+1	:	1746639268.694	    44.009	0	5729	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=yes --lag=0
+9	:	1746639268.722	    44.035	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=2
+11	:	1746639268.745	    44.030	0	5731	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=1
+5	:	1746639268.708	    44.111	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=1
+6	:	1746639268.712	    44.161	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=2
+10	:	1746639268.726	    44.391	0	5731	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=0
+4	:	1746639268.705	    45.488	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=yes --fit=no --lag=0
+8	:	1746639268.719	    45.478	0	5730	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=yes --lag=1
+12	:	1746639268.777	    45.424	0	5731	0	0	Rscript run_gs_stats.R --parcel=100 --gs=no --fit=no --lag=2
+24	:	1746639269.121	   110.667	0	5731	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=no --lag=2
+18	:	1746639268.941	   111.207	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=no --lag=2
+23	:	1746639269.089	   111.118	0	5731	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=no --lag=1
+13	:	1746639268.805	   111.998	0	5729	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=yes --lag=0
+15	:	1746639268.877	   111.991	0	5729	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=yes --lag=2
+21	:	1746639269.017	   112.105	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=yes --lag=2
+19	:	1746639268.981	   112.265	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=yes --lag=0
+17	:	1746639268.929	   113.343	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=no --lag=1
+14	:	1746639268.845	   113.457	0	5729	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=yes --lag=1
+20	:	1746639269.001	   113.878	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=yes --lag=1
+16	:	1746639268.901	   114.098	0	5730	0	0	Rscript run_gs_stats.R --parcel=400 --gs=yes --fit=no --lag=0
+22	:	1746639269.049	   114.532	0	5731	0	0	Rscript run_gs_stats.R --parcel=400 --gs=no --fit=no --lag=0

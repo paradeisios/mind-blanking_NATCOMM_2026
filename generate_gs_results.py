@@ -1,40 +1,48 @@
 # %%
+import sys
+
+sys.path.append("../")
+
 from pathlib import Path
 import itertools
 
+import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
+
+from matplotlib import pyplot as plt
+import matplotlib.ticker as mticker
 import seaborn as sns
-import ptitprince as pt
-from statannotations.Annotator import Annotator
 
-from utils.lists.list_parcel import parcels
-from utils.lists.list_lags import lags
-from utils.lists.list_gs import gs_opt
-from utils.lists.list_fit import fit_opt
-from utils.io import load_and_clean_gs_data
+from utils.lists.list_fit import *
+from utils.lists.list_gs import *
+from utils.lists.list_lags import *
+from utils.lists.list_parcel import *
 
-# %%
-color_dict = {
-    x: sns.color_palette("colorblind")[ii]
-    for ii, x in enumerate(
-        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
-    )
-}
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-global_signal_dir = (
-    bids_dir / "derivatives" / "analysis" / "with_subcortical" / "global_signal"
-)
-figure_dir = (
+gs_dir = (
     bids_dir
     / "derivatives"
+    / "archive"
     / "analysis"
     / "with_subcortical"
-    / "figures"
     / "global_signal"
 )
+gs_fig_dir = bids_dir / "derivatives" / "archive" / "figures" / "global_signal"
+gs_fig_dir.mkdir(parents=True, exist_ok=True)
+# %%
+pal = sns.color_palette("dark")
+
+palette_dict = {
+    "ON": pal[0],  # Blue
+    "OFF": pal[1],  # Orange
+    "MB": pal[2],  # Green
+    "ExAlert": pal[3],
+    "Alert": pal[4],  # Red
+    "Sleepy": pal[5],  # Purple
+    "ExSleepy": pal[6],  # Purple
+}
 
 # %%
 parcel = 100
@@ -44,19 +52,8 @@ fit = False
 
 
 # %%
-color_dict = {
-    x: sns.color_palette("colorblind")[ii]
-    for ii, x in enumerate(
-        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
-    )
-}
-alert_order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
-mental_order = ["ONTASK", "MINDWANDER", "MINDBLANK"]
-
-# %%
-
 data_fname = (
-    global_signal_dir
+    gs_dir
     / f"parcel_{parcel}"
     / f"gs_{gs}"
     / f"fit_events_{fit}"
@@ -64,127 +61,112 @@ data_fname = (
     / f"dataframe_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
 )
 
-pval_fname = (
-    global_signal_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / "results"
-    / f"results_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+
+gs_df = pd.read_csv(data_fname)
+gs_df.replace(
+    {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
-data_df = pd.read_csv(data_fname)
-pval_df = pd.read_csv(pval_fname)
-
-
-f, a = plt.subplots(1, 2, figsize=(12, 5))
-plt.subplots_adjust(left=0.1, right=0.95, wspace=0.1)
-
-alert_plot_dict = {
-    "data": data_df.groupby(["subj_ID", "alert.state"])["global_signal_amplitude"]
-    .mean()
-    .reset_index(),
-    "x": "alert.state",
-    "y": "global_signal_amplitude",
-    "order": alert_order,
-}
+# %%
+f, a = plt.subplots(1, 2, figsize=(12, 6),sharey=True)
 
 mental_plot_dict = {
-    "data": data_df.groupby(["subj_ID", "mental.state"])["global_signal_amplitude"]
+    "data": gs_df.groupby(["subj_ID", "mental_state"])["global_signal_amplitude"]
     .mean()
     .reset_index(),
-    "x": "mental.state",
+    "x": "mental_state",
     "y": "global_signal_amplitude",
-    "order": mental_order,
+    "order": ["ON","OFF","MB"],
 }
 
-####################################################################################################
-####################################################################################################
-####################################################################################################
 
-pt.RainCloud(
-    **alert_plot_dict,
-    ax=a[0],
-    edgecolor="white",
-    jitter=1,
-    bw=1,
-    width_viol=1,
-    palette=color_dict,
-)
-sns.pointplot(**alert_plot_dict, color="black", ax=a[0])
-
-pt.RainCloud(
+sns.violinplot(
     **mental_plot_dict,
+    fill=None,
+    inner=None,
+    linewidth=2,
+    cut=0,
+    legend=False,
+    ax=a[0],
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    **mental_plot_dict,
+    jitter=0.3,
+    size=10,
+    alpha=0.5,
+    ax=a[0],
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    **mental_plot_dict,
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
+    ax=a[0],
+    palette=palette_dict,
+)
+
+alert_plot_dict = {
+    "data": gs_df.groupby(["subj_ID", "alert_state"])["global_signal_amplitude"]
+    .mean()
+    .reset_index(),
+    "x": "alert_state",
+    "y": "global_signal_amplitude",
+    "order": ["Alert","Sleepy"],
+}
+
+sns.violinplot(
+    **alert_plot_dict,
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    linewidth=2,
     ax=a[1],
-    edgecolor="white",
-    jitter=1,
-    bw=1,
-    width_viol=1,
-    palette=color_dict,
+    palette=palette_dict,
 )
-sns.pointplot(**mental_plot_dict, color="black", ax=a[1])
 
+sns.stripplot(
+    **alert_plot_dict,
+    jitter=0.3,
+    size=10,
+    alpha=0.5,
+    ax=a[1],
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    **alert_plot_dict,
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
+    ax=a[1],
+    palette=palette_dict,
+)
+
+a[0].tick_params(axis="y", which="major", labelsize=18)
+a[0].tick_params(axis="x", which="major", labelsize=22)
+a[1].tick_params(axis="x", which="major", labelsize=22)
+a[0].set_ylabel("Global Signal Amplitude (a.u.)", size=22)
+a[0].spines["top"].set_visible(False)
+a[0].spines["right"].set_visible(False)
+a[1].spines["top"].set_visible(False)
+a[1].spines["right"].set_visible(False)
 a[0].set_xlabel("")
-a[0].set_ylabel("Global Signal Amplitude", fontsize=14)
-a[0].tick_params(axis="both", labelsize=14)
-a[0].set_xlim(a[0].get_xlim()[0] - 0.3, a[0].get_xlim()[1] - 0.3)
-
 a[1].set_xlabel("")
-a[1].set_ylabel("")
-a[1].set_xticklabels(["ONTASK", "OFFTASK", "BLANK"])
-a[1].tick_params(axis="both", labelsize=14)
-a[1].set_xlim(a[1].get_xlim()[0] - 0.3, a[1].get_xlim()[1] - 0.3)
+a[0].set_ylim(0.1, 1.8)
 
-
-####################################################################################################
-####################################################################################################
-####################################################################################################
-
-
-alert_pvals_df = pval_df[
-    ~pval_df["contrast"].str.contains(":")
-    & pval_df["contrast"].str.contains("|".join(alert_order))
-]
-alert_pairs = [
-    (x.split(" - ")[0], x.split(" - ")[1]) for x in alert_pvals_df["contrast"].values
-]
-alert_pvals = alert_pvals_df["p.value"].values
-
-annotator = Annotator(a[0], alert_pairs, **alert_plot_dict)
-annotator.configure(test=None, text_format="simple", hide_non_significant=True)
-annotator.set_pvalues(alert_pvals)
-annotator.annotate()
-
-
-mental_pvals_df = pval_df[
-    ~pval_df["contrast"].str.contains(":")
-    & pval_df["contrast"].str.contains("|".join(mental_order))
-]
-mental_pairs = [
-    (x.split(" - ")[0], x.split(" - ")[1]) for x in mental_pvals_df["contrast"].values
-]
-mental_pvals = mental_pvals_df["p.value"].values
-
-
-annotator = Annotator(a[0], mental_pairs, **mental_plot_dict)
-annotator.configure(
-    test=None, text_format="simple", hide_non_significant=True, fontsize=15
-)
-annotator.set_pvalues(mental_pvals)
-annotator.annotate()
-
-f.savefig(
-    figure_dir / f"figure_gs_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
-    dpi=300,
-    bbox_inches="tight",
-)
-f.savefig(
-    figure_dir / f"figure_gs_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
-    format="pdf",
-    dpi=300,
-    bbox_inches="tight",
-)
-
+fig_out_name = gs_fig_dir / "figure_gs.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
 # %%
 ####################################################################################################
 combinations = list(itertools.product(parcels, gs_opt, fit_opt))
@@ -200,7 +182,7 @@ for parcel, gs, fit in combinations:
     for lag in lags:
 
         data_fname = (
-            global_signal_dir
+            gs_dir
             / f"parcel_{parcel}"
             / f"gs_{gs}"
             / f"fit_events_{fit}"
@@ -208,109 +190,112 @@ for parcel, gs, fit in combinations:
             / f"dataframe_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
         )
 
-        pval_fname = (
-            global_signal_dir
-            / f"parcel_{parcel}"
-            / f"gs_{gs}"
-            / f"fit_events_{fit}"
-            / "results"
-            / f"results_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-        )
-
         data_df = pd.read_csv(data_fname)
-        pval_df = pd.read_csv(pval_fname)
 
-        alert_plot_dict = {
-            "data": data_df.groupby(["subj_ID", "alert.state"])[
-                "global_signal_amplitude"
-            ]
-            .mean()
-            .reset_index(),
-            "x": "alert.state",
-            "y": "global_signal_amplitude",
-            "order": alert_order,
-        }
+        data_df.replace(
+            {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+        )
 
         mental_plot_dict = {
-            "data": data_df.groupby(["subj_ID", "mental.state"])[
-                "global_signal_amplitude"
-            ]
+            "data": data_df.groupby(["subj_ID", "mental_state"])["global_signal_amplitude"]
             .mean()
             .reset_index(),
-            "x": "mental.state",
+            "x": "mental_state",
             "y": "global_signal_amplitude",
-            "order": mental_order,
+            "order": ["ON","OFF","MB"],
         }
 
-        pt.RainCloud(
-            **alert_plot_dict,
-            ax=a[lag, 0],
-            edgecolor="white",
-            jitter=1,
-            bw=1,
-            width_viol=1,
-            palette=color_dict,
-        )
-        sns.pointplot(**alert_plot_dict, color="black", ax=a[lag, 0])
+        alert_plot_dict = {
+            "data": data_df.groupby(["subj_ID", "alert_state"])["global_signal_amplitude"]
+            .mean()
+            .reset_index(),
+            "x": "alert_state",
+            "y": "global_signal_amplitude",
+            "order": ["Alert","Sleepy"],
+        }
 
-        pt.RainCloud(
+        sns.violinplot(
             **mental_plot_dict,
-            ax=a[lag, 1],
-            edgecolor="white",
-            jitter=1,
-            bw=1,
-            width_viol=1,
-            palette=color_dict,
+            fill=None,
+            inner=None,
+            linewidth=2,
+            cut=0,
+            legend=False,
+            ax=a[lag, 0],
+            palette=palette_dict,
         )
-        sns.pointplot(**mental_plot_dict, color="black", ax=a[lag, 1])
+
+        sns.violinplot(
+            **alert_plot_dict,
+            fill=None,
+            inner=None,
+            linewidth=2,
+            cut=0,
+            legend=False,
+            ax=a[lag, 1],
+            palette=palette_dict,
+        )
+
+        sns.pointplot(
+            **mental_plot_dict,
+            errorbar=("ci", 95),
+            estimator="median",
+            linestyle="none",
+            capsize=0.3,
+            marker=None,
+            legend=False,
+            ax=a[lag, 0],
+            palette=palette_dict,
+        )
+
+        sns.pointplot(
+            **alert_plot_dict,
+            errorbar=("ci", 95),
+            estimator="median",
+            linestyle="none",
+            capsize=0.3,
+            marker=None,
+            legend=False,
+            ax=a[lag, 1],
+            palette=palette_dict,
+        )
+    
+        sns.stripplot(
+            **mental_plot_dict,
+            jitter=0.3,
+            size=10,
+            alpha=0.5,
+            ax=a[lag, 0],
+            palette=palette_dict,
+        )
+
+        sns.stripplot(
+            **alert_plot_dict,
+            jitter=0.3,
+            size=10,
+            alpha=0.5,
+            ax=a[lag, 1],
+            palette=palette_dict,
+        )
 
         a[lag, 0].set_xlabel("")
-        a[lag, 0].set_ylabel(f"Global Signal Amplitude: Lag {lag}", fontsize=14)
-        a[lag, 0].tick_params(axis="both", labelsize=14)
-        a[lag, 0].set_xlim(a[lag, 0].get_xlim()[0] - 0.3, a[lag, 0].get_xlim()[1] - 0.3)
+        a[lag, 0].set_ylabel(f"Global Signal Amplitude: Lag {lag}", fontsize=20)
+        a[lag, 0].tick_params(axis="both", labelsize=20)
 
         a[lag, 1].set_xlabel("")
         a[lag, 1].set_ylabel("")
-        a[lag, 1].set_xticklabels(["ONTASK", "OFFTASK", "BLANK"])
-        a[lag, 1].tick_params(axis="both", labelsize=14)
-        a[lag, 1].set_xlim(a[lag, 1].get_xlim()[0] - 0.3, a[lag, 1].get_xlim()[1] - 0.3)
-
-        ####################################################################################################
-        ####################################################################################################
-        ####################################################################################################
-
-        alert_pvals_df = pval_df[
-            ~pval_df["contrast"].str.contains(":")
-            & pval_df["contrast"].str.contains("|".join(alert_order))
-        ]
-        alert_pairs = [
-            (x.split(" - ")[0], x.split(" - ")[1])
-            for x in alert_pvals_df["contrast"].values
-        ]
-        alert_pvals = alert_pvals_df["p.value"].values
-
-        annotator = Annotator(a[lag, 0], alert_pairs, **alert_plot_dict)
-        annotator.configure(test=None, text_format="simple", hide_non_significant=True)
-        annotator.set_pvalues(alert_pvals)
-        annotator.annotate()
-
-        mental_pvals_df = pval_df[
-            ~pval_df["contrast"].str.contains(":")
-            & pval_df["contrast"].str.contains("|".join(mental_order))
-        ]
-        mental_pairs = [
-            (x.split(" - ")[0], x.split(" - ")[1])
-            for x in mental_pvals_df["contrast"].values
-        ]
-        mental_pvals = mental_pvals_df["p.value"].values
-
-        annotator = Annotator(a[lag, 1], mental_pairs, **mental_plot_dict)
-        annotator.configure(
-            test=None, text_format="simple", hide_non_significant=True, fontsize=15
-        )
-        annotator.set_pvalues(mental_pvals)
-        annotator.annotate()
+        a[lag, 1].tick_params(axis="both", labelsize=20)
 
     f.suptitle(f"Parcel: {parcel}, Regress GS: {gs}, Fit Events: {fit}", fontsize=20)
     f.tight_layout()
+
+    fig_out_name = gs_fig_dir / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.svg"
+    f.savefig(fig_out_name, format="svg", dpi=300)
+
+    fig_out_name = gs_fig_dir / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.png"
+    f.savefig(fig_out_name, format="png", dpi=300)
+
+    fig_out_name = gs_fig_dir / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.pdf"
+    f.savefig(fig_out_name, format="pdf", dpi=300)
+
 # %%

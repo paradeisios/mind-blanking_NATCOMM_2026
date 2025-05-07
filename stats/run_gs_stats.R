@@ -1,16 +1,20 @@
 #!/usr/bin/env Rscript
 ###################################################################
-suppressMessages(library(tidyverse))
-suppressMessages(library(argparse))
-suppressMessages(library(emmeans))
-suppressMessages(library(car))
-suppressMessages(library(lme4))
+required_packages <- c("easystats", "e1071", "rstatix", "rcompanion", "lme4", "buildmer", "emmeans", "car","tidyverse","readr","argparse","broom.mixed","flexplot")
+# install missing packages
+install_if_missing <- required_packages[!(required_packages %in% installed.packages()[, "Package"])]
+if (length(install_if_missing)) install.packages(install_if_missing)
 
-source("./rutils/stats_helper.R")
+# load
+lapply(required_packages, library, character.only = TRUE)
+
+source('./rutils/stats_helper.R')
+
+options(max.print=300)
 
 ###################################################################
 
-bids.dir <- "/data/project/mb_monash/bids/derivatives/analysis/with_subcortical/global_signal/"
+bids.dir <- '/data/project/mb_monash/bids/derivatives/archive/analysis/with_subcortical/global_signal/'
 
 ###################################################################
 
@@ -43,7 +47,6 @@ print(sprintf("[%s] Starting on lag %s, fit=%s, gs=%s, parcel=%s across all ROI"
     current_time, lag, fit, gs, parcel))
 flush.console()
 
-# load data
 mental.pattern <- sprintf('sub-.*_run-.*_amp-per-mental_parcel-%s_gs-%s_fit-events-%s',parcel,gs,fit)
 mental.files <- list.files(path = bids.dir, pattern = mental.pattern, recursive = TRUE, full.names = TRUE)
 mental.df <- lapply(mental.files, read.csv) %>% do.call(rbind, .)
@@ -55,61 +58,43 @@ alert.df <- lapply(alert.files, read.csv) %>% do.call(rbind, .)
 
 mental.df$report <- ifelse(mental.df$report == 'NORECALL','MINDBLANK', mental.df$report)
 
-### create a joint dataframe
 mental.df <- extend_events(mental.df, how_many = 6, lag = lag, extend = 0)
 alert.df <- extend_events(alert.df, how_many = 6, lag = lag, extend = 0)
 
-alert.df %>% 
-    mutate(mental.state = mental.df$state,
-           alert.state = state
-           )%>%
-    select(subj_ID,run_ID,mental.state,alert.state,global_signal_amplitude) %>% 
-    filter(!(subj_ID == 'sub-208' & run_ID == 2)) %>%
-    mutate(run_ID = if_else(subj_ID == 'sub-207' & run_ID == 22, 4, run_ID),
+alert.df |>
+    mutate(mental_state = mental.df$state,
+           alert_state = state,
+           mental_state = factor(mental_state, levels=c("ONTASK","MINDWANDER","MINDBLANK")),
+           alert_state = factor(alert_state, levels=c("ExSleepy","Sleepy","Alert","ExAlert")),
+           alert_state = recode(alert_state, 'ExSleepy' = 'Sleepy', 'ExAlert' = 'Alert'),
            subj_ID = as.factor(subj_ID),
-           run_ID = as.factor(run_ID)) %>%
-    filter(mental.state != '-1' & alert.state != '-1')-> gs.df 
+           run_ID = as.factor(run_ID)
+    ) |>
+    select(subj_ID,run_ID,mental_state,alert_state,global_signal_amplitude) |>
+    filter(mental_state != '-1' & alert_state != '-1')-> gs.df 
 
-# run glm
-glmm.interaction <- glmer(global_signal_amplitude ~ mental.state * alert.state + (1|subj_ID), 
-                          data= gs.df, 
-                          family = Gamma(link='inverse'),              
-                          control = glmerControl(optimizer ='optimx', optCtrl=list(method='nlminb')))
 
-# extract contrasts
-emm <- emmeans(glmm.interaction, ~mental.state*alert.state, type='response')
-custom <- list(
-            
-            'MINDBLANK - MINDWANDER' = rep(c(1,-1,0),4),
-            'MINDBLANK - ONTASK' = rep(c(1,0,-1),4),
-            'MINDWANDER - ONTASK' = rep(c(0,1,-1),4),
+full.model <- glmer(global_signal_amplitude ~ mental_state * alert_state + (1|subj_ID), 
+              data= gs.df, 
+              family = Gamma(link='log'),              
+              control = glmerControl(optimizer ='optimx', optCtrl=list(method='nlminb')))
+mental_contrasts <- emmeans(full.model, pairwise ~ mental_state, adjust = "fdr")$contrasts
+summary(mental_contrasts, infer = c(TRUE, TRUE)) -> main.mental
 
-            'ExAlert - Alert' = c(rep(-1,3),rep(1,3),rep(0,6)),
-            'ExAlert - Sleepy' = c(rep(0,3),rep(1,3),rep(0,3),rep(-1,3)),
-            'ExAlert - ExSleepy' = c(rep(0,3),rep(1,3),rep(-1,3),rep(0,3)),
-            'Alert - Sleepy' = c(rep(1,3),rep(0,3),rep(0,3),rep(-1,3)),
-            'Alert - ExSleepy' = c(rep(1,3),rep(0,3),rep(-1,3),rep(0,3)),
-            'Sleepy - ExSleepy' = c(rep(0,3),rep(0,3),rep(-1,3),rep(1,3)),
+alert_contrasts <- emmeans(full.model, pairwise ~ alert_state, adjust = "fdr")$contrasts
+summary(alert_contrasts, infer = c(TRUE, TRUE)) -> main.alert
 
-            'Alert : MINDBLANK-MINDWANDER' = c(1,-1, 0, rep(0,9)),
-            'Alert : MINDBLANK-ONTASK' = c(1,0,-1,rep(0,9)),
-            'Alert : MINDWANDER-ONTASK' = c(0,1,-1,rep(0,9)),
+int1_contrasts <- emmeans(full.model, pairwise ~ mental_state|alert_state, adjust = "fdr")$contrasts
+summary(int1_contrasts, infer = c(TRUE, TRUE))|>
+    mutate(contrast = paste(alert_state,contrast,sep=":"))|>
+    select(-alert_state) -> int.mental
 
-            'ExAlert : MINDBLANK-MINDWANDER' = c(rep(0,3),1,-1,0,rep(0,6)),
-            'ExAlert : MINDBLANK-ONTASK' = c(rep(0,3),1,0,-1,rep(0,6)),
-            'ExAlert : MINDWANDER-ONTASK' = c(rep(0,3),0,1,-1,rep(0,6)),
+int2_contrasts <- emmeans(full.model, pairwise ~ alert_state|mental_state, adjust = "fdr")$contrasts
+summary(int2_contrasts, infer = c(TRUE, TRUE))|>
+    mutate(contrast = paste(mental_state,contrast,sep=":"))|>
+    select(-mental_state) -> int.alert
 
-            'ExSleepy : MINDBLANK-MINDWANDER' = c(rep(0,6),1,-1,0,rep(0,3)),
-            'ExSleepy : MINDBLANK-ONTASK' = c(rep(0,6),1,0,-1,rep(0,3)),
-            'ExSleepy : MINDWANDER-ONTASK' = c(rep(0,6),0,1,-1,rep(0,3)),         
-
-            'Sleepy : MINDBLANK-MINDWANDER' = c(rep(0,9),1,-1,0),
-            'Sleepy : MINDBLANK-ONTASK' = c(rep(0,9),1,0,-1),
-            'Sleepy : MINDWANDER-ONTASK' = c(rep(0,9),0,1,-1)
-            )  
-
-emm.cont <- contrast(emm,custom,adjust = 'fdr')
-res <- summary(emm.cont, infer = c(TRUE, TRUE))
+res <- rbind(main.mental,main.alert,int.mental,int.alert)
 
 # create file to save data
 res.name <- sprintf("results_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
