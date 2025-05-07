@@ -1,168 +1,129 @@
 #!/usr/bin/env Rscript
+###################################################################
+suppressMessages(library(tidyverse))
+suppressMessages(library(argparse))
+suppressMessages(library(emmeans))
+suppressMessages(library(car))
+suppressMessages(library(lme4))
 
-# Author: BOULAKIS Paradeisios Alexandros
-# Date: 2025-03-12
-# Email: paradeisios.boulakis@uliege.be
-# Affiliation: Physiology of Cognition Lab, GIGA CRC Human Imaging
+source("./rutils/stats_helper.R")
 
 ###################################################################
-required_packages <- c("e1071", "rstatix", "rcompanion", "lme4", "buildmer", "emmeans", "car", "easystats", "tidyverse", "argparse")
 
-# install missing packages
-install_if_missing <- required_packages[!(required_packages %in% installed.packages()[, "Package"])]
-if (length(install_if_missing)) {
-  install.packages(install_if_missing)
-}
+bids.dir <- "/data/project/mb_monash/bids/derivatives/analysis/with_subcortical/global_signal/"
 
-# load
-lapply(required_packages, library, character.only = TRUE)
-
-source("rutils/stats_helper.R")
 ###################################################################
 
 # create a parser that will accept all the parameters of analysis
 parser <- ArgumentParser()
 
-parser$add_argument("--parcel", metavar = "parcel", type = "integer", nargs = "+", help = "Which parcellation to use")
-parser$add_argument("--remove-gs", metavar = "gs", type = "character", nargs = "+", help = "Whether to use data where global signal are regressed")
-parser$add_argument("--remove-task", metavar = "fit", type = "character", nargs = "+", help = "Whether to use data where experimental events are regressed")
-parser$add_argument("--lag", metavar = "lag", type = "integer", nargs = "+", help = "Which lag to analyze")
+parser$add_argument("--parcel", metavar = "parcel",
+    type = "integer", nargs = "+", help = "Which parcellation to use")
+parser$add_argument("--gs", metavar = "gs", type = "character",
+    nargs = "+", help = "Whether to use data where global signal are regressed")
+parser$add_argument("--fit", metavar = "fit", type = "character",
+    nargs = "+", help = "Whether to use data where experimental events are regressed")
+parser$add_argument("--lag", metavar = "lag", type = "integer",
+    nargs = "+", help = "Which lag to analyze")
 
 args <- parser$parse_args()
 
 parcel <- args$parcel
-regress.gs <- args$remove_gs
-regress.task <- args$remove_task
+gs <- fix_parser(args$gs)
+fit <- fix_parser(args$fit)
 lag <- args$lag
 
 ###################################################################
-if (regress.gs == "y") {
-  regress.gs <- "True"
-} else {
-  regress.gs <- "False"
+
+# begin analyzing item ~ state 
+
+# time of onset to monitor when analysis begins
+current_time <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S")
+print(sprintf("[%s] Starting on lag %s, fit=%s, gs=%s, parcel=%s across all ROI",
+    current_time, lag, fit, gs, parcel))
+flush.console()
+
+# load data
+mental.pattern <- sprintf('sub-.*_run-.*_amp-per-mental_parcel-%s_gs-%s_fit-events-%s',parcel,gs,fit)
+mental.files <- list.files(path = bids.dir, pattern = mental.pattern, recursive = TRUE, full.names = TRUE)
+mental.df <- lapply(mental.files, read.csv) %>% do.call(rbind, .)
+
+
+alert.pattern <- sprintf('sub-.*_run-.*_amp-per-alert_parcel-%s_gs-%s_fit-events-%s',parcel,gs,fit)
+alert.files <- list.files(path = bids.dir, pattern = alert.pattern, recursive = TRUE, full.names = TRUE)
+alert.df <- lapply(alert.files, read.csv) %>% do.call(rbind, .)
+
+mental.df$report <- ifelse(mental.df$report == 'NORECALL','MINDBLANK', mental.df$report)
+
+### create a joint dataframe
+mental.df <- extend_events(mental.df, how_many = 6, lag = lag, extend = 0)
+alert.df <- extend_events(alert.df, how_many = 6, lag = lag, extend = 0)
+
+alert.df %>% 
+    mutate(mental.state = mental.df$state,
+           alert.state = state
+           )%>%
+    select(subj_ID,run_ID,mental.state,alert.state,global_signal_amplitude) %>% 
+    filter(!(subj_ID == 'sub-208' & run_ID == 2)) %>%
+    mutate(run_ID = if_else(subj_ID == 'sub-207' & run_ID == 22, 4, run_ID),
+           subj_ID = as.factor(subj_ID),
+           run_ID = as.factor(run_ID)) %>%
+    filter(mental.state != '-1' & alert.state != '-1')-> gs.df 
+
+# run glm
+glmm.interaction <- glmer(global_signal_amplitude ~ mental.state * alert.state + (1|subj_ID), 
+                          data= gs.df, 
+                          family = Gamma(link='inverse'),              
+                          control = glmerControl(optimizer ='optimx', optCtrl=list(method='nlminb')))
+
+# extract contrasts
+emm <- emmeans(glmm.interaction, ~mental.state*alert.state, type='response')
+custom <- list(
+            
+            'MINDBLANK - MINDWANDER' = rep(c(1,-1,0),4),
+            'MINDBLANK - ONTASK' = rep(c(1,0,-1),4),
+            'MINDWANDER - ONTASK' = rep(c(0,1,-1),4),
+
+            'ExAlert - Alert' = c(rep(-1,3),rep(1,3),rep(0,6)),
+            'ExAlert - Sleepy' = c(rep(0,3),rep(1,3),rep(0,3),rep(-1,3)),
+            'ExAlert - ExSleepy' = c(rep(0,3),rep(1,3),rep(-1,3),rep(0,3)),
+            'Alert - Sleepy' = c(rep(1,3),rep(0,3),rep(0,3),rep(-1,3)),
+            'Alert - ExSleepy' = c(rep(1,3),rep(0,3),rep(-1,3),rep(0,3)),
+            'Sleepy - ExSleepy' = c(rep(0,3),rep(0,3),rep(-1,3),rep(1,3)),
+
+            'Alert : MINDBLANK-MINDWANDER' = c(1,-1, 0, rep(0,9)),
+            'Alert : MINDBLANK-ONTASK' = c(1,0,-1,rep(0,9)),
+            'Alert : MINDWANDER-ONTASK' = c(0,1,-1,rep(0,9)),
+
+            'ExAlert : MINDBLANK-MINDWANDER' = c(rep(0,3),1,-1,0,rep(0,6)),
+            'ExAlert : MINDBLANK-ONTASK' = c(rep(0,3),1,0,-1,rep(0,6)),
+            'ExAlert : MINDWANDER-ONTASK' = c(rep(0,3),0,1,-1,rep(0,6)),
+
+            'ExSleepy : MINDBLANK-MINDWANDER' = c(rep(0,6),1,-1,0,rep(0,3)),
+            'ExSleepy : MINDBLANK-ONTASK' = c(rep(0,6),1,0,-1,rep(0,3)),
+            'ExSleepy : MINDWANDER-ONTASK' = c(rep(0,6),0,1,-1,rep(0,3)),         
+
+            'Sleepy : MINDBLANK-MINDWANDER' = c(rep(0,9),1,-1,0),
+            'Sleepy : MINDBLANK-ONTASK' = c(rep(0,9),1,0,-1),
+            'Sleepy : MINDWANDER-ONTASK' = c(rep(0,9),0,1,-1)
+            )  
+
+emm.cont <- contrast(emm,custom,adjust = 'fdr')
+res <- summary(emm.cont, infer = c(TRUE, TRUE))
+
+# create file to save data
+res.name <- sprintf("results_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
+data.name <- sprintf("dataframe_amp_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", parcel, gs, fit, lag)
+
+out.path <- file.path(bids.dir, 
+                      sprintf("parcel_%s",parcel), 
+                      sprintf("gs_%s", gs), 
+                      sprintf("fit_events_%s",fit), 
+                      "results")
+
+if (!dir.exists(out.path)) {
+    dir.create(out.path, recursive = TRUE)
 }
-if (regress.task == "y") {
-  regress.task <- "True"
-} else {
-  regress.task <- "False"
-}
-
-n.roi <- parcel + 32
-###################################################################
-bids.dir <- "/data/project/mb_monash/bids/derivatives/"
-gs.dir <- file.path(bids.dir, "analysis", "global_signal")
-gs.results.dir <- file.path(gs.dir, "results")
-
-if (!dir.exists(gs.results.dir)) {
-  dir.create(gs.results.dir, recursive = TRUE)
-}
-
-###################################################################
-gs.file.pattern <- sprintf("*_desc-regressGS-%s_regressTask-%s_nROI-%s_lag-%s_global-signal-amplitude.tsv", regress.gs, regress.task, n.roi, lag)
-gs.file.list <- list.files(path = gs.dir, pattern = gs.file.pattern, recursive = TRUE, full.names = TRUE)
-gs.df <- map_dfr(gs.file.list, read_tsv, show_col_types = FALSE)
-
-gs.df |>
-  filter(!(subj_id == "sub-207" & run_id == 4)) |> # bad run only 2 reports
-  filter(!(subj_id == "sub-208" & run_id == 2)) |> # bad run only 2 reports
-  mutate(
-    subj_id = as.factor(subj_id),
-    run_id = as.factor(run_id),
-    mental = recode(mental, "MINDWANDER" = "OFFTASK", "NORECALL" = "MINDBLANK"),
-    mental = factor(mental, levels = c("ONTASK", "OFFTASK", "MINDBLANK")),
-    alert = factor(alert, levels = c("ExAlert", "Alert", "Sleepy", "ExSleepy")),
-  ) -> gs.df
-
-# create file to save dataframe
-df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_gs.tsv", regress.gs, regress.task, n.roi, lag)
-write.table(gs.df, file.path(gs.results.dir, df.fname), sep = "\t", row.names = FALSE)
-
-###################################################################
-gs.df |>
-  group_by(mental) |>
-  summarise(summary = list(describe_variable(global_signal_hilbert)), .groups = "drop") |>
-  unnest_wider(summary) -> gs.mental.descriptive
-
-df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_descriptive-mental-gs.tsv", regress.gs, regress.task, n.roi, lag)
-write.table(gs.mental.descriptive, file.path(gs.results.dir, df.fname), sep = "\t", row.names = FALSE)
-
-gs.df |>
-  group_by(alert) |>
-  summarise(summary = list(describe_variable(global_signal_hilbert)), .groups = "drop") |>
-  unnest_wider(summary) -> gs.alert.descriptive
-
-df.fname <- sprintf("dataframe_all-subjects_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_descriptive-alert-gs.tsv", regress.gs, regress.task, n.roi, lag)
-write.table(gs.alert.descriptive, file.path(gs.results.dir, df.fname), sep = "\t", row.names = FALSE)
-###################################################################
-
-maximal_formula <- global_signal_hilbert ~ mental * alert + (1 + mental * alert | subj_id) + (1 + mental * alert | run_id)
-control <- glmerControl(optimizer = "optimx", optCtrl = list(method = "nlminb"))
-
-m <- buildmer(
-  formula = maximal_formula,
-  family = Gamma(link = "inverse"),
-  data = gs.df,
-  buildmerControl = buildmerControl(
-    direction = c("order", "backward"),
-    ddf = "Satterthwaite",
-    quiet = TRUE,
-    calc.anova = TRUE,
-    calc.summary = TRUE,
-    args = list(control = control)
-  )
-)
-
-print(formula(m@model))
-
-###################################################################
-# check if model contains random effects
-if (length(findbars(formula(m@model))) > 0) {
-  best.model <- glmer(
-    formula = formula(m@model),
-    family = Gamma(link = "inverse"),
-    data = gs.df,
-    control = control
-  )
-} else {
-  best.model <- glm(
-    formula = formula(m@model),
-    family = Gamma(link = "inverse"),
-    data = gs.df
-  )
-}
-res <- data.frame(contrast = character(), estimate = double(), SE = double(), df = double(), asymp.LCL = double(), asymp.UCL = double(), z.ratio = double(), p.value = double())
-
-if ("mental" %in% unlist(strsplit(paste(deparse(formula(best.model))), " "))) {
-  emmeans(best.model, pairwise ~ mental, adjust = "fdr")$contrasts |>
-    summary(infer = c(TRUE, TRUE)) |>
-    as.data.frame() -> main_mental
-
-  res <- rbind(res, main_mental)
-}
-if ("alert" %in% unlist(strsplit(paste(deparse(formula(best.model))), " "))) {
-  emmeans(best.model, pairwise ~ alert, adjust = "fdr")$contrasts |>
-    summary(infer = c(TRUE, TRUE)) |>
-    as.data.frame() -> main_alert
-  res <- rbind(res, main_alert)
-}
-
-parsed.model <- unlist(strsplit(deparse(formula(best.model)), " "))
-
-if (("mental:alert" %in% parsed.model) | ("alert:mental" %in% parsed.model)) {
-  emmeans(best.model, ~ alert * mental) |>
-    pairs(simple = "each", combine = TRUE, adjust = "fdr") |>
-    summary(infer = c(TRUE, TRUE)) |>
-    as.data.frame() |>
-    mutate(
-      factor_type = if_else(mental != ".", mental, alert),
-      contrast = str_c(factor_type, ":", contrast)
-    ) |>
-    select(-mental, -alert, -factor_type) -> interactions
-
-  res <- rbind(res, interactions)
-}
-res$formula <- paste(deparse(formula(best.model)), collapse = "")
-
-res.fname <- sprintf("results_regressGS-%s_regressTask-%s_nROI-%s_lag-%s_contrasts.tsv", regress.gs, regress.task, n.roi, lag)
-
-write.table(res, file.path(gs.results.dir, res.fname), sep = "\t", row.names = FALSE)
+# save data
+write.csv(res, file.path(out.path, res.name))
+write.csv(gs.df, file.path(out.path, data.name))
