@@ -258,7 +258,7 @@ def load_distance_csv(distance_dir, parcel, gs, fit, metric, cluster):
         / f"parcel_{parcel}"
         / f"gs_{gs}"
         / f"fit_events_{fit}"
-        / f"distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.tsv.gz"
+        / f"distances2_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.tsv.gz"
     )
 
     distance_df = pd.read_csv(distance_fname, sep="\t")

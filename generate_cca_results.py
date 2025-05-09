@@ -40,7 +40,7 @@ for sw_metric, metric, cluster, parcel, gs, fit in combinations:
     cca_fname = (
         cca_dir
         / "results"
-        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
+        / f"results2-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
     )
 
     cca_dict = pyreadr.read_r(cca_fname)

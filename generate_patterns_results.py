@@ -12,9 +12,7 @@ import seaborn as sns
 import nibabel as nb
 
 from utils.io import *
-from utils.distance_metrics import *
-from utils.kmeans_helper import *
-from utils.plotter.pattern_plotter import *
+from utils.distance_plotter import *
 from utils.lists.list_parcel import parcels
 from utils.lists.list_gs import gs_opt
 from utils.lists.list_fit import fit_opt
@@ -22,21 +20,22 @@ from utils.lists.list_metrics import metrics
 from utils.lists.list_clusters import clusters
 
 # %%
-bids_dir = Path("/data/project/mb_monash/bids/rest")
-atlas_dir = bids_dir / "derivatives" / "atlas" / "schaefer_2018" / "with_subcortical"
-pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patterns"
-kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmeans"
-figure_dir = (
-    bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "patterns"
-)
+bids_dir = Path("/data/project/mb_monash/bids/")
+atlas_dir = bids_dir / "derivatives" / "archive" / "atlas" / "schaefer_2018" / "with_subcortical"
+pattern_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "patterns"
+kmeans_dir = bids_dir / "derivatives" / "archive" /"analysis" / "with_subcortical" / "kmeans"
+figure_dir = bids_dir/ "derivatives" / "archive" / "figures" / "patterns"
 
 # %%
 parcel = 100
 fit = False
 gs = False
-metric = "euclidean"
+metric = "manhattan"
 cluster = 5
 atlas = list(atlas_dir.glob(f"*{parcel}Parcels7Networks19Subcortical_dseg.nii.gz"))[0]
+
+# %%
+cut_coords = plotting.find_parcellation_cut_coords(atlas)
 
 # %%
 kmeans_file = (
@@ -50,6 +49,7 @@ kmeans_file = (
 mat = sio.loadmat(kmeans_file, simplify_cells=True)
 data_dict = load_mat_patterns(pattern_dir, parcel, gs, fit, rest=True)
 
+# %%
 labels_df = pd.DataFrame(
     {
         "subject_ID": data_dict["subj_pointer"],
@@ -71,38 +71,95 @@ label_proportions.to_csv(
     / f"fit_events_{fit}"
     / f"proprtions_metric_{metric}_cluster_{cluster}.csv"
 )
+
+
 # %%
-f, a = plt.subplots(2, 3, figsize=(10, 6))
-a = a.ravel()
+f, a = plt.subplots(1, cluster, figsize=(15, 3))
 
-for ii in range(cluster):
+for k in range(cluster):
 
-    patterns = mat["sorted_centers"][ii]
-    patterns_matrix = vector_to_matrix(patterns, parcel, add_subcortical=True)
+    pattern_matrix = vector_to_matrix(mat["sorted_centers"][k], parcel = parcel, subcortical=19)
     order = load_order_file(atlas_dir, parcel, add_subcortical=True)
-    ordered_pattern, lims, inds, plot_names = reorder_patterns(patterns_matrix, order)
+    ordered_pattern, lims, inds, plot_names = reorder_patterns(pattern_matrix, order)
 
-    sns.heatmap(
+    heatmap = sns.heatmap(
         ordered_pattern,
-        cmap="RdBu_r",
-        vmin=-0.7,
-        vmax=0.7,
+        ax=a[k],
+        cmap="turbo",
+        vmin=-0.6,
+        vmax=0.6,
+        cbar_kws={"location": "left", "pad": 0.03},
         square=True,
-        cbar=False,
-        ax=a[ii],
+        mask=np.tril(np.ones_like(ordered_pattern, dtype=bool)),
     )
-    a[ii].set_yticks(list(inds.values()), plot_names)
-    a[ii].set_xticks([])
-    a[ii].xaxis.tick_top()
-    a[ii].set_title(f"Pattern {ii+1}")
+    # COLORBAR SPECIFICATION
+    cbar = heatmap.collections[0].colorbar
+    if k != 0:
+        cbar.ax.set_visible(False)
+    else:
+        cbar.set_ticks([-0.6, 0, 0.6])
+        cbar.ax.tick_params(labelsize=18)
 
-sns.violinplot(data=label_proportions, x="labels", y="proportion")
-a[-1].set_xticklabels(label_proportions["labels"].unique() + 1)
-a[-1].set_xlabel("")
-a[-1].set_ylabel("Proportion", fontsize=13)
-a[-1].tick_params(axis="both", which="major", labelsize=13)
+    # XY TICKS AND TICKLABELS
+    a[k].set_yticks([])
+    a[k].xaxis.tick_top()
+    a[k].set_xticks([int((x[0]+x[1])/2) for x in lims.values()])
+    a[k].set_xticklabels(plot_names, fontsize=12, rotation=45)
+
+    # ENCIRCLE THE NETWORKS
+    for network in lims.keys():
+
+        print()
+        a[k].hlines(
+            y=lims[network][0],
+            xmin=lims[network][0],
+            xmax=lims[network][1],
+            color="black",
+            linewidth=3,
+        )
+        a[k].vlines(
+            x=lims[network][1],
+            ymin=lims[network][0],
+            ymax=lims[network][1],
+            color="black",
+            linewidth=3,
+        )
+        # curr += len(mat["net_order"][network])
+
 
 f.tight_layout()
+
+# fig_out_name = KMEANS_FIG_DIR / f"figure_{kmeans_template}_main-matrix.svg"
+# f.savefig(fig_out_name, format="svg", dpi=300)
+
+# %%
+
+new_cut_coords = reorder_cut_coords(cut_coords, atlas_order = order, network_order = lims.keys())
+
+f, a = plt.subplots(1, cluster, figsize=(15, 3))
+
+for k in range(cluster):
+    
+    pattern_matrix = vector_to_matrix(mat["sorted_centers"][k], parcel = parcel, subcortical=19)
+    order = load_order_file(atlas_dir, parcel, add_subcortical=True)
+    ordered_pattern, lims, inds, plot_names = reorder_patterns(pattern_matrix, order)
+
+    plotting.plot_connectome(
+        adjacency_matrix=ordered_pattern,
+        node_coords=new_cut_coords,
+        edge_cmap="turbo",
+        node_color="black",
+        node_size=10,
+        edge_vmin=-0.6,
+        edge_vmax=0.6,
+        edge_threshold="80%",
+        display_mode="z",
+        alpha=0.7,
+        edge_kwargs={"linewidth": 0.5, "alpha": 1},
+        axes=a[k],
+    )
+# fig_out_name = KMEANS_FIG_DIR / f"figure_{kmeans_template}_main-brain.svg"
+# f.savefig(fig_out_name, format="svg", dpi=300)
 
 
 # %%

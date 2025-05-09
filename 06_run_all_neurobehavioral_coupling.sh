@@ -1,4 +1,4 @@
-NJOBS=40
+NJOBS=2
 
 parcels=`python ./utils/lists/list_parcel.py`
 gs=`python ./utils/lists/list_gs.py`
@@ -21,7 +21,7 @@ echo
 if [[ $REPLY =~ ^[Yy]$ ]]
 then
     echo "Starting work at $(date --iso-8601=minutes)"
-    parallel -j $NJOBS --joblog ./jobs/job_neurobehavioral.log  --resume --resume-failed --tag --delay 0 python rs_analysis/run_neurobehavioral_coupling.py --metric={1} --cluster={2} --parcel={3} --gs={4} --fit={5} ::: $metrics ::: $clusters ::: $parcels ::: $gs ::: $fit
+    parallel -j $NJOBS --joblog ./jobs/job_neurobehavioral.log  --resume --resume-failed --tag --delay 0 python run_neurobehavioral_coupling.py --metric={1} --cluster={2} --parcel={3} --gs={4} --fit={5} ::: $metrics ::: $clusters ::: $parcels ::: $gs ::: $fit
     echo "Finished work at $(date --iso-8601=minutes)"
 
 fi

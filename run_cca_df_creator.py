@@ -67,8 +67,8 @@ cluster = args.cluster[0] if isinstance(args.cluster, list) else args.cluster
 raw_dir = Path("/data/project/mb_monash/raw/")
 bids_dir = Path("/data/project/mb_monash/bids/")
 
-distance_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
-cca_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "cca"
+distance_dir = bids_dir / "derivatives" / "archive" /  "analysis" / "with_subcortical" / "distances"
+cca_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "cca"
 
 (cca_dir / "dataframes").mkdir(parents=True, exist_ok=True)
 (cca_dir / "results").mkdir(parents=True, exist_ok=True)
@@ -233,7 +233,7 @@ fmri_eeg_df = pd.concat(fmri_eeg_dfs)
 fmri_eeg_df.to_csv(
     cca_dir
     / "dataframes"
-    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
+    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}2.csv",
     index=None,
 )
 
@@ -242,7 +242,7 @@ fmri_eeg_imputed_df = pd.DataFrame(fmri_eeg_imputed, columns=fmri_eeg_df.columns
 fmri_eeg_imputed_df.to_csv(
     cca_dir
     / "dataframes"
-    / f"fmri-eeg_imputed_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.csv",
+    / f"fmri-eeg_imputed_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}2.csv",
     index=None,
 )
 # %%
