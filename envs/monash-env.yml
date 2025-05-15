@@ -1,0 +1,39 @@
+name: monash-env
+channels:
+  - conda-forge
+  - r
+  - defaults
+dependencies:
+  - python=3.12
+  - nipype
+  - pandas
+  - matplotlib
+  - seaborn
+  - jupyter
+  - emd
+  - scipy
+  - mne
+  - r-base
+  - r-essentials
+  - r-cca
+  - r-irkernel
+  - r-tidyverse
+  - r-lme4
+  - r-car
+  - r-emmeans
+  - r-buildmer
+  - r-rcompanion
+  - r-e1071
+  - r-rstatix
+  - r-easystats
+  - r-optimx
+  - ca-certificates
+  - certifi
+  - openssl
+  - r-styler
+  - r-argparse
+  - r-lmertest
+  - r-broom.mixed
+  - r-flexplot
+  - pyreadr
+prefix: /home/boulakispar/miniforge3/envs/monash-env

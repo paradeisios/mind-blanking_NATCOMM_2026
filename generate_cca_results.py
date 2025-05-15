@@ -5,6 +5,8 @@ import itertools
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
+from PIL import Image
+from matplotlib import image as mpimg
 import seaborn as sns
 import mne
 import pyreadr
@@ -20,9 +22,8 @@ from utils.lists.list_fit import fit_opt
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
 cca_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "cca"
-figure_dir = (
-    bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "cca"
-)
+figure_dir = bids_dir / "derivatives" / "archive" / "figures" / "cca"
+
 figure_dir.mkdir(parents=True, exist_ok=True)
 # %%
 combinations = list(
@@ -30,12 +31,12 @@ combinations = list(
 )
 
 # %%
-for sw_metric, metric, cluster, parcel, gs, fit in combinations:
+for iteration,(sw_metric, metric, cluster, parcel, gs, fit) in enumerate(combinations):
 
     gs = True if gs == "yes" else False
     fit = True if fit == "yes" else False
 
-    print(sw_metric, metric, cluster, parcel, gs, fit)
+    print(iteration, len(combinations), sw_metric, metric, cluster, parcel, gs, fit)
 
     cca_fname = (
         cca_dir
@@ -119,17 +120,44 @@ for sw_metric, metric, cluster, parcel, gs, fit in combinations:
 
     f.savefig(
         figure_dir
-        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.svg",
         dpi=300,
-        bbox_inches="tight",
-    )
-    f.savefig(
-        figure_dir
-        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
-        format="pdf",
-        dpi=300,
-        bbox_inches="tight",
     )
 
+    f.savefig(
+        figure_dir
+        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+        dpi=300,
+    )
+
+
     plt.close(f)
+
+# %%
+gs = True
+fit = False
+parcel = 100
+metric = "manhattan"
+cluster = 5
+
+img_list = list(figure_dir.rglob(f"cca_sw-metric-*_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"))
+
+# Load images
+images = [Image.open(path) for path in img_list]
+
+# Plot images side by side
+f, a = plt.subplots(1, len(images), figsize=(12, 5))
+f.subplots_adjust(wspace=0.01)
+
+
+for ax, img in zip(a, images):
+    ax.imshow(img)
+    ax.axis('off')  # Hide axes
+
+
+f.savefig(figure_dir
+/ f"sfig-cca_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+dpi=300,
+)
+
 # %%

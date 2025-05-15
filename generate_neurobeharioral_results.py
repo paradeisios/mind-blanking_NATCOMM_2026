@@ -1,329 +1,290 @@
 # %%
+import sys
+
+sys.path.append("../")
+
 from pathlib import Path
 import itertools
 
+import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
+
+from matplotlib import pyplot as plt
+import matplotlib.ticker as mticker
 import seaborn as sns
-import ptitprince as pt
-from statannotations.Annotator import Annotator
 
-from utils.io import extend_events
-from utils.lists.list_parcel import parcels
-from utils.lists.list_gs import gs_opt
-from utils.lists.list_fit import fit_opt
-from utils.lists.list_metrics import metrics
-from utils.lists.list_clusters import clusters
-from utils.lists.list_lags import lags
-from utils.lists.list_items import items
+from utils.lists.list_fit import *
+from utils.lists.list_gs import *
+from utils.lists.list_lags import *
+from utils.lists.list_parcel import *
+from utils.lists.list_metrics import *
+from utils.lists.list_clusters import *
 
-# %%
-color_dict = {
-    x: sns.color_palette("colorblind")[ii]
-    for ii, x in enumerate(
-        ["ONTASK", "MINDWANDER", "MINDBLANK", "ExAlert", "ExSleepy", "Alert", "Sleepy"]
-    )
-}
-alert_order = ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
-mental_order = ["ONTASK", "MINDWANDER", "MINDBLANK"]
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-distances_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "distances"
-figure_dir = (
-    bids_dir / "derivatives" / "analysis" / "with_subcortical" / "figures" / "distances"
+distances_dir = (
+    bids_dir
+    / "derivatives"
+    / "archive"
+    / "analysis"
+    / "with_subcortical"
+    / "distances"
+    / "dataframes"
 )
 
+res_dir = (
+    bids_dir
+    / "derivatives"
+    / "archive"
+    / "analysis"
+    / "with_subcortical"
+    / "distances"
+    / "results"
+)
+distances_fig_dir = bids_dir / "derivatives" / "archive" / "figures" / "distances" 
+distances_fig_dir.mkdir(parents=True, exist_ok=True)
 # %%
-metric = "euclidean"
+pal = sns.color_palette("dark")
+
+palette_dict = {
+    "ON": pal[0],  # Blue
+    "OFF": pal[1],  # Orange
+    "MB": pal[2],  # Green
+    "ExAlert": pal[3],
+    "Alert": pal[4],  # Red
+    "Sleepy": pal[5],  # Purple
+    "ExSleepy": pal[6],  # Purple
+}
+
+# %%
+metric = "manhattan"
 cluster = 5
 parcel = 100
 gs = False
 fit = False
-lag = 2
-# %%
-distance_df_fname = (
-    distances_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / "results"
-    / f"dataframe_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-)
+lag = 0
 
-distance_results_fname = (
-    distances_dir
-    / f"parcel_{parcel}"
-    / f"gs_{gs}"
-    / f"fit_events_{fit}"
-    / "results"
-    / f"results_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-)
+# %%
+distance_df_fname = list(distances_dir.rglob(f"distances2_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
 
 distance_df = pd.read_csv(distance_df_fname)
-results_df = pd.read_csv(distance_results_fname)
+distance_df.replace(
+    {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+)
 
-f, a = plt.subplots(cluster, 2, figsize=(10, 12))
+res_fname = list(res_dir.rglob(f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
+res_df = pd.read_csv(res_fname)
+res_df['contrast'] = (
+    res_df['contrast']
+    .str.replace('ONTASK', 'ON', regex=False)
+    .str.replace('MINDWANDER', 'OFF', regex=False)
+    .str.replace('MINDBLANK', 'BLANK', regex=False)
+)
+
+# %%
+f, a = plt.subplots(cluster, 3, figsize=(10, 12))
 
 for ii in range(cluster):
 
-    ################# ALERT PLOTS ###########################
     alert_dict = {
-        "data": distance_df,
-        "x": "alert.state",
+        "data": distance_df.groupby(["subj_ID","alert_state"])[f"P{ii+1}"].mean().reset_index(),
+        "x": "alert_state",
         "y": f"P{ii+1}",
-        "order": alert_order,
+        "order": ["Alert","Sleepy"],
     }
-    pt.RainCloud(
-        **alert_dict,
-        ax=a[ii, 0],
-        edgecolor="white",
-        jitter=1,
-        bw=0.7,
-        width_viol=0.5,
-        palette=color_dict,
-    )
-
-    a[ii, 0].set_ylabel(f"Distance from P{ii+1}", fontsize=12)
-    a[ii, 0].set_xlabel("")
-
-    cluster_alert_pvals_df = results_df.loc[
-        (~results_df["contrast"].str.contains(":"))
-        & (results_df["pattern"] == ii + 1)
-        & (results_df["contrast"].str.contains("|".join(alert_order)))
-    ]
-    pairs = [
-        (x.split(" - ")[0], x.split(" - ")[1])
-        for x in cluster_alert_pvals_df["contrast"].values
-    ]
-    annotator = Annotator(a[ii, 0], pairs, **alert_dict)
-    annotator.configure(test=None, text_format="simple", hide_non_significant=True)
-    pvals = [
-        x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
-        for _, x in cluster_alert_pvals_df.iterrows()
-    ]
-    annotator.set_pvalues(pvals)
-    annotator.annotate()
-    ################# MENTAL PLOTS ###########################
     mental_dict = {
-        "data": distance_df,
-        "x": "mental.state",
+        "data": distance_df.groupby(["subj_ID","mental_state"])[f"P{ii+1}"].mean().reset_index(),
+        "x": "mental_state",
         "y": f"P{ii+1}",
-        "order": mental_order,
+        "order": ["ON","OFF", "MB"],
     }
 
-    pt.RainCloud(
+    sns.violinplot(
         **mental_dict,
-        ax=a[ii, 1],
-        edgecolor="white",
-        jitter=1,
-        bw=0.5,
-        width_viol=0.5,
-        palette=color_dict,
+        fill=None,
+        inner=None,
+        linewidth=2,
+        cut=0,
+        legend=False,
+        ax=a[ii,0],
+        palette=palette_dict,
     )
 
-    a[ii, 1].set_ylabel("")
-    a[ii, 1].set_xlabel("")
-    a[ii, 1].set_xticklabels(["ONTASK", "OFFTASK", "BLANK"])
-
-    cluster_mental_pvals_df = results_df.loc[
-        (~results_df["contrast"].str.contains(":"))
-        & (results_df["pattern"] == ii + 1)
-        & (results_df["contrast"].str.contains("|".join(mental_order)))
-    ]
-
-    pairs = [
-        (x.split(" - ")[0], x.split(" - ")[1])
-        for x in cluster_mental_pvals_df["contrast"].values
-    ]
-    annotator = Annotator(a[ii, 1], pairs, **mental_dict)
-    annotator.configure(test=None, text_format="simple", hide_non_significant=True)
-    pvals = [
-        x["p.value"] if (x["p.value"] < 0.05) and (x["panov"] < 0.05) else 1
-        for _, x in cluster_mental_pvals_df.iterrows()
-    ]
-    annotator.set_pvalues(pvals)
-    annotator.annotate()
-a[0, 0].annotate(
-    "a",
-    xy=(-0.1, 1.01),
-    xycoords="axes fraction",
-    annotation_clip=False,
-    size="xx-large",
-    fontweight="bold",
-)
-a[0, 1].annotate(
-    "b",
-    xy=(-0.1, 1.01),
-    xycoords="axes fraction",
-    annotation_clip=False,
-    size="xx-large",
-    fontweight="bold",
-)
-f.savefig(
-    figure_dir
-    / f"res_distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
-    dpi=300,
-    bbox_inches="tight",
-)
-f.savefig(
-    figure_dir
-    / f"res_distances_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf",
-    dpi=300,
-    format="pdf",
-    bbox_inches="tight",
-)
-
-# %%
-parcels = [100]
-combinations = list(itertools.product(metrics, gs_opt, fit_opt))
-
-# %%
-total_plots = len(items) * len(lags) * len(parcels) * len(combinations)
-curr_plot = 0
-# %%
-for item in items:
-
-    order = (
-        ["ONTASK", "MINDWANDER", "MINDBLANK"]
-        if item == "mental"
-        else ["ExAlert", "Alert", "Sleepy", "ExSleepy"]
+    sns.stripplot(
+        **mental_dict,
+        jitter=0.3,
+        size=10,
+        alpha=0.3,
+        ax=a[ii,0],
+        palette=palette_dict,
     )
-    xticks = (
-        ["ON", "OFF", "BLANK"]
-        if item == "mental"
-        else ["EXALERT", "ALERT", "SLEEPY", "EXSLEEPY"]
+
+    sns.pointplot(
+        **mental_dict,
+        errorbar=("ci", 95),
+        estimator="median",
+        linestyle="none",
+        capsize=0.3,
+        marker=None,
+        legend=False,
+        ax=a[ii,0],
+        palette=palette_dict,
     )
+
+
+    sns.violinplot(
+        **alert_dict,
+        fill=None,
+        inner=None,
+        linewidth=2,
+        cut=0,
+        legend=False,
+        ax=a[ii,1],
+        palette=palette_dict,
+    )
+
+    sns.stripplot(
+        **alert_dict,
+        jitter=0.3,
+        size=10,
+        alpha=0.3,
+        ax=a[ii,1],
+        palette=palette_dict,
+    )
+
+    sns.pointplot(
+        **alert_dict,
+        errorbar=("ci", 95),
+        estimator="median",
+        linestyle="none",
+        capsize=0.3,
+        marker=None,
+        legend=False,
+        ax=a[ii,1],
+        palette=palette_dict,
+    )
+
+    a[ii,0].spines["top"].set_visible(False)
+    a[ii,1].spines["top"].set_visible(False)
+    a[ii,0].spines["right"].set_visible(False)
+    a[ii,1].spines["right"].set_visible(False)
+
+    a[ii,0].set_ylabel("")
+    a[ii,1].set_ylabel("")
+    a[ii,0].set_xlabel("")
+    a[ii,1].set_xlabel("")
+
+    a[ii,0].tick_params(axis="both", which="major", labelsize=14)
+    a[ii,1].tick_params(axis="both", which="major", labelsize=14)
+
+    a[ii,0].set_ylim(4000,5000)
+    a[ii,1].set_ylim(4000,5000)
+
+
+    a[ii,2].axvline(x = 0, linestyle = '--')
+    patt_df = res_df.query(f"pattern == 'P{ii+1}'")
+    patt_df["color"] = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "black")
+    patt_df["y"] = range(13,0,-1)
+
+    sns.scatterplot(
+        data=patt_df,
+        x="estimate",
+        y="y",
+        ax=a[ii,2],
+        hue="color",
+        palette={"red": "red", "black": "black"},
+        legend=False  # Optional: hides the legend if you don't need it
+    )
+
+    a[ii,2].hlines(y= patt_df["y"].values,
+                    xmin=patt_df["lower.CL"].values,
+                    xmax=patt_df["upper.CL"].values,
+                    colors=patt_df["color"])
+    
+    a[ii,2].spines["top"].set_visible(False)
+    a[ii,2].spines["right"].set_visible(False)
+    a[ii,2].set_yticks(range(13,0,-1))
+    a[ii,2].set_yticklabels([x.replace(" ","") for x in patt_df["contrast"].values])
+
+    a[ii,2].set_ylabel("")
+    a[ii,2].set_xlabel("",fontsize=14)
+
+    f.tight_layout()
+
+
+    fig_out_name = distances_fig_dir / "figure_distances.svg"
+    f.savefig(fig_out_name, format="svg", dpi=300)
+
+# %%
+combinations = list(itertools.product(metrics, clusters, parcels, gs_opt, fit_opt))
+
+f,a = plt.subplots(cluster, len(lags), figsize=(9,17), sharey=True)
+f.subplots_adjust(hspace=0.2, wspace=0.1)
+
+for iteration, (metric,cluster,parcel,gs,fit) in enumerate(combinations):
+
+    fit = True if fit == "yes" else False
+    gs = True if gs == "yes" else False
+
+    print(np.round(iteration / len(combinations),2),metric,cluster,parcel,gs,fit)
+
+    f,a = plt.subplots(cluster, len(lags), figsize=(9,17), sharey=True)
+    f.subplots_adjust(hspace=0.2, wspace=0.1)
+
 
     for lag in lags:
 
-        for parcel in parcels:
+        res_fname = list(res_dir.rglob(f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
+        res_df = pd.read_csv(res_fname)
+        res_df['contrast'] = (
+            res_df['contrast']
+            .str.replace('ONTASK', 'ON', regex=False)
+            .str.replace('MINDWANDER', 'OFF', regex=False)
+            .str.replace('MINDBLANK', 'BLANK', regex=False)
+        )
+        for k in range(cluster):
 
-            for iter, (metric, gs, fit) in enumerate(combinations):
+            a[k,lag].axvline(x = 0, linestyle = '--')
+            patt_df = res_df.query(f"pattern == 'P{k+1}'")
+            patt_df = patt_df.assign(color = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "black"),
+                                     y = range(13,0,-1))
+            sns.scatterplot(
+                data=patt_df,
+                x="estimate",
+                y="y",
+                ax=a[k, lag],
+                hue="color",
+                palette={"red": "red", "black": "black"},
+                legend=False  # Optional: hides the legend if you don't need it
+            )
 
-                curr_plot += 1
-                print(
-                    f"Working on plot {curr_plot}/{total_plots} --- State: {item}, Metric: {metric}, Lag: {lag}, Parcel: {parcel}, GS: {gs}, Fit: {fit}"
-                )
+            a[k,lag].hlines(y= patt_df["y"].values,
+                            xmin=patt_df["lower.CL"].values,
+                            xmax=patt_df["upper.CL"].values,
+                            colors=patt_df["color"])
+            
+            a[k,lag].spines["top"].set_visible(False)
+            a[k,lag].spines["right"].set_visible(False)
+            a[k,lag].set_yticks(range(13,0,-1))
+            a[k,lag].set_yticklabels([x.replace(" ","") for x in patt_df["contrast"].values])
 
-                fit = True if fit == "yes" else False
-                gs = True if gs == "yes" else False
+            if k+1 == cluster:
+                a[k,lag].set_xlabel(f"Lag {lag}")
+            else:
+                a[k,lag].set_xlabel(f"")
+            
+            a[k,lag].set_ylabel(f"Pattern {k+1}")
 
-                f, a = plt.subplots(len(clusters), max(clusters), figsize=(16, 14))
+    f.suptitle(f"Brain-behavioral coupling: Metric {metric}, k {cluster}, Parcel {parcel}, Regress GS {gs}, Regress Events {fit}")
+    f.tight_layout()
 
-                used_indices = []
+    fig_out_name = distances_fig_dir / f"figure_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+    f.savefig(fig_out_name,  dpi=300)
 
-                for ii, cluster in enumerate(clusters):
+    plt.close(f)
 
-                    distance_df_fname = (
-                        distances_dir
-                        / f"parcel_{parcel}"
-                        / f"gs_{gs}"
-                        / f"fit_events_{fit}"
-                        / "results"
-                        / f"dataframe_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-                    )
 
-                    distance_results_fname = (
-                        distances_dir
-                        / f"parcel_{parcel}"
-                        / f"gs_{gs}"
-                        / f"fit_events_{fit}"
-                        / "results"
-                        / f"results_coupling_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
-                    )
-                    distance_df = pd.read_csv(distance_df_fname)
-                    results_df = pd.read_csv(distance_results_fname)
 
-                    for centroid in range(cluster):
-
-                        plot_dict = {
-                            "data": distance_df.groupby(["subj_ID", f"{item}.state"])[
-                                f"P{centroid+1}"
-                            ]
-                            .mean()
-                            .reset_index(),
-                            "x": f"{item}.state",
-                            "y": f"P{centroid+1}",
-                            "order": alert_order if item == "alert" else mental_order,
-                        }
-
-                        sns.stripplot(
-                            **plot_dict, color="black", alpha=0.5, ax=a[ii, centroid]
-                        )
-                        sns.pointplot(**plot_dict, color="black", ax=a[ii, centroid])
-                        sns.violinplot(
-                            **plot_dict,
-                            linecolor="black",
-                            linewidth=2,
-                            ax=a[ii, centroid],
-                        )
-
-                        cluster_pvals_df = results_df.loc[
-                            (~results_df["contrast"].str.contains(":"))
-                            & (results_df["pattern"] == centroid + 1)
-                            & (
-                                results_df["contrast"].str.contains(
-                                    "|".join(
-                                        alert_order if item == "alert" else mental_order
-                                    )
-                                )
-                            )
-                        ]
-                        pairs = [
-                            (x.split(" - ")[0], x.split(" - ")[1])
-                            for x in cluster_pvals_df["contrast"].values
-                        ]
-                        annotator = Annotator(a[ii, centroid], pairs, **plot_dict)
-                        annotator.configure(
-                            test=None, text_format="simple", hide_non_significant=True
-                        )
-                        pvals = [
-                            (
-                                x["p.value"]
-                                if (x["p.value"] < 0.05) and (x["panov"] < 0.05)
-                                else 1
-                            )
-                            for _, x in cluster_pvals_df.iterrows()
-                        ]
-                        annotator.set_pvalues(pvals)
-                        annotator.annotate()
-
-                        if centroid == 0:
-                            a[ii, centroid].set_ylabel(
-                                f"{metric.capitalize()} Distance", size=10
-                            )
-                        else:
-                            a[ii, centroid].set_ylabel("")
-
-                        a[ii, centroid].set_yticks([])
-
-                        a[ii, centroid].set_xlabel("")
-                        a[ii, centroid].set_xticklabels(xticks)
-
-                        labelsize = 9 if item == "mental" else 7
-                        a[ii, centroid].tick_params(
-                            axis="x", which="major", labelsize=labelsize
-                        )
-
-                        used_indices.append((ii, centroid))
-
-                for i, row in enumerate(a):
-                    for j, ax in enumerate(row):
-                        if (i, j) not in used_indices:
-                            ax.set_visible(False)
-
-                f.suptitle(f"Lag:{lag}, Parcel : {parcel}, GS: {gs}, Fit: {fit}")
-                f.tight_layout(pad=0.7)
-
-                out_dir = figure_dir / f"parcel_{parcel}"
-                out_dir.mkdir(exist_ok=True, parents=True)
-                f.savefig(
-                    out_dir
-                    / f"item-{item}_metric-{metric}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_distance-figure.png",
-                    dpi=300,
-                )
-
-                plt.close(f)
 
 # %%

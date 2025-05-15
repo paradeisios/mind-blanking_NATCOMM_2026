@@ -72,13 +72,13 @@ def load_network_order_file(atlas_dir, parcel, network_order):
 # %%
 def IPVC(mat):
 
-    n_clusters = mat["centers"].shape[0]
+    n_clusters = mat["sorted_centers"].shape[0]
 
     res = np.zeros((n_clusters, n_clusters))
 
     for ii in range(n_clusters):
         for jj in range(n_clusters):
-            res[ii, jj] = np.corrcoef(mat["centers"][ii], mat["centers"][jj])[1, 0]
+            res[ii, jj] = np.corrcoef(mat["sorted_centers"][ii], mat["sorted_centers"][jj])[1, 0]
 
     return res, np.var(res)
 
@@ -141,7 +141,6 @@ def estimate_distance(k_clusters, k, center_vals, metric):
 
     for ii in range(len(center_vals)):
         for jj in range(len(center_vals[ii])):
-            print(ii, jj)
             distance_arr[ii, jj] = distance_func(base_pat, center_vals[ii][jj])
 
     return distance_arr

@@ -1,16 +1,17 @@
 #!/usr/bin/env Rscript
 ###################################################################
-suppressMessages(library(tidyverse))
-suppressMessages(library(argparse))
-suppressMessages(library(emmeans))
-suppressMessages(library(car))
-suppressMessages(library(lme4))
+required_packages <- c("easystats", "e1071", "rstatix", "rcompanion", "lme4", "buildmer", "emmeans", "car","tidyverse","readr","argparse","broom.mixed","flexplot")
+install_if_missing <- required_packages[!(required_packages %in% installed.packages()[, "Package"])]
+if (length(install_if_missing)) install.packages(install_if_missing)
+
+lapply(required_packages, library, character.only = TRUE)
 
 source('./rutils/stats_helper.R')
-###################################################################
 
-bids.dir <- '/data/project/mb_monash/bids/derivatives/analysis/with_subcortical/'
-distance.dir <- file.path(bids.dir,'distances')
+options(max.print=300)
+
+emm_options(pbkrtest.limit = 9000)
+
 
 ###################################################################
 
@@ -49,101 +50,88 @@ flush.console()
 
 ###################################################################
 
-# grab all distance files
-pattern <- sprintf("distances_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s",
-    metric, cluster, parcel, gs, fit)
-files <- list.files(path = distance.dir, pattern = pattern, recursive = TRUE,
-    full.names = TRUE)
+bids.dir <- '/data/project/mb_monash/bids/derivatives/archive/analysis/with_subcortical/'
+distance.dir <- file.path(bids.dir,'distances')
+
+pattern <- sprintf("distances2_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.tsv.gz", metric, cluster, parcel, gs, fit)
+files <- list.files(path = distance.dir, pattern = pattern, recursive = TRUE, full.names = TRUE)
     
-# merge all distance files
-df <- read.csv(files, sep = "\t") %>%
+df <- read.csv(files, sep = "\t") |>
   mutate(
     alert = sapply(strsplit(alert, "_"), `[`, 1),
     mental = sapply(strsplit(mental, "_"), `[`, 1),
     mental = ifelse(mental == "NORECALL", "MINDBLANK", mental)
   )
 
-# create vector of mental state preprobe reports
-mental.df <- df %>%
+mental.df <- df |>
   mutate(report=mental) 
 mental.df <- extend_events(mental.df, how_many = 6, lag = lag, extend = 0)
 
-# create vector of alert level preprobe reports
-alert.df <- df %>%
+alert.df <- df |>
   mutate(report=alert) 
 alert.df <- extend_events(alert.df, how_many = 6, lag = lag, extend = 0)
 
-# merge into one pretty dataframe
-distance.df <- mental.df %>%
-  mutate(mental.state = state,
-        alert.state = alert.df$state
-        )%>%
-  filter(!(subj_ID == 'sub-208' & run_ID == 2)) %>%
-  mutate(run_ID = if_else(subj_ID == 'sub-207' & run_ID == 22, 4, run_ID),
+
+mental.df |>
+  mutate(mental_state = state,
+          alert_state = alert.df$state,
+          mental_state = factor(mental_state, levels=c("ONTASK","MINDWANDER","MINDBLANK")),
+          alert_state = factor(alert_state, levels=c("ExSleepy","Sleepy","Alert","ExAlert")),
           subj_ID = as.factor(subj_ID),
-          run_ID = as.factor(run_ID)) %>%  
-  filter(mental.state != '-1' & alert.state != '-1')
+          run_ID = as.factor(run_ID),
+          alert_state = recode(alert_state, 'ExSleepy' = 'Sleepy', 'ExAlert' = 'Alert')
+        ) |>
+  filter(mental_state != '-1' & alert_state != '-1')-> distance.df 
 
+distance.path <- file.path(distance.dir,"dataframes")
 
-  ###############################################################
-  res.list <- list()
-
-for (c in seq(cluster)){ 
-
-    formula <- sprintf('P%s ~ mental.state * alert.state', c) #create the formula
-    glmm <- glm(formula = formula,data = distance.df, family=Gamma(link='inverse')) # fit model
-    emm <- emmeans(glmm, ~mental.state * alert.state, type = "response") 
-    custom <- list(
-                    'MINDBLANK - MINDWANDER' = rep(c(1,-1,0),4),
-                    'MINDBLANK - ONTASK' = rep(c(1,0,-1),4),
-                    'MINDWANDER - ONTASK' = rep(c(0,1,-1),4),
-
-                    'ExAlert - Alert' = c(rep(-1,3),rep(1,3),rep(0,6)),
-                    'ExAlert - Sleepy' = c(rep(0,3),rep(1,3),rep(0,3),rep(-1,3)),
-                    'ExAlert - ExSleepy' = c(rep(0,3),rep(1,3),rep(-1,3),rep(0,3)),
-                    'Alert - Sleepy' = c(rep(1,3),rep(0,3),rep(0,3),rep(-1,3)),
-                    'Alert - ExSleepy' = c(rep(1,3),rep(0,3),rep(-1,3),rep(0,3)),
-                    'Sleepy - ExSleepy' = c(rep(0,3),rep(0,3),rep(-1,3),rep(1,3)),
-
-                    'Alert : MINDBLANK-MINDWANDER' = c(1,-1, 0, rep(0,9)),
-                    'Alert : MINDBLANK-ONTASK' = c(1,0,-1,rep(0,9)),
-                    'Alert : MINDWANDER-ONTASK' = c(0,1,-1,rep(0,9)),
-
-                    'ExAlert : MINDBLANK-MINDWANDER' = c(rep(0,3),1,-1,0,rep(0,6)),
-                    'ExAlert : MINDBLANK-ONTASK' = c(rep(0,3),1,0,-1,rep(0,6)),
-                    'ExAlert : MINDWANDER-ONTASK' = c(rep(0,3),0,1,-1,rep(0,6)),
-
-                    'ExSleepy : MINDBLANK-MINDWANDER' = c(rep(0,6),1,-1,0,rep(0,3)),
-                    'ExSleepy : MINDBLANK-ONTASK' = c(rep(0,6),1,0,-1,rep(0,3)),
-                    'ExSleepy : MINDWANDER-ONTASK' = c(rep(0,6),0,1,-1,rep(0,3)),         
-
-                    'Sleepy : MINDBLANK-MINDWANDER' = c(rep(0,9),1,-1,0),
-                    'Sleepy : MINDBLANK-ONTASK' = c(rep(0,9),1,0,-1),
-                    'Sleepy : MINDWANDER-ONTASK' = c(rep(0,9),0,1,-1)
-                )  
-    emm.cont <- contrast(emm, custom, adjust = "fdr") # get fdr corrected contrasts
-    res <- summary(emm.cont, infer = c(TRUE, TRUE)) # format contrasts into dataframe with confint and pvals
-    res$panov <- Anova(glmm)$`Pr(>Chisq)` *  cluster # get model pval
-    res$pattern <- c
-    res$cluster <- cluster
-
-    res.list[[c]] <- res
+if (!dir.exists(distance.path)) {
+  dir.create(distance.path, recursive = TRUE)
 }
-res.df <- do.call(rbind, res.list)
+
+write.csv(distance.df, file.path(distance.path, sprintf("distances2_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", metric, cluster, parcel, gs, fit,lag)))
 
 
-# create file to save data
-out.distance.name <- sprintf("dataframe_coupling_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
-    metric, cluster, parcel, gs, fit, lag)
-out.results.name <- sprintf("results_coupling_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv",
-    metric, cluster, parcel, gs, fit, lag)
+res.path <- file.path(distance.dir,"results")
+
+if (!dir.exists(res.path)) {
+  dir.create(res.path, recursive = TRUE)
+}
+
+all.models <- list()
+
+for (c in seq(cluster)){
+
+    print(c)
+
+    formula <- sprintf('P%s ~ mental_state * alert_state + (1|subj_ID)', c) #create the formula
+
+    full.model <- lmer(formula = formula,data = distance.df) # fit model
+
+    mental_contrasts <- emmeans(full.model, pairwise ~ mental_state, adjust = "fdr")$contrasts
+    summary(mental_contrasts, infer = c(TRUE, TRUE)) -> main.mental
+
+    alert_contrasts <- emmeans(full.model, pairwise ~ alert_state, adjust = "fdr")$contrasts
+    summary(alert_contrasts, infer = c(TRUE, TRUE)) -> main.alert
+
+    int1_contrasts <- emmeans(full.model, pairwise ~ mental_state|alert_state, adjust = "fdr")$contrasts
+    summary(int1_contrasts, infer = c(TRUE, TRUE))|>
+        mutate(contrast = paste(alert_state,contrast,sep=":"))|>
+        select(-alert_state) -> int.mental
+
+    int2_contrasts <- emmeans(full.model, pairwise ~ alert_state|mental_state, adjust = "fdr")$contrasts
+    summary(int2_contrasts, infer = c(TRUE, TRUE))|>
+        mutate(contrast = paste(mental_state,contrast,sep=":"))|>
+        select(-mental_state) -> int.alert
+
+    df.model <- rbind(main.mental,main.alert,int.mental,int.alert)
+    df.model$pattern <- sprintf("P%s",c)
+    df.model
     
-out.path <- file.path(distance.dir, sprintf("parcel_%s",parcel), sprintf("gs_%s", gs), sprintf("fit_events_%s",fit), "results")
-
-if (!dir.exists(out.path)) {
-    dir.create(out.path, recursive = TRUE)
+    all.models[[c]] <- df.model
 }
-# save data
-write.csv(res.df, file.path(out.path, out.results.name))
-write.csv(distance.df, file.path(out.path, out.distance.name))
 
+# Stack all into one data frame
+final.results <- do.call(rbind, all.models)
+
+write.csv(final.results, file.path(res.path, sprintf("results_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s.csv", metric, cluster, parcel, gs, fit,lag)))

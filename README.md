@@ -1,50 +1,46 @@
 # mb_monash
 
-## Before running
+## Project Description
 
-Please make sure to alter path of folders in scripts. Files are to be run according to the numbering in their names.
+## Execution Options
 
-## Current steps
+The `envs` folder contains all the `conda` environments used to develop the code. Please note that 
 
-### Convert data to bids
+`fmriprep-env.yml` is used for  
+   1. `01_run_fmriprep_plus.sh`
 
-For [bids-validator](https://bids-standard.github.io/bids-validator/) to work, extra steps are:
+- `monash-env.yml` is used for  
+   1. `02_run_denoising.sh`
+   2. `03_run_all_gs.sh`
+   3. `04_run_all_patterns.sh`
+   4. `07_run_all_cca_df_creators.sh`
+   5. `stats/run_all_coupling_stats.sh`
+   6. `stats/run_all_gs_stats.sh`
 
-1. Inclusion of readme file
-2. Inclusion of `participants.tsv`
-3. Inclusion of name in every `*bold.json` file
+- `pycluster-env.yml` is used for  
+   1. `05_run_all_kmeans.sh`
+   2. `05_run_all_neurobehavioral_coupling.sh`
 
-Scipt to run:
-`0.dcm2nifti.py`
+- `cca-env` is used for 
+   1. `stats/run_all_cca_stats.sh`
 
-### Preprocess data with fmriprep
+**PLEASE MIND TO CHANGE THE NUMBER OF NJOBS AT THE TOP OF THE `.sh` FILES TO ACCOMODATE YOUR COMPUTER CAPACITY**
 
-**CAUTION**
+Each analysis comes with a python `.py` script that executes the analysis across one set of parameters and one `.sh` file that executes one analysis across all possible permutations.
 
-This scipt does not smooth / scale
-
-To run fmriprep, please:
-
-1. [Install docker on your machine](https://docs.docker.com/get-docker/)
-2. Check docker is working by using following command in terminal :
-   `$ docker run --rm hello-world`
-3. Create a conda environment and install fmriprep:
+You can find all analysis parametrization in `utils/lists`.
 
 ```
-conda create -n fmriprep_env python=3.10
-conda activate fmriprep_env
-python -m pip install --user --upgrade fmriprep-docker
-```
+mamba activate monash-env
 
-4. POTENTIAL. Given your linux distro, you might need to add the following to `.bashrc` or `.zshrc`
-   `export PATH="/home/NAME_OF_USER/.local/bin:$PATH"`
+## Publication
 
-Scipt to run: `1.run_fmriprep.sh`
+The associated preprint can be found at:
+The published manuscript can be found at:
 
-### To be added
+## Contact
 
-do parallel 5.
-move kmeans to 6
-plot kmeans
-add correct labels for classification
-add subjects to group
+- Corresponding author: [a.demertzi@uliege.be](a.demertzi@uliege.be)
+- Development: [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
+
+## License

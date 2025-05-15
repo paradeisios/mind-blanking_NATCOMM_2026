@@ -2,12 +2,12 @@
 ###################################################################
 
 suppressMessages(library(argparse))
-suppressMessages(library(tidyverse))
-suppressMessages(library(ggplot2))
-suppressMessages(library(mixOmics))
-suppressMessages(library(CCP))
+library(tidyverse)
+library(ggplot2)
+library(mixOmics)
+library(CCP)
 
-source("./rutils/stats_helper.R")
+source('./rutils/stats_helper.R')
 
 set.seed(2024)
 ###################################################################
@@ -46,15 +46,25 @@ print(sprintf("[%s] Starting on SW marker %s, Metric %s, Cluster %s, Fit=%s, gs=
 
 ###################################################################
 
+nSimulations <- 5000
+###################################################################
 # create how features of Regularized Canonical Correlation Analysis (RCC)
 bids.dir <- "/data/project/mb_monash/bids/"
 
-cca.dir <- file.path(bids.dir, "derivatives", "analysis", "with_subcortical",
-    "cca")
-cca.file <- file.path(cca.dir, "dataframes", sprintf("fmri-eeg_imputed_per-trial_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.csv",
-    metric, cluster, parcel, gs, fit))
+cca.dir <- file.path(bids.dir, 
+                    "derivatives", 
+                    "archive", 
+                    "analysis", 
+                    "with_subcortical", 
+                    "cca")
+
+cca.file <- file.path(cca.dir, 
+                      "dataframes", 
+                      sprintf("fmri-eeg_imputed_per-trial_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s2.csv",
+                              metric, cluster, parcel, gs, fit))
 
 cca.df <- read.csv(cca.file)
+
 
 # X features are all slow wave features, Y features are all pattern distances
 X <- cca.df[, grep(sprintf("^EEG_.*_%s", sw_metric), colnames(cca.df),
@@ -62,28 +72,50 @@ X <- cca.df[, grep(sprintf("^EEG_.*_%s", sw_metric), colnames(cca.df),
 Y <- cca.df[, paste0("P", 1:cluster)]
 
 ###################################################################
-
 # FIT RCC
 
 # hyper parameter tuning using 10-fold cross validations
-rcc.opt.params <- tune.rcc(X, Y, grid1 = 10^seq(-10, 10, by = 1), grid2 = 10^seq(-10,
-    10, by = 1), validation = "Mfold", folds = 10, plot = FALSE)
+rcc.opt.params <- tune.rcc(X, 
+                           Y, 
+                           grid1 = 10^seq(-10, 10, by = 1), 
+                           grid2 = 10^seq(-10,10, by = 1), 
+                           validation = "Mfold", 
+                           folds = 10, 
+                           plot = FALSE)
+
+if (length(rcc.opt.params$opt.lambda1) > 1){
+    l1 <- rcc.opt.params$opt.lambda1[1]
+} else {
+    l1 <- rcc.opt.params$opt.lambda1
+}
+if (length(rcc.opt.params$opt.lambda2) > 1){
+    l2 <- rcc.opt.params$opt.lambda2[1]
+} else {
+    l2 <- rcc.opt.params$opt.lambda2
+}
+
 
 # fit RCC
-rcc_fit <- rcc(X = X, Y = Y, ncomp = cluster, lambda1 = rcc.opt.params$opt.lambda1,
-    lambda2 = rcc.opt.params$opt.lambda2)
+rcc_fit <- rcc(X = X, 
+               Y = Y, 
+               ncomp = cluster, 
+               lambda1 = l1,
+               lambda2 = l2)
 
 # permutation for significance
 permutations <- matrix(0, nrow = nSimulations, ncol = cluster)
 
+print("Starting permutation")
+
 # for every permutation, shuffle Y rows, fit a new RCC and extract correlation 
 for (simul in seq(nSimulations)) {
+
+    if (simul %% 100 == 0) {print(simul)}
 
     # shuffle Y rows
     permY <- Y[sample(nrow(Y)), ]
     # fit a new RCC with permuted Y 
-    rcc_perm_fit <- rcc(X = X, Y = permY, ncomp = cluster, lambda1 = rcc.opt.params$opt.lambda1,
-        lambda2 = rcc.opt.params$opt.lambda2)
+    rcc_perm_fit <- rcc(X = X, Y = permY, ncomp = cluster, lambda1 = l1, lambda2 = l2)
     # extract correlations
     permutations[simul, ] <- rcc_perm_fit$cor
 }
@@ -92,27 +124,29 @@ for (simul in seq(nSimulations)) {
 p.vals <- sapply(1:cluster, function(i) {
     mean(rcc_fit$cor[i] < permutations[, i])
 })
-p.vals.adjusted <- p.adjust(p.vals, method = "bonferroni")
+p.vals.fdr <- p.adjust(p.vals, method = "bonferroni")
 
 ###################################################################
-
 # Format output so that it is clean and easy to output
 rcc.correlations <- rcc_fit$cor
-rcc.correlations.pvals <- p.vals.adjusted
+rcc.correlations.pvals <- p.vals.fdr
 rcc.correlations.perms <- permutations
 rcc.X.canonical <- as.matrix(X) %*% as.matrix(rcc_fit$loadings$X)
 rcc.Y.canonical <- as.matrix(Y) %*% as.matrix(rcc_fit$loadings$Y)
 rcc.X.loadings <- cor(X, rcc.X.canonical)
 rcc.Y.loadings <- cor(Y, rcc.Y.canonical)
 
-###################################################################
-
 # Save RCC results
 
 # Define the output file name
-out_fname <- file.path(cca.dir, "results", sprintf("results-rcc_sw-metric-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.RData",
+out_fname <- file.path(cca.dir, "results", sprintf("results2-rcc_sw-metric-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.RData",
     sw_metric, metric, cluster, parcel, gs, fit))
 
 # Save the objects
-save(rcc.correlations, rcc.correlations.pvals, rcc.correlations.perms, rcc.X.canonical, rcc.Y.canonical, rcc.X.loadings, 
-    rcc.Y.loadings, file = out_fname)
+save(rcc.correlations, 
+     rcc.correlations.perms,
+     rcc.correlations.pvals,
+     rcc.X.canonical, 
+     rcc.Y.canonical, 
+     rcc.X.loadings,
+     rcc.Y.loadings, file = out_fname)
