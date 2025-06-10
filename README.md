@@ -47,6 +47,7 @@ bash run_all_patterns.sh
 ## Publication
 
 The associated preprint can be found at:
+
 The published manuscript can be found at:
 
 ## Contact
