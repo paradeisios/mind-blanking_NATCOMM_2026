@@ -42,8 +42,9 @@ res_dir = (
     / "distances"
     / "results"
 )
-distances_fig_dir = bids_dir / "derivatives" / "archive" / "figures" / "distances" 
+distances_fig_dir = bids_dir / "derivatives" / "archive" / "figures" / "distances"
 distances_fig_dir.mkdir(parents=True, exist_ok=True)
+
 # %%
 pal = sns.color_palette("dark")
 
@@ -66,38 +67,50 @@ fit = False
 lag = 0
 
 # %%
-distance_df_fname = list(distances_dir.rglob(f"distances2_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
+distance_df_fname = list(
+    distances_dir.rglob(
+        f"distances2_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+    )
+)[0]
 
 distance_df = pd.read_csv(distance_df_fname)
 distance_df.replace(
     {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
-res_fname = list(res_dir.rglob(f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
+res_fname = list(
+    res_dir.rglob(
+        f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+    )
+)[0]
 res_df = pd.read_csv(res_fname)
-res_df['contrast'] = (
-    res_df['contrast']
-    .str.replace('ONTASK', 'ON', regex=False)
-    .str.replace('MINDWANDER', 'OFF', regex=False)
-    .str.replace('MINDBLANK', 'BLANK', regex=False)
+res_df["contrast"] = (
+    res_df["contrast"]
+    .str.replace("ONTASK", "ON", regex=False)
+    .str.replace("MINDWANDER", "OFF", regex=False)
+    .str.replace("MINDBLANK", "MB", regex=False)
 )
 
 # %%
-f, a = plt.subplots(cluster, 3, figsize=(10, 12))
+f, a = plt.subplots(cluster, 3, figsize=(10, 15))
 
 for ii in range(cluster):
 
     alert_dict = {
-        "data": distance_df.groupby(["subj_ID","alert_state"])[f"P{ii+1}"].mean().reset_index(),
+        "data": distance_df.groupby(["subj_ID", "alert_state"])[f"P{ii+1}"]
+        .mean()
+        .reset_index(),
         "x": "alert_state",
         "y": f"P{ii+1}",
-        "order": ["Alert","Sleepy"],
+        "order": ["Alert", "Sleepy"],
     }
     mental_dict = {
-        "data": distance_df.groupby(["subj_ID","mental_state"])[f"P{ii+1}"].mean().reset_index(),
+        "data": distance_df.groupby(["subj_ID", "mental_state"])[f"P{ii+1}"]
+        .mean()
+        .reset_index(),
         "x": "mental_state",
         "y": f"P{ii+1}",
-        "order": ["ON","OFF", "MB"],
+        "order": ["ON", "OFF", "MB"],
     }
 
     sns.violinplot(
@@ -107,31 +120,57 @@ for ii in range(cluster):
         linewidth=2,
         cut=0,
         legend=False,
-        ax=a[ii,0],
+        ax=a[ii, 0],
         palette=palette_dict,
     )
 
     sns.stripplot(
         **mental_dict,
         jitter=0.3,
-        size=10,
+        size=5,
         alpha=0.3,
-        ax=a[ii,0],
+        ax=a[ii, 0],
         palette=palette_dict,
     )
 
-    sns.pointplot(
-        **mental_dict,
-        errorbar=("ci", 95),
-        estimator="median",
-        linestyle="none",
-        capsize=0.3,
-        marker=None,
+    emmeans_mental_df = pd.read_csv(res_dir / f"emmeans_mental_P{ii+1}.csv")
+    emmeans_mental_df = emmeans_mental_df.replace(
+        {"ONTASK": "ON", "MINDWANDER": "OFF", "MINDBLANK": "MB"}
+    )
+
+    sns.scatterplot(
+        data=emmeans_mental_df,
+        x="mental_state",
+        y="emmean",
+        hue="mental_state",
+        s=70,
+        zorder=3,
+        ax=a[ii, 0],
+        palette=palette_dict,
         legend=False,
-        ax=a[ii,0],
-        palette=palette_dict,
     )
 
+    for idx, row in emmeans_mental_df.iterrows():
+        a[ii, 0].vlines(
+            x=row["mental_state"],
+            ymin=row["lower.CL"],
+            ymax=row["upper.CL"],
+            colors=palette_dict.get(row["mental_state"], "gray"),
+            linestyle="-",
+            lw=4,
+        )
+
+    # sns.pointplot(
+    #     **mental_dict,
+    #     errorbar=("ci", 95),
+    #     estimator="median",
+    #     linestyle="none",
+    #     capsize=0.3,
+    #     marker=None,
+    #     legend=False,
+    #     ax=a[ii, 0],
+    #     palette=palette_dict,
+    # )
 
     sns.violinplot(
         **alert_dict,
@@ -140,78 +179,113 @@ for ii in range(cluster):
         linewidth=2,
         cut=0,
         legend=False,
-        ax=a[ii,1],
+        ax=a[ii, 1],
         palette=palette_dict,
     )
 
     sns.stripplot(
         **alert_dict,
         jitter=0.3,
-        size=10,
+        size=5,
         alpha=0.3,
-        ax=a[ii,1],
+        ax=a[ii, 1],
         palette=palette_dict,
     )
 
-    sns.pointplot(
-        **alert_dict,
-        errorbar=("ci", 95),
-        estimator="median",
-        linestyle="none",
-        capsize=0.3,
-        marker=None,
+    # sns.pointplot(
+    #     **alert_dict,
+    #     errorbar=("ci", 95),
+    #     estimator="median",
+    #     linestyle="none",
+    #     capsize=0.3,
+    #     marker=None,
+    #     legend=False,
+    #     ax=a[ii, 1],
+    #     palette=palette_dict,
+    # )
+
+    emmeans_alert_df = pd.read_csv(res_dir / f"emmeans_alert_P{ii+1}.csv")
+
+    sns.scatterplot(
+        data=emmeans_alert_df,
+        x="alert_state",
+        y="emmean",
+        hue="alert_state",
+        s=70,
+        zorder=3,
+        ax=a[ii, 1],
+        palette=palette_dict,
         legend=False,
-        ax=a[ii,1],
-        palette=palette_dict,
     )
 
-    a[ii,0].spines["top"].set_visible(False)
-    a[ii,1].spines["top"].set_visible(False)
-    a[ii,0].spines["right"].set_visible(False)
-    a[ii,1].spines["right"].set_visible(False)
+    for idx, row in emmeans_alert_df.iterrows():
+        a[ii, 1].vlines(
+            x=row["alert_state"],
+            ymin=row["lower.CL"],
+            ymax=row["upper.CL"],
+            colors=palette_dict.get(row["alert_state"], "gray"),
+            linestyle="-",
+            lw=4,
+        )
 
-    a[ii,0].set_ylabel("")
-    a[ii,1].set_ylabel("")
-    a[ii,0].set_xlabel("")
-    a[ii,1].set_xlabel("")
+    a[ii, 0].spines["top"].set_visible(False)
+    a[ii, 1].spines["top"].set_visible(False)
+    a[ii, 0].spines["right"].set_visible(False)
+    a[ii, 1].spines["right"].set_visible(False)
 
-    a[ii,0].tick_params(axis="both", which="major", labelsize=14)
-    a[ii,1].tick_params(axis="both", which="major", labelsize=14)
+    a[ii, 0].set_ylabel("")
+    a[ii, 1].set_ylabel("")
+    a[ii, 0].set_xlabel("")
+    a[ii, 1].set_xlabel("")
 
-    a[ii,0].set_ylim(4000,5000)
-    a[ii,1].set_ylim(4000,5000)
+    a[ii, 0].tick_params(axis="both", which="major", labelsize=14)
+    a[ii, 1].tick_params(axis="both", which="major", labelsize=14)
 
-
-    a[ii,2].axvline(x = 0, linestyle = '--')
-    patt_df = res_df.query(f"pattern == 'P{ii+1}'")
-    patt_df["color"] = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "black")
-    patt_df["y"] = range(13,0,-1)
+    ymin = (
+        min(alert_dict["data"][f"P{ii+1}"].min(), mental_dict["data"][f"P{ii+1}"].min())
+        - 50
+    )
+    ymax = (
+        min(alert_dict["data"][f"P{ii+1}"].max(), mental_dict["data"][f"P{ii+1}"].max())
+        + 100
+    )
+    a[ii, 0].set_ylim(ymin, ymax)
+    a[ii, 1].set_ylim(ymin, ymax)
+    a[ii, 0].set_yticks(
+        np.linspace(np.round(ymin / 100) * 100, np.round(ymax / 100) * 100, 5, dtype=int)
+    )
+    a[ii, 1].set_yticks([])
+    a[ii, 2].axvline(x=0, linestyle="--")
+    patt_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[4:10]
+    patt_df["color"] = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "grey")
+    patt_df["y"] = range(patt_df.shape[0], 0, -1)
 
     sns.scatterplot(
         data=patt_df,
         x="estimate",
         y="y",
-        ax=a[ii,2],
+        ax=a[ii, 2],
         hue="color",
-        palette={"red": "red", "black": "black"},
-        legend=False  # Optional: hides the legend if you don't need it
+        palette={"red": "red", "grey": "grey"},
+        legend=False,  # Optional: hides the legend if you don't need it
     )
 
-    a[ii,2].hlines(y= patt_df["y"].values,
-                    xmin=patt_df["lower.CL"].values,
-                    xmax=patt_df["upper.CL"].values,
-                    colors=patt_df["color"])
-    
-    a[ii,2].spines["top"].set_visible(False)
-    a[ii,2].spines["right"].set_visible(False)
-    a[ii,2].set_yticks(range(13,0,-1))
-    a[ii,2].set_yticklabels([x.replace(" ","") for x in patt_df["contrast"].values])
+    a[ii, 2].hlines(
+        y=patt_df["y"].values,
+        xmin=patt_df["lower.CL"].values,
+        xmax=patt_df["upper.CL"].values,
+        colors=patt_df["color"],
+    )
 
-    a[ii,2].set_ylabel("")
-    a[ii,2].set_xlabel("",fontsize=14)
+    a[ii, 2].spines["top"].set_visible(False)
+    a[ii, 2].spines["right"].set_visible(False)
+    a[ii, 2].set_yticks(range(patt_df.shape[0], 0, -1))
+    a[ii, 2].set_yticklabels([x.replace(" ", "") for x in patt_df["contrast"].values])
+
+    a[ii, 2].set_ylabel("")
+    a[ii, 2].set_xlabel("", fontsize=14)
 
     f.tight_layout()
-
 
     fig_out_name = distances_fig_dir / "figure_distances.svg"
     f.savefig(fig_out_name, format="svg", dpi=300)
@@ -219,36 +293,43 @@ for ii in range(cluster):
 # %%
 combinations = list(itertools.product(metrics, clusters, parcels, gs_opt, fit_opt))
 
-f,a = plt.subplots(cluster, len(lags), figsize=(9,17), sharey=True)
+f, a = plt.subplots(cluster, len(lags), figsize=(9, 17), sharey=True)
 f.subplots_adjust(hspace=0.2, wspace=0.1)
 
-for iteration, (metric,cluster,parcel,gs,fit) in enumerate(combinations):
+for iteration, (metric, cluster, parcel, gs, fit) in enumerate(combinations):
 
     fit = True if fit == "yes" else False
     gs = True if gs == "yes" else False
 
-    print(np.round(iteration / len(combinations),2),metric,cluster,parcel,gs,fit)
+    print(np.round(iteration / len(combinations), 2), metric, cluster, parcel, gs, fit)
 
-    f,a = plt.subplots(cluster, len(lags), figsize=(9,17), sharey=True)
+    f, a = plt.subplots(cluster, len(lags), figsize=(9, 17), sharey=True)
     f.subplots_adjust(hspace=0.2, wspace=0.1)
-
 
     for lag in lags:
 
-        res_fname = list(res_dir.rglob(f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"))[0]
+        res_fname = list(
+            res_dir.rglob(
+                f"results_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+            )
+        )[0]
         res_df = pd.read_csv(res_fname)
-        res_df['contrast'] = (
-            res_df['contrast']
-            .str.replace('ONTASK', 'ON', regex=False)
-            .str.replace('MINDWANDER', 'OFF', regex=False)
-            .str.replace('MINDBLANK', 'BLANK', regex=False)
+        res_df["contrast"] = (
+            res_df["contrast"]
+            .str.replace("ONTASK", "ON", regex=False)
+            .str.replace("MINDWANDER", "OFF", regex=False)
+            .str.replace("MINDBLANK", "MB", regex=False)
         )
         for k in range(cluster):
 
-            a[k,lag].axvline(x = 0, linestyle = '--')
+            a[k, lag].axvline(x=0, linestyle="--")
             patt_df = res_df.query(f"pattern == 'P{k+1}'")
-            patt_df = patt_df.assign(color = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "black"),
-                                     y = range(13,0,-1))
+            patt_df = patt_df.assign(
+                color=patt_df["p.value"].apply(
+                    lambda p: "red" if p < 0.05 else "black"
+                ),
+                y=range(13, 0, -1),
+            )
             sns.scatterplot(
                 data=patt_df,
                 x="estimate",
@@ -256,35 +337,42 @@ for iteration, (metric,cluster,parcel,gs,fit) in enumerate(combinations):
                 ax=a[k, lag],
                 hue="color",
                 palette={"red": "red", "black": "black"},
-                legend=False  # Optional: hides the legend if you don't need it
+                legend=False,  # Optional: hides the legend if you don't need it
             )
 
-            a[k,lag].hlines(y= patt_df["y"].values,
-                            xmin=patt_df["lower.CL"].values,
-                            xmax=patt_df["upper.CL"].values,
-                            colors=patt_df["color"])
-            
-            a[k,lag].spines["top"].set_visible(False)
-            a[k,lag].spines["right"].set_visible(False)
-            a[k,lag].set_yticks(range(13,0,-1))
-            a[k,lag].set_yticklabels([x.replace(" ","") for x in patt_df["contrast"].values])
+            a[k, lag].hlines(
+                y=patt_df["y"].values,
+                xmin=patt_df["lower.CL"].values,
+                xmax=patt_df["upper.CL"].values,
+                colors=patt_df["color"],
+            )
 
-            if k+1 == cluster:
-                a[k,lag].set_xlabel(f"Lag {lag}")
+            a[k, lag].spines["top"].set_visible(False)
+            a[k, lag].spines["right"].set_visible(False)
+            a[k, lag].set_yticks(range(13, 0, -1))
+            a[k, lag].set_yticklabels(
+                [x.replace(" ", "") for x in patt_df["contrast"].values]
+            )
+
+            if k + 1 == cluster:
+                a[k, lag].set_xlabel(f"Lag {lag}")
             else:
-                a[k,lag].set_xlabel(f"")
-            
-            a[k,lag].set_ylabel(f"Pattern {k+1}")
+                a[k, lag].set_xlabel(f"")
 
-    f.suptitle(f"Brain-behavioral coupling: Metric {metric}, k {cluster}, Parcel {parcel}, Regress GS {gs}, Regress Events {fit}")
+            a[k, lag].set_ylabel(f"Pattern {k+1}")
+
+    f.suptitle(
+        f"Brain-behavioral coupling: Metric {metric}, k {cluster}, Parcel {parcel}, Regress GS {gs}, Regress Events {fit}"
+    )
     f.tight_layout()
 
-    fig_out_name = distances_fig_dir / f"figure_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
-    f.savefig(fig_out_name,  dpi=300)
+    fig_out_name = (
+        distances_fig_dir
+        / f"figure_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+    )
+    f.savefig(fig_out_name, dpi=300)
 
     plt.close(f)
-
-
 
 
 # %%
