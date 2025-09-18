@@ -71,11 +71,10 @@ alert.df <- df |>
   mutate(report=alert) 
 alert.df <- extend_events(alert.df, how_many = 6, lag = lag, extend = 0)
 
-
 mental.df |>
   mutate(mental_state = state,
           alert_state = alert.df$state,
-          mental_state = factor(mental_state, levels=c("ONTASK","MINDWANDER","MINDBLANK")),
+          mental_state = factor(mental_state, levels=c("MINDBLANK","MINDWANDER","ONTASK")),
           alert_state = factor(alert_state, levels=c("ExSleepy","Sleepy","Alert","ExAlert")),
           subj_ID = as.factor(subj_ID),
           run_ID = as.factor(run_ID),

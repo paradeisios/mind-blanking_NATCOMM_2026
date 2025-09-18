@@ -12,6 +12,7 @@ import pandas as pd
 from matplotlib import pyplot as plt
 import matplotlib.ticker as mticker
 import seaborn as sns
+from statannotations.Annotator import Annotator
 
 from utils.lists.list_fit import *
 from utils.lists.list_gs import *
@@ -31,12 +32,13 @@ gs_dir = (
 )
 gs_fig_dir = bids_dir / "derivatives" / "archive" / "figures" / "global_signal"
 gs_fig_dir.mkdir(parents=True, exist_ok=True)
+
 # %%
 pal = sns.color_palette("dark")
 
 palette_dict = {
     "ON": pal[0],  # Blue
-    "OFF": pal[1],  # Orange
+    "MW": pal[1],  # Orange
     "MB": pal[2],  # Green
     "ExAlert": pal[3],
     "Alert": pal[4],  # Red
@@ -63,12 +65,12 @@ data_fname = (
 
 
 gs_df = pd.read_csv(data_fname)
-gs_df.replace({"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True)
+gs_df.replace({"MINDWANDER": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True)
 
 
 mental_estimate_df = pd.DataFrame(
     {
-        "mental_state": ["ON", "OFF", "MB"],
+        "mental_state": ["ON", "MW", "MB"],
         "response": [0.5182092, 0.5197029, 0.5644388],
         "asymp.LCL": [0.4725323, 0.4740880, 0.5098058],
         "asymp.UCL": [0.5683015, 0.5697066, 0.6249266],
@@ -88,50 +90,79 @@ alert_estimate_df = pd.DataFrame(
 interaction_df = pd.DataFrame(
     {
         "contrast": [
-            "Sleepy:ON-MW",
-            "Sleepy:ON-MB",
-            "Sleepy:MW-MB",
-            "Alert:ON-MW",
-            "Alert:ON-MB",
-            "Alert:MW-MB",
+            "MW-ON",
+            "MB-ON",
+            "MB-MW",
+            "Sleepy-Alert",
+            "Sleepy:MW-ON",
+            "Sleepy:MB-ON",
+            "Sleepy:MB-MW",
+            "Alert:MW-ON",
+            "Alert:MB-ON",
+            "Alert:MB-MW",
         ],
-        "estimate": [
-            0.044142377,
-            -0.041953838,
-            -0.086096215,
-            -0.049898711,
-            -0.128951993,
-            -0.079053282,
-        ],
-        "asymp.LCL": [
-            -0.019561518,
-            -0.118819428,
-            -0.152001857,
-            -0.099774580,
-            -0.239858004,
-            -0.194319799,
-        ],
-        "asymp.UCL": [
-            0.1078463,
-            0.03491175,
-            -0.02019057,
-            -0.000022843,
-            -0.01804598,
-            0.03621324,
-        ],
+        "estimate": np.array(
+            [
+                -0.00287816707986007,
+                -0.0854529154720263,
+                -0.0825747483921662,
+                -0.124386875807617,
+                0.0441423771804537,
+                -0.0419538377798716,
+                -0.0860962149603253,
+                -0.0498987113401738,
+                -0.128951993164181,
+                -0.0790532818240072,
+            ]
+        )
+        * -1,
+        "asymp.LCL": np.array(
+            [
+                -0.0444859166002019,
+                -0.15325300784495,
+                -0.149081384107677,
+                -0.0816874874600658,
+                -0.0195615177482106,
+                -0.118819427618594,
+                -0.152001856883851,
+                -0.0997745797068974,
+                -0.239858004483162,
+                -0.194319798710535,
+            ]
+        )
+        * -1,
+        "asymp.UCL": np.array(
+            [
+                0.0387295824404817,
+                -0.0176528230991023,
+                -0.0160681126766556,
+                -0.167086264155168,
+                0.107846272109118,
+                0.0349117520588508,
+                -0.0201905730367994,
+                -2.28429734502114e-05,
+                -0.0180459818452002,
+                0.0362132350625205,
+            ]
+        )
+        * -1,
         "p.value": [
-            0.1457155,
-            0.1913306,
-            0.005290987,
-            0.02492536,
-            0.01613205,
-            0.1006182,
+            0.86847116982793,
+            0.0044326655448927,
+            0.0044326655448927,
+            1.13283007367468e-08,
+            0.145715458602318,
+            0.191330646961817,
+            0.00529098667121092,
+            0.0249253649299106,
+            0.0161320483492176,
+            0.100618164453131,
         ],
     }
 ).round(3)
 
 # %%
-f = plt.figure(figsize=(12, 5))
+f = plt.figure(figsize=(12, 4))
 
 a0 = f.add_subplot(1, 3, 1)
 a1 = f.add_subplot(1, 3, 2, sharey=a0)
@@ -147,7 +178,7 @@ mental_plot_dict = {
     .reset_index(),
     "x": "mental_state",
     "y": "global_signal_amplitude",
-    "order": ["ON", "OFF", "MB"],
+    "order": ["ON", "MW", "MB"],
 }
 
 
@@ -194,18 +225,6 @@ for idx, row in mental_estimate_df.iterrows():
         lw=4,
     )
 
-
-# sns.pointplot(
-#     **mental_plot_dict,
-#     errorbar=("ci", 95),
-#     estimator="median",
-#     linestyle="none",
-#     capsize=0.3,
-#     marker=None,
-#     legend=False,
-#     ax=a[0],
-#     palette=palette_dict,
-# )
 
 alert_plot_dict = {
     "data": gs_df.groupby(["subj_ID", "alert_state"])["global_signal_amplitude"]
@@ -301,8 +320,11 @@ a[0].tick_params(axis="x", which="major", labelsize=16)
 a[1].tick_params(axis="x", which="major", labelsize=16)
 a[2].tick_params(axis="x", which="major", labelsize=16)
 
+a[0].set_title("Main Effects: Mental States", fontsize=16)
+a[1].set_title("Main Effects:  Vigilance", fontsize=16)
+a[2].set_title("Main and Simple Contrasts", fontsize=16)
 
-a[0].set_ylabel("Global Signal Amplitude (a.u.)", size=18)
+a[0].set_ylabel("Global Signal Amplitude (a.u.)", size=16)
 
 a[0].spines["top"].set_visible(False)
 a[0].spines["right"].set_visible(False)
@@ -320,20 +342,26 @@ a[2].set_xlabel("", fontsize=14)
 f.tight_layout()
 fig_out_name = gs_fig_dir / "figure_gs.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
+
 # %%
 ####################################################################################################
-combinations = list(itertools.product(parcels, gs_opt, fit_opt))
+combinations = list(itertools.product([100], gs_opt, fit_opt))
+
+mental_pairs = [("ON", "MW"), ("ON", "MB"), ("MW", "MB")]
+alert_pairs = [("Sleepy", "Alert")]
+
 
 for parcel, gs, fit in combinations:
 
     gs = True if gs == "yes" else False
     fit = True if fit == "yes" else False
 
-    f, a = plt.subplots(3, 2, figsize=(12, 15))
+    f, a = plt.subplots(3, 2, figsize=(8, 10), sharey=True)
     plt.subplots_adjust(left=0.1, right=0.95, wspace=0.1)
 
     for lag in lags:
 
+        # load data
         data_fname = (
             gs_dir
             / f"parcel_{parcel}"
@@ -346,7 +374,28 @@ for parcel, gs, fit in combinations:
         data_df = pd.read_csv(data_fname)
 
         data_df.replace(
-            {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+            {"MINDWANDER": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+        )
+
+        # load results
+        res_fname = (
+            gs_dir
+            / f"parcel_{parcel}"
+            / f"gs_{gs}"
+            / f"fit_events_{fit}"
+            / "results"
+            / f"results_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+        )
+
+        res_df = pd.read_csv(res_fname)
+        res_df = res_df.applymap(
+            lambda x: (
+                x.replace("MINDWANDER", "MW")
+                .replace("ONTASK", "ON")
+                .replace("MINDBLANK", "MB")
+                if isinstance(x, str)
+                else x
+            )
         )
 
         mental_plot_dict = {
@@ -357,8 +406,52 @@ for parcel, gs, fit in combinations:
             .reset_index(),
             "x": "mental_state",
             "y": "global_signal_amplitude",
-            "order": ["ON", "OFF", "MB"],
+            "order": ["ON", "MW", "MB"],
         }
+
+        sns.violinplot(
+            **mental_plot_dict,
+            fill=None,
+            inner=None,
+            linewidth=2,
+            cut=0,
+            legend=False,
+            ax=a[lag, 0],
+            palette=palette_dict,
+        )
+
+        sns.pointplot(
+            **mental_plot_dict,
+            errorbar=("ci", 95),
+            estimator="median",
+            linestyle="none",
+            capsize=0.3,
+            marker=None,
+            legend=False,
+            ax=a[lag, 0],
+            palette=palette_dict,
+        )
+
+        annot = Annotator(a[lag, 0], mental_pairs, **mental_plot_dict)
+        annot.configure(test=None, loc="outside", text_format="simple")
+        annot.set_pvalues(
+            [
+                res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[
+                    0
+                ]
+                for pair in mental_pairs
+            ]
+        )
+        annot.annotate()
+
+        sns.stripplot(
+            **mental_plot_dict,
+            jitter=0.3,
+            size=10,
+            alpha=0.5,
+            ax=a[lag, 0],
+            palette=palette_dict,
+        )
 
         alert_plot_dict = {
             "data": data_df.groupby(["subj_ID", "alert_state"])[
@@ -370,18 +463,6 @@ for parcel, gs, fit in combinations:
             "y": "global_signal_amplitude",
             "order": ["Alert", "Sleepy"],
         }
-
-        sns.violinplot(
-            **mental_plot_dict,
-            fill=None,
-            inner=None,
-            linewidth=2,
-            cut=0,
-            legend=False,
-            ax=a[lag, 0],
-            palette=palette_dict,
-        )
-
         sns.violinplot(
             **alert_plot_dict,
             fill=None,
@@ -390,18 +471,6 @@ for parcel, gs, fit in combinations:
             cut=0,
             legend=False,
             ax=a[lag, 1],
-            palette=palette_dict,
-        )
-
-        sns.pointplot(
-            **mental_plot_dict,
-            errorbar=("ci", 95),
-            estimator="median",
-            linestyle="none",
-            capsize=0.3,
-            marker=None,
-            legend=False,
-            ax=a[lag, 0],
             palette=palette_dict,
         )
 
@@ -418,15 +487,6 @@ for parcel, gs, fit in combinations:
         )
 
         sns.stripplot(
-            **mental_plot_dict,
-            jitter=0.3,
-            size=10,
-            alpha=0.5,
-            ax=a[lag, 0],
-            palette=palette_dict,
-        )
-
-        sns.stripplot(
             **alert_plot_dict,
             jitter=0.3,
             size=10,
@@ -435,15 +495,32 @@ for parcel, gs, fit in combinations:
             palette=palette_dict,
         )
 
+        annot = Annotator(a[lag, 1], alert_pairs, **alert_plot_dict)
+        annot.configure(test=None, loc="outside", text_format="simple")
+        annot.set_pvalues(
+            [
+                res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[
+                    0
+                ]
+                for pair in alert_pairs
+            ]
+        )
+        annot.annotate()
         a[lag, 0].set_xlabel("")
-        a[lag, 0].set_ylabel(f"Global Signal Amplitude: Lag {lag}", fontsize=20)
-        a[lag, 0].tick_params(axis="both", labelsize=20)
+        a[lag, 0].set_ylabel(f"GSA: Lag {lag}", fontsize=16)
+        a[lag, 0].tick_params(axis="both", labelsize=14)
 
         a[lag, 1].set_xlabel("")
         a[lag, 1].set_ylabel("")
-        a[lag, 1].tick_params(axis="both", labelsize=20)
+        a[lag, 1].tick_params(axis="both", labelsize=14)
 
-    f.suptitle(f"Parcel: {parcel}, Regress GS: {gs}, Fit Events: {fit}", fontsize=20)
+        a[lag, 0].spines["top"].set_visible(False)
+        a[lag, 0].spines["right"].set_visible(False)
+
+        a[lag, 1].spines["top"].set_visible(False)
+        a[lag, 1].spines["right"].set_visible(False)
+
+    f.suptitle(f"Regress GS: {gs}, Fit Events: {fit}", fontsize=14)
     f.tight_layout()
 
     fig_out_name = (

@@ -50,7 +50,7 @@ pal = sns.color_palette("dark")
 
 palette_dict = {
     "ON": pal[0],  # Blue
-    "OFF": pal[1],  # Orange
+    "MW": pal[1],  # Orange
     "MB": pal[2],  # Green
     "ExAlert": pal[3],
     "Alert": pal[4],  # Red
@@ -75,7 +75,7 @@ distance_df_fname = list(
 
 distance_df = pd.read_csv(distance_df_fname)
 distance_df.replace(
-    {"MINDWANDER": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+    {"MINDWANDER": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
 res_fname = list(
@@ -87,12 +87,12 @@ res_df = pd.read_csv(res_fname)
 res_df["contrast"] = (
     res_df["contrast"]
     .str.replace("ONTASK", "ON", regex=False)
-    .str.replace("MINDWANDER", "OFF", regex=False)
+    .str.replace("MINDWANDER", "MW", regex=False)
     .str.replace("MINDBLANK", "MB", regex=False)
 )
 
 # %%
-f, a = plt.subplots(cluster, 3, figsize=(10, 15))
+f, a = plt.subplots(cluster, 3, figsize=(10, 13))
 
 for ii in range(cluster):
 
@@ -110,7 +110,7 @@ for ii in range(cluster):
         .reset_index(),
         "x": "mental_state",
         "y": f"P{ii+1}",
-        "order": ["ON", "OFF", "MB"],
+        "order": ["ON", "MW", "MB"],
     }
 
     sns.violinplot(
@@ -135,7 +135,7 @@ for ii in range(cluster):
 
     emmeans_mental_df = pd.read_csv(res_dir / f"emmeans_mental_P{ii+1}.csv")
     emmeans_mental_df = emmeans_mental_df.replace(
-        {"ONTASK": "ON", "MINDWANDER": "OFF", "MINDBLANK": "MB"}
+        {"ONTASK": "ON", "MINDWANDER": "MW", "MINDBLANK": "MB"}
     )
 
     sns.scatterplot(
@@ -238,8 +238,8 @@ for ii in range(cluster):
     a[ii, 0].set_xlabel("")
     a[ii, 1].set_xlabel("")
 
-    a[ii, 0].tick_params(axis="both", which="major", labelsize=14)
-    a[ii, 1].tick_params(axis="both", which="major", labelsize=14)
+    a[ii, 0].tick_params(axis="both", which="major", labelsize=12)
+    a[ii, 1].tick_params(axis="both", which="major", labelsize=12)
 
     ymin = (
         min(alert_dict["data"][f"P{ii+1}"].min(), mental_dict["data"][f"P{ii+1}"].min())
@@ -251,12 +251,15 @@ for ii in range(cluster):
     )
     a[ii, 0].set_ylim(ymin, ymax)
     a[ii, 1].set_ylim(ymin, ymax)
+
     a[ii, 0].set_yticks(
-        np.linspace(np.round(ymin / 100) * 100, np.round(ymax / 100) * 100, 5, dtype=int)
+        np.linspace(
+            np.round(ymin / 100) * 100, np.round(ymax / 100) * 100, 5, dtype=int
+        )
     )
     a[ii, 1].set_yticks([])
     a[ii, 2].axvline(x=0, linestyle="--")
-    patt_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[4:10]
+    patt_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[:10]
     patt_df["color"] = patt_df["p.value"].apply(lambda p: "red" if p < 0.05 else "grey")
     patt_df["y"] = range(patt_df.shape[0], 0, -1)
 
@@ -285,10 +288,21 @@ for ii in range(cluster):
     a[ii, 2].set_ylabel("")
     a[ii, 2].set_xlabel("", fontsize=14)
 
+    a[ii, 2].set_xlim(-115, 30)
+
+    a[0, 0].set_title("Main Effects: Mental States", fontsize=14)
+    a[0, 1].set_title("Main Effects: Vigilance", fontsize=14)
+    a[0, 2].set_title("Main and Simple Contrasts", fontsize=14)
+
+    for ii in range(cluster):
+        a[ii, 0].set_ylabel(f"Manhattan Distance from P{ii+1}", fontsize=12)
+
     f.tight_layout()
 
     fig_out_name = distances_fig_dir / "figure_distances.svg"
     f.savefig(fig_out_name, format="svg", dpi=300)
+
+# %%
 
 # %%
 combinations = list(itertools.product(metrics, clusters, parcels, gs_opt, fit_opt))

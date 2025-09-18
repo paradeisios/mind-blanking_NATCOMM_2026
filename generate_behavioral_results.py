@@ -29,7 +29,7 @@ pal = sns.color_palette("dark")
 
 palette_dict = {
     "ON": pal[0],  # Blue
-    "OFF": pal[1],  # Orange
+    "MW": pal[1],  # Orange
     "MB": pal[2],  # Green
     "ExAlert": pal[3],
     "Alert": pal[4],  # Red
@@ -45,7 +45,7 @@ mental_props_fname = (
 )
 mental_props_df = pd.read_csv(mental_props_fname, sep="\t")
 mental_props_df.replace(
-    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+    {"OFFTASK": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
 f, a = plt.subplots(figsize=(10, 8))
@@ -75,7 +75,7 @@ sns.pointplot(
     data=mental_props_df,
     x="mental",
     y="props",
-    order=["ON", "OFF", "MB"],
+    order=["ON", "MW", "MB"],
     errorbar=("ci", 95),
     estimator="median",
     linestyle="none",
@@ -161,15 +161,15 @@ mental_alerts_props_fname = (
 )
 mental_alerts_props_df = pd.read_csv(mental_alerts_props_fname, sep="\t")
 mental_alerts_props_df.replace(
-    {"OFFTASK": "OFF", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+    {"OFFTASK": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
 )
 
-f, a = plt.subplots(figsize=(12, 8))
+f, a = plt.subplots(figsize=(10, 8))
 sns.violinplot(
     data=mental_alerts_props_df,
-    x="mental",
+    x="alert",
     y="props",
-    hue="alert",
+    hue="mental",
     fill=None,
     inner=None,
     cut=0,
@@ -180,9 +180,9 @@ sns.violinplot(
 
 sns.stripplot(
     data=mental_alerts_props_df,
-    x="mental",
+    x="alert",
     y="props",
-    hue="alert",
+    hue="mental",
     size=10,
     alpha=0.5,
     dodge=True,
@@ -192,17 +192,17 @@ sns.stripplot(
 
 sns.pointplot(
     data=mental_alerts_props_df,
-    x="mental",
+    x="alert",
     y="props",
-    hue="alert",
-    order=["ON", "OFF", "MB"],
+    hue="mental",
+    order=["Alert", "Sleepy"],
     errorbar=("ci", 95),
     estimator="median",
     linestyle="none",
-    capsize=0.3,
+    capsize=0.1,
     marker=None,
     legend=False,
-    dodge=0.4,
+    dodge=0.53,
     ax=a,
     palette=palette_dict,
 )
@@ -214,7 +214,7 @@ a.set_yticks(np.linspace(0, 1, 6))
 a.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
 a.set_ylabel("Mental state frequency ~ alertness (%)", size=22)
 a.set_xlabel("")
-a.legend(prop={"size": 16})
+a.legend(prop={"size": 22})
 a.spines["top"].set_visible(False)
 a.spines["right"].set_visible(False)
 
@@ -227,7 +227,7 @@ rt_df = pd.read_csv(rt_fname, sep="\t")
 rt_df.replace(
     {
         "NORECALL": "MB",
-        "OFFTASK": "OFF",
+        "OFFTASK": "MW",
         "ONTASK": "ON",
         "MINDBLANK": "MB",
         "ExSleepy": "Sleepy",
@@ -245,7 +245,7 @@ sns.violinplot(
     data=rt_df_subject_level,
     x="mental",
     y="rt",
-    order=["ON", "OFF", "MB"],
+    order=["ON", "MW", "MB"],
     fill=None,
     inner=None,
     cut=0,
@@ -258,7 +258,7 @@ sns.stripplot(
     data=rt_df_subject_level,
     x="mental",
     y="rt",
-    order=["ON", "OFF", "MB"],
+    order=["ON", "MW", "MB"],
     jitter=0.3,
     size=10,
     alpha=0.5,
@@ -270,7 +270,7 @@ sns.pointplot(
     data=rt_df_subject_level,
     x="mental",
     y="rt",
-    order=["ON", "OFF", "MB"],
+    order=["ON", "MW", "MB"],
     errorbar=("ci", 95),
     estimator="median",
     linestyle="none",

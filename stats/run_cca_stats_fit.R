@@ -6,7 +6,11 @@ library(tidyverse)
 library(ggplot2)
 library(mixOmics)
 library(CCP)
+library(lme4)
+library(lmerTest)
+library(emmeans)
 
+set.seed(2024)
 source('./rutils/stats_helper.R')
 
 set.seed(2024)
@@ -27,6 +31,8 @@ parser$add_argument("--cluster", metavar = "cluster", type = "integer",
     nargs = "+", help = "Which clustering centroid to use")
 parser$add_argument("--sw", metavar = "sw-metric", type = "character",
     nargs = "+", help = "Which slow wave marker to use")
+parser$add_argument("--lag", metavar = "lag", type = "integer",
+    nargs = "+", help = "Which lag to use")
 
 args <- parser$parse_args()
 
@@ -36,6 +42,7 @@ fit <- fix_parser(args$fit)
 metric <- args$metric
 cluster <- args$cluster
 sw_metric <- args$sw
+lag <- args$lag
 
 nSimulations <- 5000
 ###################################################################
@@ -60,8 +67,8 @@ cca.dir <- file.path(bids.dir,
 
 cca.file <- file.path(cca.dir, 
                       "dataframes", 
-                      sprintf("fmri-eeg_imputed_per-trial_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s2.csv",
-                              metric, cluster, parcel, gs, fit))
+                      sprintf("fmri-eeg_imputed_per-trial_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s_10s.csv",
+                              metric, cluster, parcel, gs, fit, lag))
 
 cca.df <- read.csv(cca.file)
 
@@ -124,7 +131,7 @@ for (simul in seq(nSimulations)) {
 p.vals <- sapply(1:cluster, function(i) {
     mean(rcc_fit$cor[i] < permutations[, i])
 })
-p.vals.fdr <- p.adjust(p.vals, method = "bonferroni")
+p.vals.fdr <- p.adjust(p.vals, method = "fdr")
 
 ###################################################################
 # Format output so that it is clean and easy to output
@@ -139,8 +146,8 @@ rcc.Y.loadings <- cor(Y, rcc.Y.canonical)
 # Save RCC results
 
 # Define the output file name
-out_fname <- file.path(cca.dir, "results", sprintf("results2-rcc_sw-metric-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s.RData",
-    sw_metric, metric, cluster, parcel, gs, fit))
+out_fname <- file.path(cca.dir, "results", sprintf("results-rcc_sw-metric-%s_metric-%s_cluster-%s_parcel-%s_gs-%s_fit-events-%s_lag-%s_10s.RData",
+    sw_metric, metric, cluster, parcel, gs, fit, lag))
 
 # Save the objects
 save(rcc.correlations, 
@@ -149,4 +156,5 @@ save(rcc.correlations,
      rcc.X.canonical, 
      rcc.Y.canonical, 
      rcc.X.loadings,
-     rcc.Y.loadings, file = out_fname)
+     rcc.Y.loadings, 
+     file = out_fname)

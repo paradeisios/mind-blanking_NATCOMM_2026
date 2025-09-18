@@ -17,9 +17,13 @@ start = time.time()
 state = 2024
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" /"archive" / "roi" / "with_subcortical"
-lag_dir = bids_dir / "derivatives" /"archive" / "analysis" / "with_subcortical" / "lags"
-pattern_dir = bids_dir / "derivatives"/"archive"/ "analysis" / "with_subcortical" / "patterns"
+roi_dir = bids_dir / "derivatives" / "archive" / "roi" / "with_subcortical"
+lag_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "lags"
+)
+pattern_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "patterns"
+)
 
 pattern_dir.mkdir(parents=True, exist_ok=True)
 

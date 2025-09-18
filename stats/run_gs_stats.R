@@ -1,16 +1,20 @@
 #!/usr/bin/env Rscript
 ###################################################################
-required_packages <- c("easystats", "e1071", "rstatix", "rcompanion", "lme4", "buildmer", "emmeans", "car","tidyverse","readr","argparse","broom.mixed","flexplot")
-# install missing packages
-install_if_missing <- required_packages[!(required_packages %in% installed.packages()[, "Package"])]
-if (length(install_if_missing)) install.packages(install_if_missing)
-
-# load
-lapply(required_packages, library, character.only = TRUE)
+library(easystats)
+library(e1071)
+library(rstatix)
+library(rcompanion)
+library(lme4)
+library(buildmer)
+library(emmeans)
+library(car)
+library(tidyverse)
+library(readr)
+library(argparse)
+library(broom.mixed)
+library(flexplot)
 
 source('./rutils/stats_helper.R')
-
-options(max.print=300)
 
 ###################################################################
 
@@ -78,6 +82,8 @@ full.model <- glmer(global_signal_amplitude ~ mental_state * alert_state + (1|su
               data= gs.df, 
               family = Gamma(link='log'),              
               control = glmerControl(optimizer ='optimx', optCtrl=list(method='nlminb')))
+
+
 mental_contrasts <- emmeans(full.model, pairwise ~ mental_state, adjust = "fdr")$contrasts
 summary(mental_contrasts, infer = c(TRUE, TRUE)) -> main.mental
 

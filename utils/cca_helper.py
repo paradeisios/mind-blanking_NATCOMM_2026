@@ -1,5 +1,8 @@
+from collections import OrderedDict
+
 import numpy as np
 import pandas as pd
+import mne
 
 FRONTAL = [
     "Fp1",
@@ -100,3 +103,17 @@ def transition_matrix(arr, nstates, n=1):
         M[i, j] += 1
 
     return np.nan_to_num((M.T / M.sum(axis=1)).T)
+
+
+def get_montage():
+    montage = mne.channels.read_custom_montage(
+        "/data/project/mb_monash/raw/BrainCap_MR/BrainCap MR 64 Channel/BC-MR-64.bvef"
+    )
+    ch_pos = montage.get_positions()["ch_pos"]
+    to_remove = {"GND", "REF", "ECG"}
+    filtered = OrderedDict(
+        (k, v)
+        for k, v in montage.get_positions()["ch_pos"].items()
+        if k not in to_remove
+    )
+    return mne.channels.make_dig_montage(ch_pos=filtered)

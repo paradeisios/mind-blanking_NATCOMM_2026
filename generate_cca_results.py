@@ -17,7 +17,12 @@ from utils.lists.list_clusters import clusters
 from utils.lists.list_parcel import parcels
 from utils.lists.list_gs import gs_opt
 from utils.lists.list_fit import fit_opt
+from utils.lists.list_lags import lags
 
+# %%
+montage = mne.channels.read_custom_montage(
+    "/data/project/mb_monash/raw/BrainCap_MR/BrainCap MR 64 Channel/BC-MR-64.bvef"
+)
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -27,11 +32,13 @@ figure_dir = bids_dir / "derivatives" / "archive" / "figures" / "cca"
 figure_dir.mkdir(parents=True, exist_ok=True)
 # %%
 combinations = list(
-    itertools.product(sw_metrics, metrics, clusters, parcels, gs_opt, fit_opt)
+    itertools.product(sw_metrics, metrics, clusters, parcels, gs_opt, fit_opt, lags)
 )
 
 # %%
-for iteration,(sw_metric, metric, cluster, parcel, gs, fit) in enumerate(combinations):
+for iteration, (sw_metric, metric, cluster, parcel, gs, fit, lag) in enumerate(
+    combinations
+):
 
     gs = True if gs == "yes" else False
     fit = True if fit == "yes" else False
@@ -41,11 +48,12 @@ for iteration,(sw_metric, metric, cluster, parcel, gs, fit) in enumerate(combina
     cca_fname = (
         cca_dir
         / "results"
-        / f"results2-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.RData"
+        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_10s.RData"
     )
 
     cca_dict = pyreadr.read_r(cca_fname)
     ch_names = [x.split("_")[1] for x in cca_dict["rcc.X.loadings"].index]
+    ch_names = ["Fp1" if n == "FP1" else "Fpz" if n == "FPz" else n for n in ch_names]
 
     f, a = plt.subplots(cluster, 3, figsize=(6, 10))
 
@@ -84,7 +92,7 @@ for iteration,(sw_metric, metric, cluster, parcel, gs, fit) in enumerate(combina
             a[ii, 0].set_yticklabels(ytick_labels, rotation=0, fontsize=14)
 
         info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
-        info.set_montage("standard_1020")
+        info.set_montage(montage)
         mne.viz.plot_topomap(
             sw_metric_loadings,
             info,
@@ -118,29 +126,33 @@ for iteration,(sw_metric, metric, cluster, parcel, gs, fit) in enumerate(combina
     )
     f.tight_layout()
 
-    f.savefig(
-        figure_dir
-        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.svg",
-        dpi=300,
-    )
+    # f.savefig(
+    #     figure_dir
+    #     / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.svg",
+    #     dpi=300,
+    # )
 
     f.savefig(
         figure_dir
-        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+        / f"cca_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.png",
         dpi=300,
     )
-
 
     plt.close(f)
 
 # %%
 gs = True
-fit = False
+fit = True
 parcel = 100
 metric = "manhattan"
 cluster = 5
 
-img_list = list(figure_dir.rglob(f"cca_sw-metric-*_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"))
+
+img_list = list(
+    figure_dir.glob(
+        f"cca_sw-metric-*_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+    )
+)
 
 # Load images
 images = [Image.open(path) for path in img_list]
@@ -149,15 +161,15 @@ images = [Image.open(path) for path in img_list]
 f, a = plt.subplots(1, len(images), figsize=(12, 5))
 f.subplots_adjust(wspace=0.01)
 
-
 for ax, img in zip(a, images):
     ax.imshow(img)
-    ax.axis('off')  # Hide axes
+    ax.axis("off")  # Hide axes
 
-
-f.savefig(figure_dir
-/ f"sfig-cca_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
-dpi=300,
+f.savefig(
+    figure_dir
+    / f"sfig-cca_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+    dpi=300,
 )
+
 
 # %%

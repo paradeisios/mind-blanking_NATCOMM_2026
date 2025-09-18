@@ -4,10 +4,13 @@ from argparse import ArgumentParser
 
 import pandas as pd
 from sklearn.impute import SimpleImputer
+import mne
+import numpy as np
 
 from utils.io import extend_events, load_distance_csv
-from utils.cca_helper import FRONTAL, MIDDLE, BACK
+from utils.cca_helper import *
 from utils.parallel_helper import str2bool
+
 
 # %%
 parser = ArgumentParser(description="Run classification ")
@@ -55,6 +58,15 @@ parser.add_argument(
     choices=[3, 4, 5, 6, 7, 8],
 )
 
+parser.add_argument(
+    "--lag",
+    type=int,
+    nargs=1,
+    metavar="LAG",
+    help="Which lag to use",
+    choices=[0, 1, 2],
+)
+
 args = parser.parse_args()
 
 parcel = args.parcel[0] if isinstance(args.parcel, list) else args.parcel
@@ -62,12 +74,15 @@ gs = args.gs[0] if isinstance(args.gs, list) else args.gs
 fit = args.fit[0] if isinstance(args.fit, list) else args.fit
 metric = args.metric[0] if isinstance(args.metric, list) else args.metric
 cluster = args.cluster[0] if isinstance(args.cluster, list) else args.cluster
+lag = args.lag[0] if isinstance(args.lag, list) else args.lag
 
 # %%
 raw_dir = Path("/data/project/mb_monash/raw/")
 bids_dir = Path("/data/project/mb_monash/bids/")
 
-distance_dir = bids_dir / "derivatives" / "archive" /  "analysis" / "with_subcortical" / "distances"
+distance_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "distances"
+)
 cca_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "cca"
 
 (cca_dir / "dataframes").mkdir(parents=True, exist_ok=True)
@@ -78,15 +93,14 @@ cca_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical"
 distance_df = load_distance_csv(distance_dir, parcel, gs, fit, metric, cluster)
 distance_df["index"] = distance_df.index
 distance_df["mental_preprobe"] = extend_events(
-    distance_df, events_column="mental", how_many=6, lag=0
+    distance_df, events_column="mental", how_many=6, lag=lag
 )[0]
 distance_df["alert_preprobe"] = extend_events(
-    distance_df, events_column="alert", how_many=6, lag=0
+    distance_df, events_column="alert", how_many=6, lag=lag
 )[0]
 
-# load slow wave file
-sw_fname = raw_dir / "MW_MRI_SW_Behav_PerProbe.csv"
-sw_df = pd.read_csv(sw_fname)
+
+sw_df = pd.read_csv(list(raw_dir.glob("*10s*"))[0])
 # %%
 fmri_eeg_dfs = []
 for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
@@ -230,10 +244,20 @@ for (subject, run), subj_run_sw_df in sw_df.groupby(["SubID", "Block"]):
 
 # %%
 fmri_eeg_df = pd.concat(fmri_eeg_dfs)
+
 fmri_eeg_df.to_csv(
     cca_dir
     / "dataframes"
-    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}2.csv",
+    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_10s_with_NA.csv",
+    index=None,
+)
+
+fmri_eeg_zero_df = fmri_eeg_df.fillna(0)
+
+fmri_eeg_zero_df.to_csv(
+    cca_dir
+    / "dataframes"
+    / f"fmri-eeg_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_10s_with_zeros.csv",
     index=None,
 )
 
@@ -242,7 +266,7 @@ fmri_eeg_imputed_df = pd.DataFrame(fmri_eeg_imputed, columns=fmri_eeg_df.columns
 fmri_eeg_imputed_df.to_csv(
     cca_dir
     / "dataframes"
-    / f"fmri-eeg_imputed_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}2.csv",
+    / f"fmri-eeg_imputed_per-trial_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_10s.csv",
     index=None,
 )
 # %%

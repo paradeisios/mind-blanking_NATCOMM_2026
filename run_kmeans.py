@@ -63,8 +63,12 @@ fit = args.fit[0] if isinstance(args.fit, list) else args.fit
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-pattern_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "patterns"
-kmeans_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "kmeans"
+pattern_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "patterns"
+)
+kmeans_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "kmeans"
+)
 
 kmeans_dir.mkdir(parents=True, exist_ok=True)
 
@@ -113,6 +117,7 @@ res["centroids"] = centers
 res["labels"] = labels
 res["sorted_centers"] = sorted_centers
 res["sorted_labels"] = sorted_labels
+
 
 # %%
 out_dir = kmeans_dir / f"parcel_{parcel}" / f"gs_{gs}" / f"fit_events_{fit}"

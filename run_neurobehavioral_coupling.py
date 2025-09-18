@@ -53,9 +53,15 @@ fit = args.fit[0] if isinstance(args.fit, list) else args.fit
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-pattern_dir = bids_dir / "derivatives" /"archive"/ "analysis" / "with_subcortical" / "patterns"
-kmeans_dir = bids_dir / "derivatives" /"archive"/ "analysis" / "with_subcortical" / "kmeans"
-distances_dir = bids_dir / "derivatives"  /"archive"/ "analysis" / "with_subcortical" / "distances"
+pattern_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "patterns"
+)
+kmeans_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "kmeans"
+)
+distances_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "distances"
+)
 
 # %%
 metric_func = get_kmeans_metric(metric, return_function=True)
