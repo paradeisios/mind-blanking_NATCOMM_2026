@@ -14,9 +14,19 @@ from argparse import ArgumentParser
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "roi" / "with_subcortical"
-lag_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "lags"
-out_dir = bids_dir / "derivatives" / "analysis" / "with_subcortical" / "global_signal"
+roi_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "roi"
+lag_dir = (
+    bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "lags"
+)
+out_dir = (
+    bids_dir
+    / "derivatives"
+    / "archive"
+    / "analysis"
+    / "analysis"
+    / "with_subcortical"
+    / "global_signal"
+)
 
 out_dir.mkdir(exist_ok=True, parents=True)
 

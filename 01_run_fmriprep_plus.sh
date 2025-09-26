@@ -1,4 +1,4 @@
-bids_root_dir=/data/project/mb_monash/bids/rest
+bids_root_dir=/data/project/mb_monash/bids
 output_dir=${bids_root_dir}/derivatives/fmriprep
 
 random_seed=2024

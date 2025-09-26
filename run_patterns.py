@@ -15,9 +15,10 @@ from utils.io import make_events_array
 # %%
 start = time.time()
 state = 2024
+
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
-roi_dir = bids_dir / "derivatives" / "archive" / "roi" / "with_subcortical"
+roi_dir = bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "roi"
 lag_dir = (
     bids_dir / "derivatives" / "archive" / "analysis" / "with_subcortical" / "lags"
 )
