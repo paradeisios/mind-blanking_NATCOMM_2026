@@ -92,6 +92,68 @@ res_df["contrast"] = (
 )
 
 # %%
+f, a = plt.subplots(cluster, figsize=(10, 13))
+for ii in range(cluster):
+
+    t_res_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[:10]
+    t_res_df["color"] = t_res_df["p.value"].apply(
+        lambda p: "red" if p < 0.05 else "grey"
+    )
+    t_res_df["y"] = range(t_res_df.shape[0], 0, -1)
+    t_res_df["y_flipped"] = t_res_df.shape[0] - t_res_df["y"]
+
+    a[ii].axhline(y=0, linestyle="--", color="black", lw=1.7)
+
+    sns.scatterplot(
+        data=t_res_df,
+        x="y_flipped",
+        y="estimate",
+        ax=a[ii],
+        hue="color",
+        s=70,
+        zorder=3,
+        palette={"red": "red", "grey": "grey"},
+        legend=False,
+    )
+
+    # Vertical lines (CI)
+    a[ii].vlines(
+        x=t_res_df["y_flipped"].values,
+        ymin=t_res_df["lower.CL"].values,
+        ymax=t_res_df["upper.CL"].values,
+        colors=t_res_df["color"],
+        lw=2,
+    )
+
+    a[ii].spines["top"].set_visible(False)
+    a[ii].spines["right"].set_visible(False)
+
+    a[ii].set_ylabel["right"].set_visible(False)
+    # %%
+
+    a[ii, 2].hlines(
+        y=patt_df["y"].values,
+        xmin=patt_df["lower.CL"].values,
+        xmax=patt_df["upper.CL"].values,
+        colors=patt_df["color"],
+    )
+
+    a[ii, 2].spines["top"].set_visible(False)
+    a[ii, 2].spines["right"].set_visible(False)
+    a[ii, 2].set_yticks(range(patt_df.shape[0], 0, -1))
+    a[ii, 2].set_yticklabels([x.replace(" ", "") for x in patt_df["contrast"].values])
+
+    a[ii, 2].set_ylabel("")
+    a[ii, 2].set_xlabel("", fontsize=14)
+
+    a[ii, 2].set_xlim(-115, 30)
+
+    a[0, 0].set_title("Main Effects: Mental States", fontsize=14)
+    a[0, 1].set_title("Main Effects: Vigilance", fontsize=14)
+    a[0, 2].set_title("Main and Simple Contrasts", fontsize=14)
+
+
+# %%
 f, a = plt.subplots(cluster, 3, figsize=(10, 13))
 
 for ii in range(cluster):

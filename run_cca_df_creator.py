@@ -270,3 +270,29 @@ fmri_eeg_imputed_df.to_csv(
     index=None,
 )
 # %%
+import mne
+
+
+montage = mne.channels.read_custom_montage(
+    "/data/project/mb_monash/raw/BrainCap_MR/BrainCap MR 64 Channel/BC-MR-64.bvef"
+)
+
+ch_names = [
+    (
+        "Fp1"
+        if n.split("_")[1] == "FP1"
+        else "Fpz" if n.split("_")[1] == "FPz" else n.split("_")[1]
+    )
+    for n in df_filtered.columns
+]
+
+for ii in range(5):
+    t_df = df_filtered.iloc[ii]
+    info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
+    info.set_montage(montage)
+    mne.viz.plot_topomap(
+        t_df.values,
+        info,
+        cmap="jet",
+    )
+# %%

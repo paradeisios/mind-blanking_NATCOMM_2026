@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from matplotlib import pyplot as plt
+import matplotlib.gridspec as gridspec
 import matplotlib.ticker as mticker
 import seaborn as sns
 
@@ -36,6 +37,410 @@ palette_dict = {
     "Sleepy": pal[5],  # Purple
     "ExSleepy": pal[6],  # Purple
 }
+
+# %%
+fig = plt.figure(figsize=(11, 8))
+gs = gridspec.GridSpec(2, 8, height_ratios=[1, 1], figure=fig)
+
+mental_prop_ax = fig.add_subplot(gs[0, :4])
+alert_prop_ax = fig.add_subplot(gs[0, 4:])
+mental_alert_ax = fig.add_subplot(gs[1, :2])
+mental_rt_ax = fig.add_subplot(gs[1, 2:5])
+alert_rt_ax = fig.add_subplot(gs[1, 5:])
+
+pos = mental_rt_ax.get_position()
+
+mental_pairs = [("ON", "MW"), ("ON", "MB"), ("MW", "MB")]
+alert_pairs = [("Sleepy", "Alert")]
+
+#########################################################
+
+mental_props_fname = (
+    behav_dir / "results" / "dataframe_all-subjects_descriptive-mental-props.tsv"
+)
+mental_props_df = pd.read_csv(mental_props_fname, sep="\t")
+mental_props_df.replace(
+    {"OFFTASK": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True
+)
+
+sns.violinplot(
+    data=mental_props_df,
+    x="mental",
+    y="props",
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    ax=mental_prop_ax,
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    data=mental_props_df,
+    x="mental",
+    y="props",
+    size=5,
+    alpha=0.5,
+    ax=mental_prop_ax,
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    data=mental_props_df,
+    x="mental",
+    y="props",
+    order=["ON", "MW", "MB"],
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    ax=mental_prop_ax,
+    palette=palette_dict,
+)
+
+mental_prop_ax.tick_params(axis="y", which="major", labelsize=14)
+mental_prop_ax.tick_params(axis="x", which="major", labelsize=14)
+
+mental_prop_ax.set_yticks(np.linspace(0, 1, 6))
+mental_prop_ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
+mental_prop_ax.set_ylabel("Mental state frequency (%)", size=14)
+mental_prop_ax.set_xlabel("")
+mental_prop_ax.spines["top"].set_visible(False)
+mental_prop_ax.spines["right"].set_visible(False)
+mental_prop_ax.set_ylim(-0.1, 1.2)
+
+x1, x2 = 0, 1
+y, h, col = mental_props_df["props"].max() + 0.03, 0.03, "black"
+mental_prop_ax.plot([x1, x1, x2 - 0.05, x2 - 0.05], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_prop_ax.text(
+    (x1 + x2 - 0.05) * 0.5,
+    y + h,
+    "1.81e-1",
+    ha="center",
+    va="bottom",
+    color=col,
+    size=14,
+)
+
+x1, x2 = 1, 2
+y, h, col = mental_props_df["props"].max() + 0.03, 0.03, "black"
+mental_prop_ax.plot([x1 + 0.05, x1 + 0.05, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_prop_ax.text(
+    (x1 + 0.05 + x2) * 0.5,
+    y + h,
+    "1.15e-6",
+    ha="center",
+    va="bottom",
+    color=col,
+    size=14,
+)
+
+x1, x2 = 0, 2
+y, h, col = mental_props_df["props"].max() + 0.13, 0.03, "black"
+mental_prop_ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_prop_ax.text(
+    (x1 + x2) * 0.5, y + h, "9.95e-10", ha="center", va="bottom", color=col, size=14
+)
+
+#########################################################
+
+alert_props_fname = (
+    behav_dir / "results" / "dataframe_all-subjects_descriptive-alert-props.tsv"
+)
+alert_props_df = pd.read_csv(alert_props_fname, sep="\t")
+
+sns.violinplot(
+    data=alert_props_df,
+    x="alert",
+    y="props",
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    ax=alert_prop_ax,
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    data=alert_props_df,
+    x="alert",
+    y="props",
+    size=5,
+    alpha=0.5,
+    ax=alert_prop_ax,
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    data=alert_props_df,
+    x="alert",
+    y="props",
+    order=["Alert", "Sleepy"],
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    ax=alert_prop_ax,
+    palette=palette_dict,
+)
+
+alert_prop_ax.tick_params(axis="y", which="major", labelsize=14)
+alert_prop_ax.tick_params(axis="x", which="major", labelsize=14)
+alert_prop_ax.set_yticks(np.linspace(0, 1, 6))
+alert_prop_ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
+alert_prop_ax.set_ylabel("Alertness level frequency (%)", size=14)
+alert_prop_ax.set_xlabel("")
+alert_prop_ax.spines["top"].set_visible(False)
+alert_prop_ax.spines["right"].set_visible(False)
+alert_prop_ax.set_ylim(-0.1, 1.2)
+
+x1, x2 = 0, 1
+y, h, col = alert_props_df["props"].max() + 0.03, 0.03, "black"
+alert_prop_ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+alert_prop_ax.text(
+    (x1 + x2) * 0.5, y + h, "4.27e-2", ha="center", va="bottom", color=col, size=14
+)
+
+
+#########################################################
+
+mental_alerts_odds_fname = (
+    behav_dir / "results" / "results_all-subjects_mental-alert.tsv"
+)
+mental_alerts_odds_df = pd.read_csv(mental_alerts_odds_fname, sep="\t")
+mental_alerts_odds_df[["state", "vigilance"]] = mental_alerts_odds_df[
+    "contrast"
+].str.split(":", expand=True)
+
+mental_alerts_odds_df.replace(
+    {"OFFTASK ": "MW", "ONTASK ": "ON", "MINDBLANK ": "MB"}, inplace=True
+)
+
+
+mental_alert_ax.errorbar(
+    mental_alerts_odds_df["state"],
+    mental_alerts_odds_df["odds.ratio"],
+    yerr=[
+        mental_alerts_odds_df["odds.ratio"] - mental_alerts_odds_df["asymp.LCL"],
+        mental_alerts_odds_df["asymp.UCL"] - mental_alerts_odds_df["odds.ratio"],
+    ],
+    fmt="o",
+    capsize=5,
+    color="black",
+)
+mental_alert_ax.axhline(y=1, linestyle="--", color="red")
+mental_alert_ax.tick_params(axis="y", which="major", labelsize=14)
+mental_alert_ax.tick_params(axis="x", which="major", labelsize=14)
+mental_alert_ax.set_ylabel(
+    "Odds Ratio across perceived vigilance",
+    size=14,
+)
+mental_alert_ax.set_xlabel("")
+mental_alert_ax.spines["top"].set_visible(False)
+mental_alert_ax.spines["right"].set_visible(False)
+
+##################################################################################
+rt_fname = behav_dir / "results" / "dataframe_all-subjects_behavioral.tsv"
+rt_df = pd.read_csv(rt_fname, sep="\t")
+rt_df.replace(
+    {
+        "NORECALL": "MB",
+        "OFFTASK": "MW",
+        "ONTASK": "ON",
+        "MINDBLANK": "MB",
+        "ExSleepy": "Sleepy",
+        "ExAlert": "Alert",
+    },
+    inplace=True,
+)
+rt_df_subject_level = rt_df.groupby(["subj_id", "mental"])["rt"].mean().reset_index()
+
+sns.violinplot(
+    data=rt_df_subject_level,
+    x="mental",
+    y="rt",
+    order=["ON", "MW", "MB"],
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    ax=mental_rt_ax,
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    data=rt_df_subject_level,
+    x="mental",
+    y="rt",
+    order=["ON", "MW", "MB"],
+    jitter=0.3,
+    size=5,
+    alpha=0.5,
+    ax=mental_rt_ax,
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    data=rt_df_subject_level,
+    x="mental",
+    y="rt",
+    order=["ON", "MW", "MB"],
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
+    ax=mental_rt_ax,
+    palette=palette_dict,
+)
+mental_rt_ax.set_ylim(0, 7)
+mental_rt_ax.tick_params(axis="y", which="major", labelsize=14)
+mental_rt_ax.tick_params(axis="x", which="major", labelsize=14)
+mental_rt_ax.set_ylabel(
+    r"Reaction Time $(\Delta(\mathrm{report} - \mathrm{probe}))$ (s)", size=14
+)
+mental_rt_ax.set_xlabel("")
+mental_rt_ax.spines["top"].set_visible(False)
+mental_rt_ax.spines["right"].set_visible(False)
+
+x1, x2 = 0, 1
+y, h, col = rt_df_subject_level["rt"].max() + 0.2, 0.2, "black"
+mental_rt_ax.plot([x1, x1, x2 - 0.05, x2 - 0.05], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_rt_ax.text(
+    (x1 + x2 - 0.05) * 0.5,
+    y + h,
+    "2.13e-1",
+    ha="center",
+    va="bottom",
+    color=col,
+    size=14,
+)
+
+x1, x2 = 1, 2
+y, h, col = rt_df_subject_level["rt"].max() + 0.2, 0.2, "black"
+mental_rt_ax.plot([x1 + 0.05, x1 + 0.05, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_rt_ax.text(
+    (x1 + 0.05 + x2) * 0.5,
+    y + h,
+    "3.21e-10",
+    ha="center",
+    va="bottom",
+    color=col,
+    size=14,
+)
+
+x1, x2 = 0, 2
+y, h, col = rt_df_subject_level["rt"].max() + 0.8, 0.2, "black"
+mental_rt_ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+mental_rt_ax.text(
+    (x1 + x2) * 0.5, y + h, "3.55e-12", ha="center", va="bottom", color=col, size=14
+)
+
+
+###########################################################################
+
+rt_fname = behav_dir / "results" / "dataframe_all-subjects_behavioral.tsv"
+rt_df = pd.read_csv(rt_fname, sep="\t")
+rt_df.replace(
+    {
+        "NORECALL": "MB",
+        "OFFTASK": "MW",
+        "ONTASK": "ON",
+        "MINDBLANK": "MB",
+        "ExSleepy": "Sleepy",
+        "ExAlert": "Alert",
+    },
+    inplace=True,
+)
+
+rt_df_subject_level = rt_df.groupby(["subj_id", "alert"])["rt"].mean().reset_index()
+
+sns.violinplot(
+    data=rt_df_subject_level,
+    x="alert",
+    y="rt",
+    order=["Sleepy", "Alert"],
+    fill=None,
+    inner=None,
+    cut=0,
+    legend=False,
+    ax=alert_rt_ax,
+    palette=palette_dict,
+)
+
+sns.stripplot(
+    data=rt_df_subject_level,
+    x="alert",
+    y="rt",
+    order=["Sleepy", "Alert"],
+    jitter=0.3,
+    size=5,
+    alpha=0.5,
+    ax=alert_rt_ax,
+    palette=palette_dict,
+)
+
+sns.pointplot(
+    data=rt_df_subject_level,
+    x="alert",
+    y="rt",
+    order=["Sleepy", "Alert"],
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
+    ax=alert_rt_ax,
+    palette=palette_dict,
+)
+
+x1, x2 = 0, 1
+y, h, col = rt_df_subject_level["rt"].max() + 0.2, 0.2, "black"
+alert_rt_ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], lw=1.5, c=col)
+alert_rt_ax.text(
+    (x1 + x2) * 0.5, y + h, "1.31e-1", ha="center", va="bottom", color=col, size=14
+)
+
+
+alert_rt_ax.set_ylim(0, 7)
+alert_rt_ax.tick_params(axis="y", which="major", labelsize=14)
+alert_rt_ax.tick_params(axis="x", which="major", labelsize=14)
+alert_rt_ax.set_ylabel("")
+alert_rt_ax.set_xlabel("")
+alert_rt_ax.spines["top"].set_visible(False)
+alert_rt_ax.spines["right"].set_visible(False)
+
+##################################################################################
+
+# Separate positions for top-left annotations
+axes_labels_positions = [
+    (mental_prop_ax, "A", 1.05),
+    (alert_prop_ax, "B", 1.05),
+    (mental_alert_ax, "C", 1.10),  # slightly higher
+    (mental_rt_ax, "D", 1.10),  # slightly higher
+    (alert_rt_ax, "E", 1.10),  # slightly higher
+]
+
+for ax, label, y_pos in axes_labels_positions:
+    ax.text(
+        -0.01,
+        y_pos,
+        label,
+        transform=ax.transAxes,
+        fontsize=20,
+        fontweight="bold",
+        va="top",
+        ha="right",
+    )
+
+
+##################################################################################
+fig.tight_layout()
+
 
 # %%
 f, a = plt.subplots(figsize=(10, 8))

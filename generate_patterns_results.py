@@ -409,3 +409,58 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     plt.close(f)
 
 # %%
+f, a = plt.subplots()
+pattern_matrix = vector_to_matrix(
+    data_dict["patterns"][115], parcel=parcel, subcortical=19
+)
+order = load_order_file(atlas_dir, parcel, add_subcortical=True)
+ordered_pattern, lims, inds, plot_names = reorder_patterns(pattern_matrix, order)
+heatmap = sns.heatmap(
+    ordered_pattern,
+    ax=a,
+    cmap="turbo",
+    vmin=-1,
+    vmax=1,
+    cbar=False,
+    square=True,
+)
+a.set_xticks([])
+a.set_yticks([])
+
+# %%
+f, a = plt.subplots()
+sns.heatmap(data_dict["patterns"].T, ax=a, cmap="turbo", vmin=-1, vmax=1, cbar=False)
+
+a.set_xticks([])
+a.set_yticks([])
+a.set_ylabel("ROI-to-ROI phase coherence")
+a.set_xlabel("TR across all participants")
+# %%
+# %%
+import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+
+# Create dataset with 4 blobs
+X, y_true = make_blobs(n_samples=400, centers=5, cluster_std=1.0, random_state=42)
+
+# Apply K-Means clustering
+kmeans = KMeans(n_clusters=5, random_state=42)
+y_kmeans = kmeans.fit_predict(X)
+
+# Plot the results
+plt.figure(figsize=(8, 6))
+plt.scatter(X[:, 0], X[:, 1], c=y_kmeans, cmap="viridis", s=50, alpha=0.6)
+plt.scatter(
+    kmeans.cluster_centers_[:, 0],
+    kmeans.cluster_centers_[:, 1],
+    c="red",
+    s=200,
+    marker="X",
+    label="Centers",
+)
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.legend()
+plt.show()

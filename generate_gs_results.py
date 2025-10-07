@@ -19,6 +19,24 @@ from utils.lists.list_gs import *
 from utils.lists.list_lags import *
 from utils.lists.list_parcel import *
 
+# %%
+
+
+def flip_substring_pairs(row):
+    text = row[pair_col]
+    for pair in allowed_pairs:
+        if pair in text:
+            # Swap the order in the substring
+            parts = pair.split(" - ")
+            flipped_pair = f"{parts[1]} - {parts[0]}"
+            text = text.replace(pair, flipped_pair)
+
+            # Flip numeric values
+            for col in num_cols:
+                row[col] = -row[col]
+    row[pair_col] = text
+    return row
+
 
 # %%
 bids_dir = Path("/data/project/mb_monash/bids/")
@@ -66,6 +84,172 @@ data_fname = (
 
 gs_df = pd.read_csv(data_fname)
 gs_df.replace({"MINDWANDER": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}, inplace=True)
+
+res_fname = (
+    gs_dir
+    / f"parcel_{parcel}"
+    / f"gs_{gs}"
+    / f"fit_events_{fit}"
+    / "results"
+    / f"results_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.csv"
+)
+
+res_df = pd.read_csv(res_fname)
+replace_dict = {"MINDWANDER": "MW", "ONTASK": "ON", "MINDBLANK": "MB"}
+
+res_df[res_df.select_dtypes("object").columns] = res_df.select_dtypes("object").replace(
+    replace_dict, regex=True
+)
+
+# Column containing the pairwise names
+pair_col = "contrast"  # replace with your actual column name
+num_cols = ["estimate", "asymp.LCL", "asymp.UCL"]
+
+# Define the allowed pairs
+allowed_pairs = ["ON - MW", "ON - MB", "MW - MB"]
+
+res_df = res_df.apply(flip_substring_pairs, axis=1).iloc[:10]
+
+res_df["color"] = res_df["p.value"].apply(lambda p: "red" if p < 0.05 else "grey")
+res_df["y"] = range(res_df.shape[0], 0, -1)
+
+# %%
+f, a = plt.subplots(
+    3,
+    figsize=(6, 4),
+    sharex=True,
+    gridspec_kw={"height_ratios": [3, 1, 6]},
+)
+
+slices = [res_df.iloc[:3], res_df.iloc[3:4], res_df.iloc[4:]]
+
+for i, (ax, df_slice) in enumerate(zip(a, slices)):
+    # Vertical line at 0
+    ax.axvline(
+        x=0,
+        linestyle="--",
+        color="black",
+        lw=1.5,
+    )
+
+    # Scatter points
+    sns.scatterplot(
+        data=df_slice,
+        x="estimate",
+        y="y",
+        ax=ax,
+        hue="color",
+        s=70,
+        zorder=3,
+        palette={"red": "red", "grey": "grey"},
+        legend=False,
+    )
+
+    # Horizontal CI lines
+    ax.hlines(
+        y=df_slice["y"].values,
+        xmin=df_slice["asymp.LCL"].values,
+        xmax=df_slice["asymp.UCL"].values,
+        colors=df_slice["color"],
+        lw=2,
+    )
+
+    # Y-axis
+    ax.set_yticks(df_slice["y"].values)
+    ax.set_yticklabels([x.replace(" ", "") for x in df_slice["contrast"].values])
+    ax.set_ylabel("")
+
+    # Tick params and title
+    ax.tick_params(axis="both", which="major", labelsize=12)
+
+    # Remove top and right spines
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+# X-axis label for the bottom subplot
+a[-1].set_xlabel("Marginal mean contrast", fontsize=14)
+
+plt.tight_layout()
+
+
+# %%
+f, a = plt.subplots()
+
+a.axvline(x=0, linestyle="--")
+
+sns.scatterplot(
+    data=res_df,
+    x="estimate",
+    y="y",
+    ax=a,
+    hue="color",
+    s=70,
+    zorder=3,
+    palette={"red": "red", "grey": "grey"},
+    legend=False,
+)
+
+a.hlines(
+    y=res_df["y"].values,
+    xmin=res_df["asymp.LCL"].values,
+    xmax=res_df["asymp.UCL"].values,
+    colors=res_df["color"],
+)
+
+
+a.tick_params(axis="both", which="major", labelsize=14)
+a.set_title("Main and Simple Contrasts", fontsize=14)
+
+
+a.set_yticks(range(res_df.shape[0], 0, -1))
+a.set_yticklabels([x.replace(" ", "") for x in res_df["contrast"].values])
+a.set_ylabel("")
+a.set_xlabel("Marginal mean contrast", fontsize=14)
+a.spines["top"].set_visible(False)
+a.spines["right"].set_visible(False)
+
+# %%
+
+
+# %%
+f, a = plt.subplots()
+
+a.axhline(y=0, linestyle="--", color="black", lw=1.7)
+
+sns.scatterplot(
+    data=res_df,
+    x="y",
+    y="estimate",
+    ax=a,
+    hue="color",
+    s=70,
+    zorder=3,
+    palette={"red": "red", "grey": "grey"},
+    legend=False,
+)
+
+a.vlines(
+    x=res_df["y"].values,
+    ymin=res_df["asymp.LCL"].values,
+    ymax=res_df["asymp.UCL"].values,
+    colors=res_df["color"],
+)
+
+a.tick_params(axis="both", which="major", labelsize=14)
+a.set_title("Main and Simple Contrasts", fontsize=14)
+
+
+a.set_xticks(range(res_df.shape[0], 0, -1))
+a.set_xticklabels(
+    [x.replace(" ", "") for x in res_df["contrast"].values],
+)
+a.set_xlabel("")
+a.set_ylabel("Marginal mean contrast", fontsize=14)
+a.spines["top"].set_visible(False)
+a.spines["right"].set_visible(False)
+
+
+# %%
 
 
 mental_estimate_df = pd.DataFrame(
@@ -163,7 +347,6 @@ interaction_df = pd.DataFrame(
 
 # %%
 f = plt.figure(figsize=(12, 4))
-
 a0 = f.add_subplot(1, 3, 1)
 a1 = f.add_subplot(1, 3, 2, sharey=a0)
 a2 = f.add_subplot(1, 3, 3)
@@ -203,28 +386,38 @@ sns.stripplot(
     palette=palette_dict,
 )
 
-sns.scatterplot(
-    data=mental_estimate_df,
-    x="mental_state",
-    y="response",
-    hue="mental_state",
-    s=50,
-    zorder=3,
+# sns.scatterplot(
+#     data=mental_estimate_df,
+#     x="mental_state",
+#     y="response",
+#     hue="mental_state",
+#     s=50,
+#     zorder=3,
+#     ax=a[0],
+#     palette=palette_dict,
+#     legend=False,
+# )
+
+# for idx, row in mental_estimate_df.iterrows():
+#     a[0].vlines(
+#         x=row["mental_state"],
+#         ymin=row["asymp.LCL"],
+#         ymax=row["asymp.UCL"],
+#         colors=palette_dict.get(row["mental_state"], "gray"),
+#         linestyle="-",
+#         lw=4,
+#     )
+sns.pointplot(
+    **mental_plot_dict,
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
     ax=a[0],
     palette=palette_dict,
-    legend=False,
 )
-
-for idx, row in mental_estimate_df.iterrows():
-    a[0].vlines(
-        x=row["mental_state"],
-        ymin=row["asymp.LCL"],
-        ymax=row["asymp.UCL"],
-        colors=palette_dict.get(row["mental_state"], "gray"),
-        linestyle="-",
-        lw=4,
-    )
-
 
 alert_plot_dict = {
     "data": gs_df.groupby(["subj_ID", "alert_state"])["global_signal_amplitude"]
@@ -255,27 +448,39 @@ sns.stripplot(
     palette=palette_dict,
 )
 
-sns.scatterplot(
-    data=alert_estimate_df,
-    x="alert_state",
-    y="response",
-    hue="alert_state",
-    s=50,
-    zorder=3,
+# sns.scatterplot(
+#     data=alert_estimate_df,
+#     x="alert_state",
+#     y="response",
+#     hue="alert_state",
+#     s=50,
+#     zorder=3,
+#     ax=a[1],
+#     palette=palette_dict,
+#     legend=False,
+# )
+
+# for idx, row in alert_estimate_df.iterrows():
+#     a[1].vlines(
+#         x=row["alert_state"],
+#         ymin=row["asymp.LCL"],
+#         ymax=row["asymp.UCL"],
+#         colors=palette_dict.get(row["alert_state"], "gray"),
+#         linestyle="-",
+#         lw=4,
+#     )
+
+sns.pointplot(
+    **alert_plot_dict,
+    errorbar=("ci", 95),
+    estimator="median",
+    linestyle="none",
+    capsize=0.3,
+    marker=None,
+    legend=False,
     ax=a[1],
     palette=palette_dict,
-    legend=False,
 )
-
-for idx, row in alert_estimate_df.iterrows():
-    a[1].vlines(
-        x=row["alert_state"],
-        ymin=row["asymp.LCL"],
-        ymax=row["asymp.UCL"],
-        colors=palette_dict.get(row["alert_state"], "gray"),
-        linestyle="-",
-        lw=4,
-    )
 
 a[2].axvline(x=0, linestyle="--")
 interaction_df["color"] = interaction_df["p.value"].apply(
@@ -315,16 +520,16 @@ a[2].hlines(
 #     palette=palette_dict,
 # )
 
-a[0].tick_params(axis="y", which="major", labelsize=16)
-a[0].tick_params(axis="x", which="major", labelsize=16)
-a[1].tick_params(axis="x", which="major", labelsize=16)
-a[2].tick_params(axis="x", which="major", labelsize=16)
+a[0].tick_params(axis="y", which="major", labelsize=12)
+a[0].tick_params(axis="x", which="major", labelsize=14)
+a[1].tick_params(axis="x", which="major", labelsize=14)
+a[2].tick_params(axis="x", which="major", labelsize=14)
 
-a[0].set_title("Main Effects: Mental States", fontsize=16)
-a[1].set_title("Main Effects:  Vigilance", fontsize=16)
-a[2].set_title("Main and Simple Contrasts", fontsize=16)
+a[0].set_title("a) Main Effects: Mental States", fontsize=14)
+a[1].set_title("b) Main Effects:  Vigilance", fontsize=14)
+a[2].set_title("c) Main and Simple Contrasts", fontsize=14)
 
-a[0].set_ylabel("Global Signal Amplitude (a.u.)", size=16)
+a[0].set_ylabel("Global Signal Amplitude (a.u.)", size=14)
 
 a[0].spines["top"].set_visible(False)
 a[0].spines["right"].set_visible(False)
@@ -337,11 +542,19 @@ a[0].set_ylim(0.1, 1.7)
 a[2].set_yticks(range(interaction_df.shape[0], 0, -1))
 a[2].set_yticklabels([x.replace(" ", "") for x in interaction_df["contrast"].values])
 a[2].set_ylabel("")
-a[2].set_xlabel("", fontsize=14)
+a[2].set_xlabel("Marginal mean contrast", fontsize=14)
+a[2].spines["top"].set_visible(False)
+a[2].spines["right"].set_visible(False)
+
+pos0 = a0.get_position()  # [x0, y0, width, height]
+
+# Increase width of a0 slightly so its right edge moves closer to a1
+new_width = pos0.width + 0.03  # tweak as needed
+a0.set_position([pos0.x0, pos0.y0, new_width, pos0.height])
 
 f.tight_layout()
-fig_out_name = gs_fig_dir / "figure_gs.svg"
-f.savefig(fig_out_name, format="svg", dpi=300)
+# fig_out_name = gs_fig_dir / "figure_gs.svg"
+# f.savefig(fig_out_name, format="svg", dpi=300)
 
 # %%
 ####################################################################################################
@@ -542,3 +755,11 @@ for parcel, gs, fit in combinations:
     f.savefig(fig_out_name, format="pdf", dpi=300)
 
 # %%
+gs_df
+# %%
+grouped = (
+    gs_df.groupby(["subj_ID", "alert_state"])["global_signal_amplitude"]
+    .mean()
+    .reset_index()
+)
+grouped.pivot(index="subj_ID", columns="alert_state", values="global_signal_amplitude")
