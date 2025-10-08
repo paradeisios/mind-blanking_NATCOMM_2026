@@ -173,9 +173,9 @@ plt.tight_layout()
 
 
 # %%
-f, a = plt.subplots()
+f, a = plt.subplots(figsize=(5,5))
 
-a.axvline(x=0, linestyle="--")
+a.axvline(x=0, linestyle="--", color="black")
 
 sns.scatterplot(
     data=res_df,
@@ -198,27 +198,65 @@ a.hlines(
 
 
 a.tick_params(axis="both", which="major", labelsize=14)
-a.set_title("Main and Simple Contrasts", fontsize=14)
-
 
 a.set_yticks(range(res_df.shape[0], 0, -1))
 a.set_yticklabels([x.replace(" ", "") for x in res_df["contrast"].values])
 a.set_ylabel("")
-a.set_xlabel("Marginal mean contrast", fontsize=14)
+a.set_xlabel("GS amplitude marginal mean contrast", fontsize=14)
 a.spines["top"].set_visible(False)
 a.spines["right"].set_visible(False)
 
+# Define shaded regions with colors
+a.axhspan(ymin=0.5, ymax=3.5, color="lightblue", alpha=0.4)  # first group
+a.axhspan(ymin=3.5,ymax=6.5, color="lightsteelblue", alpha=0.4)  # first group
+
+a.axhspan(ymin=6.5, ymax=7.5, color="lightpink", alpha=0.4)
+a.axhspan(ymin=7.5, ymax=res_df["y"].max() + 0.5, color="mistyrose", alpha=0.4)
+
 # %%
 
 
 # %%
-f, a = plt.subplots()
+res_df = res_df.reset_index(drop=True)
+res_df["y"] = range(res_df.shape[0])  # x-axis positions
+res_df["y_flipped"] = res_df.shape[0] - 1 - res_df["y"]
 
+f, a = plt.subplots(figsize=(8, 3))
+
+# Horizontal line at zero
 a.axhline(y=0, linestyle="--", color="black", lw=1.7)
 
+# Define shaded regions with colors
+a.axvspan(xmin=-0.5, xmax=2.5, color="lightblue", alpha=0.3)  # first group
+a.axvspan(xmin=2.5, xmax=3.5, color="lightsteelblue", alpha=0.3)  # first group
+
+a.axvspan(xmin=3.5, xmax=6.5, color="lightpink", alpha=0.3)
+a.axvspan(xmin=6.5, xmax=res_df["y_flipped"].max() + 0.5, color="mistyrose", alpha=0.3)
+# Titles at the top of the plot (in axes coordinates)
+a.text(
+    x=(-0.5 + 3.5) / 2,
+    y=0.26,
+    s="Main Effects",
+    ha="center",
+    va="bottom",
+    fontsize=14,
+    transform=a.transData,
+)
+a.text(
+    x=(3.5 + res_df["y_flipped"].max() + 0.5) / 2,
+    y=0.26,
+    s="Simple effects by vigilance",
+    ha="center",
+    va="bottom",
+    fontsize=14,
+    transform=a.transData,
+)
+
+
+# Scatter points
 sns.scatterplot(
     data=res_df,
-    x="y",
+    x="y_flipped",
     y="estimate",
     ax=a,
     hue="color",
@@ -228,27 +266,33 @@ sns.scatterplot(
     legend=False,
 )
 
+# Vertical lines (CI)
 a.vlines(
-    x=res_df["y"].values,
+    x=res_df["y_flipped"].values,
     ymin=res_df["asymp.LCL"].values,
     ymax=res_df["asymp.UCL"].values,
     colors=res_df["color"],
+    lw=2,
 )
 
-a.tick_params(axis="both", which="major", labelsize=14)
-a.set_title("Main and Simple Contrasts", fontsize=14)
+# Tick and label formatting
+a.tick_params(axis="y", which="major", labelsize=14)
+a.tick_params(axis="x", which="major", labelsize=12)
 
-
-a.set_xticks(range(res_df.shape[0], 0, -1))
+# X-axis labels
+a.set_xticks(res_df["y"].values)
 a.set_xticklabels(
-    [x.replace(" ", "") for x in res_df["contrast"].values],
+    [x.replace(" ", "") for x in res_df["contrast"].values], rotation=30, ha="right"
 )
+
 a.set_xlabel("")
-a.set_ylabel("Marginal mean contrast", fontsize=14)
+a.set_ylabel("GS marginal mean contrast", fontsize=14)
+
+# Remove top and right spines
 a.spines["top"].set_visible(False)
 a.spines["right"].set_visible(False)
 
-
+# %%
 # %%
 
 
