@@ -237,7 +237,20 @@ f.savefig(fig_out_name, format="svg", dpi=300)
 
 # %%
 combinations = list(itertools.product(metrics, [100], gs_opt, fit_opt))
-
+combinations = [
+    ("manhattan", 100, "no", "no"),
+    ("manhattan", 100, "no", "yes"),
+    ("manhattan", 100, "yes", "no"),
+    ("manhattan", 100, "yes", "yes"),
+    ("cosine", 100, "no", "no"),
+    ("cosine", 100, "no", "yes"),
+    ("cosine", 100, "yes", "no"),
+    ("cosine", 100, "yes", "yes"),
+    ("euclidean", 100, "no", "no"),
+    ("euclidean", 100, "no", "yes"),
+    ("euclidean", 100, "yes", "no"),
+    ("euclidean", 100, "yes", "yes"),
+]
 # %%
 for ii, (metric, parcel, gs, fit) in enumerate(combinations):
 
@@ -259,7 +272,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     patt_ax = gs0.subplots()
     desc_ax = gs1.subplots()
 
-    for ii, cluster in enumerate(range(3, 9)):
+    for jj, cluster in enumerate(range(3, 9)):
 
         # load kmeans file
         kmeans_file = (
@@ -299,7 +312,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
             "data": label_proportions,
             "x": "labels",
             "y": "proportion",
-            "order": list(range(5)),
+            "order": list(range(cluster)),
         }
 
         cor, var = IPVC(mat)
@@ -319,14 +332,14 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
 
             heatmap = sns.heatmap(
                 ordered_pattern,
-                ax=patt_ax[ii, k],
+                ax=patt_ax[jj, k],
                 square=True,
                 cmap="turbo",
                 vmin=-0.6,
                 vmax=0.6,
                 cbar=False,
             )
-        sns.boxplot(ax=patt_ax[ii, k + 1], **plot_dict)
+        sns.boxplot(ax=patt_ax[jj, k + 1], **plot_dict, width=0.6)
 
     for patt_ax in patt_ax.flatten():
         # XY TICKS AND TICKLABELS
@@ -355,7 +368,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
         cbar_kws={"shrink": 0.8, "location": "left", "format": "{x:.0e}", "pad": 0.12},
     )
     desc_ax[0].tick_params(axis="both", labelsize=12)  # Set tick label size
-    desc_ax[0].set_title("Distance from P1, k=4", fontsize=16)
+    desc_ax[0].set_title("Distance from P1, k=5", fontsize=16)
     desc_ax[0].set_xticks(np.arange(0.5, 8.5))
     desc_ax[0].set_xticklabels(np.arange(1, 9), fontsize=16)
     desc_ax[0].set_yticks(np.arange(0.5, 6.5))
@@ -371,7 +384,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
         cbar_kws={"shrink": 0.8, "location": "left", "format": "{x:.0e}", "pad": 0.12},
     )
     desc_ax[1].tick_params(axis="both", labelsize=12)  # Set tick label size
-    desc_ax[1].set_title("Distance from P4, k=3", fontsize=16)
+    desc_ax[1].set_title("Distance from P5, k=5", fontsize=16)
     desc_ax[1].set_xticks(np.arange(0.5, 8.5))
     desc_ax[1].set_xticklabels(np.arange(1, 9), fontsize=16)
     desc_ax[1].set_yticks(np.arange(0.5, 6.5))
@@ -394,17 +407,14 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     # fig_out_name = figure_dir / f"sfigure_patterns_metric-{metric}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.svg"
     # f.savefig(fig_out_name, format="svg", dpi=300)
 
-    fig_out_name = (
-        figure_dir
-        / f"sfigure_patterns_metric-{metric}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
-    )
+    fig_out_name = figure_dir / f"sfigure_{ii+6:02d}.png"
     f.savefig(fig_out_name, format="png", dpi=300)
 
-    fig_out_name = (
-        figure_dir
-        / f"sfigure_patterns_metric-{metric}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.pdf"
-    )
+    fig_out_name = figure_dir / f"sfigure_{ii+6:02d}.pdf"
     f.savefig(fig_out_name, format="pdf", dpi=300)
+
+    fig_out_name = figure_dir / f"sfigure_{ii+6:02d}.svg"
+    f.savefig(fig_out_name, format="svg", dpi=300)
 
     plt.close(f)
 

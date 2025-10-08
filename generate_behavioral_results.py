@@ -418,11 +418,11 @@ alert_rt_ax.spines["right"].set_visible(False)
 
 # Separate positions for top-left annotations
 axes_labels_positions = [
-    (mental_prop_ax, "A", 1.05),
-    (alert_prop_ax, "B", 1.05),
-    (mental_alert_ax, "C", 1.10),  # slightly higher
-    (mental_rt_ax, "D", 1.10),  # slightly higher
-    (alert_rt_ax, "E", 1.10),  # slightly higher
+    (mental_prop_ax, "a)", 1.05),
+    (alert_prop_ax, "b)", 1.05),
+    (mental_alert_ax, "c)", 1.10),  # slightly higher
+    (mental_rt_ax, "d)", 1.10),  # slightly higher
+    (alert_rt_ax, "e)", 1.10),  # slightly higher
 ]
 
 for ax, label, y_pos in axes_labels_positions:
@@ -432,15 +432,16 @@ for ax, label, y_pos in axes_labels_positions:
         label,
         transform=ax.transAxes,
         fontsize=20,
-        fontweight="bold",
         va="top",
         ha="right",
     )
 
-
-##################################################################################
 fig.tight_layout()
 
+fig_out_name = behav_fig_dir / "figure_02.svg"
+fig.savefig(fig_out_name, format="svg", dpi=300)
+
+##################################################################################
 
 # %%
 f, a = plt.subplots(figsize=(10, 8))

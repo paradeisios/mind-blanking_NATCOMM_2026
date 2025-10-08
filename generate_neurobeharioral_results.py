@@ -92,22 +92,27 @@ res_df["contrast"] = (
 )
 
 # %%
-f, a = plt.subplots(cluster, figsize=(10, 13))
+f, a = plt.subplots(cluster, figsize=(4, 13))
 for ii in range(cluster):
-
     t_res_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[:10]
     t_res_df["color"] = t_res_df["p.value"].apply(
         lambda p: "red" if p < 0.05 else "grey"
     )
     t_res_df["y"] = range(t_res_df.shape[0], 0, -1)
-    t_res_df["y_flipped"] = t_res_df.shape[0] - t_res_df["y"]
 
-    a[ii].axhline(y=0, linestyle="--", color="black", lw=1.7)
+    # Define shaded regions with colors
+    a[ii].axvline(x=0, linestyle="--", color="black")
+    a[ii].axhspan(ymin=0.5, ymax=3.5, color="lightblue", alpha=0.4)  # first group
+    a[ii].axhspan(ymin=3.5, ymax=6.5, color="lightsteelblue", alpha=0.4)  # first group
+    a[ii].axhspan(ymin=6.5, ymax=7.5, color="lightpink", alpha=0.4)
+    a[ii].axhspan(
+        ymin=7.5, ymax=t_res_df["y"].max() + 0.5, color="mistyrose", alpha=0.4
+    )
 
     sns.scatterplot(
         data=t_res_df,
-        x="y_flipped",
-        y="estimate",
+        x="estimate",
+        y="y",
         ax=a[ii],
         hue="color",
         s=70,
@@ -116,41 +121,85 @@ for ii in range(cluster):
         legend=False,
     )
 
-    # Vertical lines (CI)
-    a[ii].vlines(
-        x=t_res_df["y_flipped"].values,
-        ymin=t_res_df["lower.CL"].values,
-        ymax=t_res_df["upper.CL"].values,
+    a[ii].hlines(
+        y=t_res_df["y"].values,
+        xmin=t_res_df["lower.CL"].values,
+        xmax=t_res_df["upper.CL"].values,
         colors=t_res_df["color"],
-        lw=2,
     )
 
+    a[ii].tick_params(axis="both", which="major", labelsize=12)
+    a[ii].set_yticks(range(t_res_df.shape[0], 0, -1))
+    a[ii].set_yticklabels([x.replace(" ", "") for x in t_res_df["contrast"].values])
+    a[ii].set_ylabel(f"Manhattan distance from P{ii+1}", fontsize=12)
+    a[ii].set_xlabel("")
     a[ii].spines["top"].set_visible(False)
     a[ii].spines["right"].set_visible(False)
 
-    a[ii].set_ylabel["right"].set_visible(False)
-    # %%
+f.tight_layout()
+fig_out_name = distances_fig_dir / "figure_distances.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
 
-    a[ii, 2].hlines(
-        y=patt_df["y"].values,
-        xmin=patt_df["lower.CL"].values,
-        xmax=patt_df["upper.CL"].values,
-        colors=patt_df["color"],
-    )
+# %%
 
-    a[ii, 2].spines["top"].set_visible(False)
-    a[ii, 2].spines["right"].set_visible(False)
-    a[ii, 2].set_yticks(range(patt_df.shape[0], 0, -1))
-    a[ii, 2].set_yticklabels([x.replace(" ", "") for x in patt_df["contrast"].values])
 
-    a[ii, 2].set_ylabel("")
-    a[ii, 2].set_xlabel("", fontsize=14)
+# # %%
+#     t_res_df = res_df.query(f"pattern == 'P{ii+1}'").iloc[:10]
+#     t_res_df["color"] = t_res_df["p.value"].apply(
+#         lambda p: "red" if p < 0.05 else "grey"
+#     )
+#     t_res_df["y"] = range(t_res_df.shape[0], 0, -1)
+#     t_res_df["y_flipped"] = t_res_df.shape[0] - t_res_df["y"]
 
-    a[ii, 2].set_xlim(-115, 30)
+#     a[ii].axhline(y=0, linestyle="--", color="black", lw=1.7)
 
-    a[0, 0].set_title("Main Effects: Mental States", fontsize=14)
-    a[0, 1].set_title("Main Effects: Vigilance", fontsize=14)
-    a[0, 2].set_title("Main and Simple Contrasts", fontsize=14)
+#     sns.scatterplot(
+#         data=t_res_df,
+#         x="y_flipped",
+#         y="estimate",
+#         ax=a[ii],
+#         hue="color",
+#         s=70,
+#         zorder=3,
+#         palette={"red": "red", "grey": "grey"},
+#         legend=False,
+#     )
+
+#     # Vertical lines (CI)
+#     a[ii].vlines(
+#         x=t_res_df["y_flipped"].values,
+#         ymin=t_res_df["lower.CL"].values,
+#         ymax=t_res_df["upper.CL"].values,
+#         colors=t_res_df["color"],
+#         lw=2,
+#     )
+
+#     a[ii].spines["top"].set_visible(False)
+#     a[ii].spines["right"].set_visible(False)
+
+#     a[ii].set_ylabel["right"].set_visible(False)
+#     # %%
+
+#     a[ii, 2].hlines(
+#         y=patt_df["y"].values,
+#         xmin=patt_df["lower.CL"].values,
+#         xmax=patt_df["upper.CL"].values,
+#         colors=patt_df["color"],
+#     )
+
+#     a[ii, 2].spines["top"].set_visible(False)
+#     a[ii, 2].spines["right"].set_visible(False)
+#     a[ii, 2].set_yticks(range(patt_df.shape[0], 0, -1))
+#     a[ii, 2].set_yticklabels([x.replace(" ", "") for x in patt_df["contrast"].values])
+
+#     a[ii, 2].set_ylabel("")
+#     a[ii, 2].set_xlabel("", fontsize=14)
+
+#     a[ii, 2].set_xlim(-115, 30)
+
+#     a[0, 0].set_title("Main Effects: Mental States", fontsize=14)
+#     a[0, 1].set_title("Main Effects: Vigilance", fontsize=14)
+#     a[0, 2].set_title("Main and Simple Contrasts", fontsize=14)
 
 
 # %%
@@ -369,15 +418,19 @@ for ii in range(cluster):
 # %%
 combinations = list(itertools.product(metrics, clusters, parcels, gs_opt, fit_opt))
 
-f, a = plt.subplots(cluster, len(lags), figsize=(9, 17), sharey=True)
-f.subplots_adjust(hspace=0.2, wspace=0.1)
+combinations = [
+    ("manhattan", 5, 100, "no", "no"),
+    ("manhattan", 5, 100, "no", "yes"),
+    ("manhattan", 5, 100, "yes", "no"),
+    ("manhattan", 5, 100, "yes", "yes"),
+]
 
 for iteration, (metric, cluster, parcel, gs, fit) in enumerate(combinations):
 
     fit = True if fit == "yes" else False
     gs = True if gs == "yes" else False
 
-    print(np.round(iteration / len(combinations), 2), metric, cluster, parcel, gs, fit)
+    print(iteration, metric, cluster, parcel, gs, fit)
 
     f, a = plt.subplots(cluster, len(lags), figsize=(9, 17), sharey=True)
     f.subplots_adjust(hspace=0.2, wspace=0.1)
@@ -399,12 +452,12 @@ for iteration, (metric, cluster, parcel, gs, fit) in enumerate(combinations):
         for k in range(cluster):
 
             a[k, lag].axvline(x=0, linestyle="--")
-            patt_df = res_df.query(f"pattern == 'P{k+1}'")
+            patt_df = res_df.query(f"pattern == 'P{k+1}'").iloc[:10]
             patt_df = patt_df.assign(
                 color=patt_df["p.value"].apply(
                     lambda p: "red" if p < 0.05 else "black"
                 ),
-                y=range(13, 0, -1),
+                y=range(10, 0, -1),
             )
             sns.scatterplot(
                 data=patt_df,
@@ -425,7 +478,7 @@ for iteration, (metric, cluster, parcel, gs, fit) in enumerate(combinations):
 
             a[k, lag].spines["top"].set_visible(False)
             a[k, lag].spines["right"].set_visible(False)
-            a[k, lag].set_yticks(range(13, 0, -1))
+            a[k, lag].set_yticks(range(10, 0, -1))
             a[k, lag].set_yticklabels(
                 [x.replace(" ", "") for x in patt_df["contrast"].values]
             )
@@ -442,11 +495,19 @@ for iteration, (metric, cluster, parcel, gs, fit) in enumerate(combinations):
     )
     f.tight_layout()
 
-    fig_out_name = (
-        distances_fig_dir
-        / f"figure_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
-    )
+    # fig_out_name = (
+    #     distances_fig_dir
+    #     / f"figure_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+    # )
+
+    fig_out_name = distances_fig_dir / f"sfigure_{18+iteration}.png"
     f.savefig(fig_out_name, dpi=300)
+
+    fig_out_name = distances_fig_dir / f"sfigure_{18+iteration}.svg"
+    f.savefig(fig_out_name, dpi=300, format="svg")
+
+    fig_out_name = distances_fig_dir / f"sfigure_{18+iteration}.pdf"
+    f.savefig(fig_out_name, dpi=300, format="pdf")
 
     plt.close(f)
 

@@ -113,67 +113,9 @@ res_df = res_df.apply(flip_substring_pairs, axis=1).iloc[:10]
 res_df["color"] = res_df["p.value"].apply(lambda p: "red" if p < 0.05 else "grey")
 res_df["y"] = range(res_df.shape[0], 0, -1)
 
-# %%
-f, a = plt.subplots(
-    3,
-    figsize=(6, 4),
-    sharex=True,
-    gridspec_kw={"height_ratios": [3, 1, 6]},
-)
-
-slices = [res_df.iloc[:3], res_df.iloc[3:4], res_df.iloc[4:]]
-
-for i, (ax, df_slice) in enumerate(zip(a, slices)):
-    # Vertical line at 0
-    ax.axvline(
-        x=0,
-        linestyle="--",
-        color="black",
-        lw=1.5,
-    )
-
-    # Scatter points
-    sns.scatterplot(
-        data=df_slice,
-        x="estimate",
-        y="y",
-        ax=ax,
-        hue="color",
-        s=70,
-        zorder=3,
-        palette={"red": "red", "grey": "grey"},
-        legend=False,
-    )
-
-    # Horizontal CI lines
-    ax.hlines(
-        y=df_slice["y"].values,
-        xmin=df_slice["asymp.LCL"].values,
-        xmax=df_slice["asymp.UCL"].values,
-        colors=df_slice["color"],
-        lw=2,
-    )
-
-    # Y-axis
-    ax.set_yticks(df_slice["y"].values)
-    ax.set_yticklabels([x.replace(" ", "") for x in df_slice["contrast"].values])
-    ax.set_ylabel("")
-
-    # Tick params and title
-    ax.tick_params(axis="both", which="major", labelsize=12)
-
-    # Remove top and right spines
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-
-# X-axis label for the bottom subplot
-a[-1].set_xlabel("Marginal mean contrast", fontsize=14)
-
-plt.tight_layout()
-
 
 # %%
-f, a = plt.subplots(figsize=(5,5))
+f, a = plt.subplots(figsize=(5, 5))
 
 a.axvline(x=0, linestyle="--", color="black")
 
@@ -208,10 +150,13 @@ a.spines["right"].set_visible(False)
 
 # Define shaded regions with colors
 a.axhspan(ymin=0.5, ymax=3.5, color="lightblue", alpha=0.4)  # first group
-a.axhspan(ymin=3.5,ymax=6.5, color="lightsteelblue", alpha=0.4)  # first group
+a.axhspan(ymin=3.5, ymax=6.5, color="lightsteelblue", alpha=0.4)  # first group
 
 a.axhspan(ymin=6.5, ymax=7.5, color="lightpink", alpha=0.4)
 a.axhspan(ymin=7.5, ymax=res_df["y"].max() + 0.5, color="mistyrose", alpha=0.4)
+
+fig_out_name = gs_fig_dir / "figure_03.svg"
+f.savefig(fig_out_name, format="svg", dpi=300)
 
 # %%
 
@@ -602,13 +547,18 @@ f.tight_layout()
 
 # %%
 ####################################################################################################
-combinations = list(itertools.product([100], gs_opt, fit_opt))
 
 mental_pairs = [("ON", "MW"), ("ON", "MB"), ("MW", "MB")]
 alert_pairs = [("Sleepy", "Alert")]
 
+combinations = [
+    (100, "no", "no"),
+    (100, "no", "yes"),
+    (100, "yes", "no"),
+    (100, "yes", "yes"),
+]
 
-for parcel, gs, fit in combinations:
+for ii, (parcel, gs, fit) in enumerate(combinations):
 
     gs = True if gs == "yes" else False
     fit = True if fit == "yes" else False
@@ -780,22 +730,13 @@ for parcel, gs, fit in combinations:
     f.suptitle(f"Regress GS: {gs}, Fit Events: {fit}", fontsize=14)
     f.tight_layout()
 
-    fig_out_name = (
-        gs_fig_dir
-        / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.svg"
-    )
+    fig_out_name = gs_fig_dir / f"sfigure_0{ii+2}.svg"
     f.savefig(fig_out_name, format="svg", dpi=300)
 
-    fig_out_name = (
-        gs_fig_dir
-        / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.png"
-    )
+    fig_out_name = gs_fig_dir / f"sfigure_0{ii+2}.png"
     f.savefig(fig_out_name, format="png", dpi=300)
 
-    fig_out_name = (
-        gs_fig_dir
-        / f"sfigure_amp_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}.pdf"
-    )
+    fig_out_name = gs_fig_dir / f"sfigure_0{ii+2}.pdf"
     f.savefig(fig_out_name, format="pdf", dpi=300)
 
 # %%

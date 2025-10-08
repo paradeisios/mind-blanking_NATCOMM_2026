@@ -146,7 +146,7 @@ fit = True
 parcel = 100
 metric = "manhattan"
 cluster = 5
-
+x = 25
 
 img_list = list(
     figure_dir.glob(
@@ -166,10 +166,12 @@ for ax, img in zip(a, images):
     ax.axis("off")  # Hide axes
 
 f.savefig(
-    figure_dir
-    / f"sfig-cca_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png",
+    figure_dir / f"sfigure_{x}.png",
     dpi=300,
 )
 
+f.savefig(figure_dir / f"sfigure_{x}.pdf", dpi=300, format="pdf")
+
+f.savefig(figure_dir / f"sfigure_{x}.svg", dpi=300, format="svg")
 
 # %%
