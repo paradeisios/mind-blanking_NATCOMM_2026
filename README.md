@@ -1,62 +1,91 @@
-## Codes to replicate "fMRI hyperconnectivity during MB and low vigilance is characterized by the presence of SW-like activity"
+# Codes to replicate "Distinct cortical profiles underlie the common reportability of thought-free experiences"
 
-Wakefulness is typically assumed to be contentful; yet, moments in which individuals cannot report their thoughts challenge this notion. Mind blanking (MB) is a mental state during wakefulness in which no reportable content is available. How it is possible to be awake yet have nothing in mind remains a critical issue in the study of spontaneous thought. Previous research has linked MB episodes to EEG slow-wave-like activity and fMRI hyperconnectivity—both cortical events typically associated with reduced arousal. In the present study, we aim to provide categorization of ongoing fluctuations in mental content and self-reported vigilance using concomitant EEG-fMRI recordings and experience sampling during task engagement. First, we show that MB report frequency increases as participants report increased levels of sleepiness, linking mental states to experienced vigilance. Then, we observed that fMRI scans around MB reports are characterized by increased global signal amplitude, linking MB to low cortical arousal. When we examined how the time-varying functional connectome organizes around mental state and vigilance reports, we found that connectivity around MB reports was similar to patterns of anticorrelations, while sleepiness was linked to a high coherence hyperconnected fMRI pattern. A significant interaction linked MB to high coherence only during alertness. Finally, we found that the functional connectomes proximal to the hyperconnected pattern were characterized by the presence of SW-like activity. Collectively, we provide a more nuanced account of the neurophysiological underpinnings of MB, showing that the neuronal correlates of MB can vary across vigilance states. At the same time, we elaborate on the mechanistic counterparts of MB by bridging EEG and fMRI, paving the way for a generative model of spontaneous mentation, where distinct cortical events can permit (or hinder) mental reportability.
+## 🌟 Highlights
 
-## Project Description
+- Replication code for "Distinct cortical profiles underlie the common reportability of thought-free experiences"
+- Preprint: https://www.biorxiv.org/content/10.1101/2025.10.14.681984v1
+- Data and results: https://doi.org/10.58119/ULG/4LEK9M,
+- Optimized for parallel + single file execution.
 
-## Execution Options
 
-The `envs` folder contains all the `conda` environments used to develop the code. Please note that
+## ℹ️ Overview
 
-`fmriprep-env.yml` is used for
+Mind blanking (MB) refers to moments of seemingly no reportable thought content, challenging the view of a constant thought-full mind. What remains unclear is which brain modes can lead to MB and why. Here, we aimed at delineating the nuances of MB by combining EEG–fMRI with experience-sampling of thought content and self-reported vigilance. Using a dynamic framework, we show that MB is linked to a “rich” fMRI connectivity pattern of regional anticorrelations, while low vigilance is linked to a “simple” pattern of overall positive connectivity. Put together, an interaction appears: when people are alert, connectivity around MB resembles the hyperconnected pattern, indicating that the neuronal correlates of MB depend on vigilance levels. This hyperconnected pattern further correlated with EEG slow-wave-like activity, tying MB’s topology to sleep-like electrophysiology. We conclude that MB’s neurophysiological correlates vary with vigilance, and a more refined characterisation of the neuronal correlates of thought-free states exists.
 
-1.  `01_run_fmriprep_plus.sh`
 
-`monash-env.yml` is used for
+### ✍️ Authors
 
-1.  `02_run_denoising.sh`
-2.  `03_run_all_gs.sh`
-3.  `04_run_all_patterns.sh`
-4.  `07_run_all_cca_df_creators.sh`
-5.  `stats/run_all_coupling_stats.sh`
-6.  `stats/run_all_gs_stats.sh`
+- Development: Paradeisios Alexandros Boulakis [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
+- Anikó Kusztor [aniko.kusztor@monash.edu](aniko.kusztor@monash.edu)
+- Naotsugu Tsuchiya [naotsugu.tsuchiya@monash.edu](naotsugu.tsuchiya@monash.edu)
+- Thomas Andrillon [thomas.andrillon@icm-institute.org](thomas.andrillon@icm-institute.org)
+- Corresponding author: Athena Demertzi [a.demertzi@uliege.be](a.demertzi@uliege.be)
 
-`pycluster-env.yml` is used for
 
-1.  `05_run_all_kmeans.sh`
-2.  `05_run_all_neurobehavioral_coupling.sh`
+## 🚀 Usage
 
-`cca-env` is used for
+Each analysis is provided as:
 
-1.  `stats/run_all_cca_stats.sh`
+* A Python script (`.py`) for running a single analysis configuration.
+* A shell script (`.sh`) for running the analysis across all parameter combinations.
 
-**PLEASE MIND TO CHANGE THE NUMBER OF NJOBS AT THE TOP OF THE `.sh` FILES TO ACCOMODATE YOUR COMPUTER CAPACITY**
+Analysis parameterizations are defined in:
 
-Each analysis comes with a python `.py` script that executes the analysis across one set of parameters and one `.sh` file that executes one analysis across all possible permutations.
-
-You can find all analysis parametrization in `utils/lists`.
-
-Example of `.py` execution
-
+```text
+utils/lists/
 ```
+
+### Run a Single Analysis
+
+```bash
 mamba activate monash-env
-python run_patterns.py --subject sub-205 --parcel 100 --gs no --fit no
+
+python run_patterns.py \
+    --subject sub-205 \
+    --parcel 100 \
+    --gs no \
+    --fit no
 ```
 
-Example of `.sh` execution
+### Run All Configurations
 
-```
+```bash
 mamba activate monash-env
+
 bash run_all_patterns.sh
 ```
 
-## Publication
+### Important
 
-The associated preprint can be found at:
+Before running any shell script (`.sh`), adjust the `NJOBS` variable at the top of the script to match the computational resources available on your system. Using more jobs than your hardware can support may result in excessive memory usage or reduced performance.
 
-The published manuscript can be found at:
 
-## Contact
+## ⬇️ Installation
 
-- Corresponding author: [a.demertzi@uliege.be](a.demertzi@uliege.be)
-- Development: [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
+The project relies on multiple Conda environments, each corresponding to a different stage of the analysis pipeline. Environment specification files are located in the `envs/` directory.
+
+### Environment Mapping
+
+| Environment File    | Associated Scripts                                                                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fmriprep-env.yml`  | `01_run_fmriprep_plus.sh`                                                                                                                                            |
+| `monash-env.yml`    | `02_run_denoising.sh`, `03_run_all_gs.sh`, `04_run_all_patterns.sh`, `07_run_all_cca_df_creators.sh`, `stats/run_all_coupling_stats.sh`, `stats/run_all_gs_stats.sh` |
+| `pycluster-env.yml` | `05_run_all_kmeans.sh`, `06_run_all_neurobehavioral_coupling.sh`                                                                                                     |
+| `cca-env.yml`       | `stats/run_all_cca_stats.sh`                                                                                                                                         |
+
+### Creating an Environment
+
+Create the required environment using the corresponding YAML file:
+
+```bash
+mamba env create -f envs/monash-env.yml
+```
+
+### Activating an Environment
+
+```bash
+mamba activate monash-env
+```
+
+Replace `monash-env.yml` and `monash-env` with the environment appropriate for the analysis you intend to run.
+
