@@ -1,6 +1,6 @@
 # Codes to replicate "Distinct cortical profiles underlie the common reportability of thought-free experiences"
 
-## 🌟 Highlights
+## Highlights
 
 - Replication code for "Distinct cortical profiles underlie the common reportability of thought-free experiences"
 - Preprint: https://www.biorxiv.org/content/10.1101/2025.10.14.681984v1
@@ -8,12 +8,12 @@
 - Optimized for parallel + single file execution.
 
 
-## ℹ️ Overview
+## Overview
 
 Mind blanking (MB) refers to moments of seemingly no reportable thought content, challenging the view of a constant thought-full mind. What remains unclear is which brain modes can lead to MB and why. Here, we aimed at delineating the nuances of MB by combining EEG–fMRI with experience-sampling of thought content and self-reported vigilance. Using a dynamic framework, we show that MB is linked to a “rich” fMRI connectivity pattern of regional anticorrelations, while low vigilance is linked to a “simple” pattern of overall positive connectivity. Put together, an interaction appears: when people are alert, connectivity around MB resembles the hyperconnected pattern, indicating that the neuronal correlates of MB depend on vigilance levels. This hyperconnected pattern further correlated with EEG slow-wave-like activity, tying MB’s topology to sleep-like electrophysiology. We conclude that MB’s neurophysiological correlates vary with vigilance, and a more refined characterisation of the neuronal correlates of thought-free states exists.
 
 
-### ✍️ Authors
+### Authors
 
 - Development: Paradeisios Alexandros Boulakis [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
 - Anikó Kusztor [aniko.kusztor@monash.edu](aniko.kusztor@monash.edu)
@@ -22,20 +22,40 @@ Mind blanking (MB) refers to moments of seemingly no reportable thought content,
 - Corresponding author: Athena Demertzi [a.demertzi@uliege.be](a.demertzi@uliege.be)
 
 
-## 🚀 Usage
+### Repository structure
 
-Each analysis is provided as:
+All scripts necessary to replicate the main analysis are present in the main folder of the repository. Every analysis is provided as 
 
 * A Python script (`.py`) for running a single analysis configuration.
 * A shell script (`.sh`) for running the analysis across all parameter combinations.
+* A result generator (`.py`) to generate the plots.
 
-Analysis parameterizations are defined in:
+The numbering of the `.sh` represents the order the analysis is presented in the manuscript. To see how to run individual analysis, please see below. 
 
-```text
-utils/lists/
+The `envs` folder provides all the `mamba` environments with the necessary dependencies to replicate our analysis. The `jobs` folder contained reproducibility logs from the parallelized execution of our analysis. The `stats` folder contains all statistical analysis. The `utils` folder contains helper functions. For each analysis (denoising, pattern extraction, gs), there is a separate helper file. Inside the `utils/lists` folder, you can fine all analysis parallelization. 
+
+### Analysis description
+
+1. `01_run_fmriprep_plus.sh`. fMRIPrep 
+2. `02_run_denoising.sh`. Parallel execute of `run_denoise.py`. Applies confound removal, bandpass filtering and ROI signal extraction
+3. `03_run_all_gs.sh`. Parallel execute of `run_gs.py`. Extracts the global signal from the ROI signal estimated at the previous step. Corresponding statistical analysis is found in `stats/gs_stats.ipynb`.
+4. `04_run_all_patterns.sh`. Parallel execute of `run_patterns.py`. Applies EMD and extracts time-varying functional connectivity.
+5. `05_run_all_kmeans.sh`. Parallel execute of `run_kmeans.py`. Applies KMEANS clustering depending on the requested clustering distance.
+6. `06_run_all_neurobehavioral_coupling.sh`. Parallel execute of `run_neurobehavioral_coupling.py`. Estimate the distance of the time-varying connectome to each of the generated clusters. Corresponding statistical analysis is found in `stats/coupling_stats.ipynb`.
+7. `07_run_all_cca_df_creators.sh`. Parallel execute of `run_cca_df_creator.py`. Create a dataframe of pre-probe distance to clusters and pre-probe SW activity.  Corresponding statistical analysis is found in `stats/cca_fit_stats.ipynb`.
+8. The behavioral analysis can be found in `stats/behavioral.ipynb`.
+
+### How to run a Single Analysis
+
+Every analysis comes with a unique set of arguments in facilitate re-parametrization. To see analysis options please use:
+
+```bash
+mamba activate monash-env
+
+python run_XXX.py --help
 ```
 
-### Run a Single Analysis
+For example: 
 
 ```bash
 mamba activate monash-env
