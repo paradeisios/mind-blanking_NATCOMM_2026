@@ -563,7 +563,7 @@ for ii, (parcel, gs, fit) in enumerate(combinations):
     gs = True if gs == "yes" else False
     fit = True if fit == "yes" else False
 
-    f, a = plt.subplots(3, 2, figsize=(8, 10), sharey=True)
+    f, a = plt.subplots(3, 2, figsize=(8, 9), sharey=True)
     plt.subplots_adjust(left=0.1, right=0.95, wspace=0.1)
 
     for lag in lags:
@@ -641,14 +641,9 @@ for ii, (parcel, gs, fit) in enumerate(combinations):
 
         annot = Annotator(a[lag, 0], mental_pairs, **mental_plot_dict)
         annot.configure(test=None, loc="outside", text_format="simple")
-        annot.set_pvalues(
-            [
-                res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[
-                    0
-                ]
-                for pair in mental_pairs
-            ]
-        )
+        pvals = [res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[0] for pair in mental_pairs]
+        pvals_fmt = [f"p={np.round(p, 3)}" if p > 0.001 else "p<0.001" for p in pvals]
+        annot.set_custom_annotations(pvals_fmt)
         annot.annotate()
 
         sns.stripplot(
@@ -704,22 +699,18 @@ for ii, (parcel, gs, fit) in enumerate(combinations):
 
         annot = Annotator(a[lag, 1], alert_pairs, **alert_plot_dict)
         annot.configure(test=None, loc="outside", text_format="simple")
-        annot.set_pvalues(
-            [
-                res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[
-                    0
-                ]
-                for pair in alert_pairs
-            ]
-        )
+        pvals = [res_df.query(f"contrast == '{pair[0]} - {pair[1]}'")["p.value"].values[0] for pair in alert_pairs]
+        pvals_fmt = [f"p={np.round(p, 3)}" if p > 0.001 else "p<0.001" for p in pvals]
+        annot.set_custom_annotations(pvals_fmt)
         annot.annotate()
+
         a[lag, 0].set_xlabel("")
-        a[lag, 0].set_ylabel(f"GSA: Lag {lag}", fontsize=16)
-        a[lag, 0].tick_params(axis="both", labelsize=14)
+        a[lag, 0].set_ylabel(f"GSA: Lag {lag}", fontsize=12)
+        a[lag, 0].tick_params(axis="both", labelsize=12)
 
         a[lag, 1].set_xlabel("")
         a[lag, 1].set_ylabel("")
-        a[lag, 1].tick_params(axis="both", labelsize=14)
+        a[lag, 1].tick_params(axis="both", labelsize=12)
 
         a[lag, 0].spines["top"].set_visible(False)
         a[lag, 0].spines["right"].set_visible(False)

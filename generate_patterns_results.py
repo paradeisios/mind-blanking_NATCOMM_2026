@@ -99,7 +99,7 @@ for k in range(cluster):
     heatmap = sns.heatmap(
         ordered_pattern,
         ax=a[k],
-        cmap="turbo",
+        cmap="RdBu_r",
         vmin=-0.6,
         vmax=0.6,
         cbar_kws={"location": "left", "pad": 0.03},
@@ -152,7 +152,7 @@ new_cut_coords = reorder_cut_coords(
     cut_coords, atlas_order=order, network_order=lims.keys()
 )
 
-f, a = plt.subplots(1, cluster, figsize=(15, 3))
+f, a = plt.subplots(1, cluster, figsize=(12, 3))
 
 for k in range(cluster):
 
@@ -165,7 +165,7 @@ for k in range(cluster):
     plotting.plot_connectome(
         adjacency_matrix=ordered_pattern,
         node_coords=new_cut_coords,
-        edge_cmap="turbo",
+        edge_cmap="RdBu_r",
         node_color="black",
         node_size=10,
         edge_vmin=-0.6,
@@ -180,7 +180,7 @@ fig_out_name = figure_dir / f"figure_main-brain.svg"
 f.savefig(fig_out_name, format="svg", dpi=300)
 
 
-# %%
+    # %%
 f, a = plt.subplots(figsize=(5, 4))
 
 plot_dict = {
@@ -334,7 +334,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
                 ordered_pattern,
                 ax=patt_ax[jj, k],
                 square=True,
-                cmap="turbo",
+                cmap="RdBu_r",
                 vmin=-0.6,
                 vmax=0.6,
                 cbar=False,
@@ -350,7 +350,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     cbar_ax = f.add_axes([0.475, 0.79, 0.08, 0.02])
     norm = mpl.colors.Normalize(vmin=-0.5, vmax=0.5)
     cbar = f.colorbar(
-        mpl.cm.ScalarMappable(norm=norm, cmap="turbo"),
+        mpl.cm.ScalarMappable(norm=norm, cmap="RdBu_r"),
         cax=cbar_ax,
         orientation="horizontal",
     )
@@ -364,7 +364,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     sns.heatmap(
         distance_arr,
         ax=desc_ax[0],
-        cmap="turbo",
+        cmap="RdBu_r",
         cbar_kws={"shrink": 0.8, "location": "left", "format": "{x:.0e}", "pad": 0.12},
     )
     desc_ax[0].tick_params(axis="both", labelsize=12)  # Set tick label size
@@ -380,7 +380,7 @@ for ii, (metric, parcel, gs, fit) in enumerate(combinations):
     sns.heatmap(
         distance_arr,
         ax=desc_ax[1],
-        cmap="turbo",
+        cmap="RdBu_r",
         cbar_kws={"shrink": 0.8, "location": "left", "format": "{x:.0e}", "pad": 0.12},
     )
     desc_ax[1].tick_params(axis="both", labelsize=12)  # Set tick label size
@@ -428,7 +428,7 @@ ordered_pattern, lims, inds, plot_names = reorder_patterns(pattern_matrix, order
 heatmap = sns.heatmap(
     ordered_pattern,
     ax=a,
-    cmap="turbo",
+    cmap="RdBu_r",
     vmin=-1,
     vmax=1,
     cbar=False,
@@ -446,31 +446,3 @@ a.set_yticks([])
 a.set_ylabel("ROI-to-ROI phase coherence")
 a.set_xlabel("TR across all participants")
 # %%
-# %%
-import matplotlib.pyplot as plt
-import numpy as np
-from sklearn.datasets import make_blobs
-from sklearn.cluster import KMeans
-
-# Create dataset with 4 blobs
-X, y_true = make_blobs(n_samples=400, centers=5, cluster_std=1.0, random_state=42)
-
-# Apply K-Means clustering
-kmeans = KMeans(n_clusters=5, random_state=42)
-y_kmeans = kmeans.fit_predict(X)
-
-# Plot the results
-plt.figure(figsize=(8, 6))
-plt.scatter(X[:, 0], X[:, 1], c=y_kmeans, cmap="viridis", s=50, alpha=0.6)
-plt.scatter(
-    kmeans.cluster_centers_[:, 0],
-    kmeans.cluster_centers_[:, 1],
-    c="red",
-    s=200,
-    marker="X",
-    label="Centers",
-)
-plt.xlabel("Feature 1")
-plt.ylabel("Feature 2")
-plt.legend()
-plt.show()
