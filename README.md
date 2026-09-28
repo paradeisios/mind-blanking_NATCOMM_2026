@@ -13,7 +13,7 @@ Mind blanking (MB) refers to moments of seemingly no reportable thought content,
 
 ### Authors
 
-- Development: Paradeisios Alexandros Boulakis [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
+- Paradeisios Alexandros Boulakis [paradeisios.boulakis@uliege.be](paradeisios.boulakis@uliege.be)
 - Anikó Kusztor [aniko.kusztor@monash.edu](aniko.kusztor@monash.edu)
 - Naotsugu Tsuchiya [naotsugu.tsuchiya@monash.edu](naotsugu.tsuchiya@monash.edu)
 - Thomas Andrillon [thomas.andrillon@icm-institute.org](thomas.andrillon@icm-institute.org)
