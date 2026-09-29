@@ -1,0 +1,73 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: >-
+  Replication code for "Distinct cortical profiles underlie
+  the reportability of thought-free experiences"
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: 'Paradeisios Alexandros '
+    family-names: Boulakis
+    email: paradeisios.boulakis@uliege.be
+    affiliation: University of Liège
+    orcid: 'https://orcid.org/0000-0003-3885-5947'
+  - given-names: Anikó
+    family-names: Kusztor
+    email: aniko.kusztor1@monash.edu
+    affiliation: Monash University
+    orcid: 'https://orcid.org/0000-0002-4321-7192'
+  - email: naotsugu.tsuchiya@monash.edu
+    affiliation: Monash University
+    given-names: Naotsugu
+    family-names: Tsuchiya
+    orcid: 'https://orcid.org/0000-0003-4216-8701'
+  - given-names: Thomas
+    family-names: Andrillon
+    orcid: 'https://orcid.org/0000-0003-2794-8494'
+    email: thomas.andrillon@icm-institute.org
+    affiliation: Paris Brain Institute
+  - given-names: Athena
+    family-names: Demertzi
+    email: a.demertzi@uliege.be
+    affiliation: University of Liège
+    orcid: 'https://orcid.org/0000-0001-8021-3759'
+identifiers:
+  - type: doi
+    value: 10.58119/ULG/4LEK9M
+    description: Dataverse repository
+repository-code: 'https://gitlab.uliege.be/poc/mind-blanking-monash-collab'
+abstract: >-
+  Mind blanking (MB) refers to moments of seemingly no
+  reportable thought content, challenging the view of a
+  constant thought-full mind. What remains unclear is which
+  brain modes can lead to MB and why. Here, we aimed at
+  delineating the nuances of MB by combining EEG–fMRI with
+  experience-sampling of thought content and self-reported
+  vigilance. Using a dynamic framework, we show that MB is
+  linked to a “rich” fMRI connectivity pattern of regional
+  anticorrelations, while low vigilance is linked to a
+  “simple” pattern of overall positive connectivity. Put
+  together, an interaction appears: when people are alert,
+  connectivity around MB resembles the hyperconnected
+  pattern, indicating that the neuronal correlates of MB
+  depend on vigilance levels. This hyperconnected pattern
+  further correlated with EEG slow-wave-like activity, tying
+  MB’s topology to sleep-like electrophysiology. We conclude
+  that MB’s neurophysiological correlates vary with
+  vigilance, and a more refined characterisation of the
+  neuronal correlates of thought-free states exists.
+keywords:
+  - mind-blanking
+  - mind-wandering
+  - brain patterns
+  - functional connectivity
+  - slow-waves
+  - attentional lapses
+  - canonical correlations
+  - EEG
+  - fMRI
+commit: ffa435b050fb3d7dc67e912bbea9590542b13b28
