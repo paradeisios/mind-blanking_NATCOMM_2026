@@ -69,7 +69,7 @@ for iteration, (sw_metric, metric, cluster, parcel, gs, fit, lag) in enumerate(
 
         heatmap = sns.heatmap(
             patt_distance_loadings.reshape(-1, 1),
-            cmap="jet",
+            cmap="RdBu_r",
             ax=a[ii, 0],
             vmax=1,
             vmin=-1,
@@ -99,7 +99,7 @@ for iteration, (sw_metric, metric, cluster, parcel, gs, fit, lag) in enumerate(
             axes=a[ii, 1],
             show=False,
             vlim=(-1, 1),
-            cmap="jet",
+            cmap="RdBu_r",
         )
 
         sns.histplot(x=comp_permutations, color="grey", ax=a[ii, 2])
@@ -141,37 +141,116 @@ for iteration, (sw_metric, metric, cluster, parcel, gs, fit, lag) in enumerate(
     plt.close(f)
 
 # %%
+# gs = True
+# fit = True
+# parcel = 100
+# metric = "manhattan"
+# cluster = 5
+# x = 25
+
+# img_list = list(
+#     figure_dir.glob(
+#         f"cca_sw-metric-*_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+#     )
+# )
+
+# # Load images
+# images = [Image.open(path) for path in img_list]
+
+# # Plot images side by side
+# f, a = plt.subplots(1, len(images), figsize=(12, 5))
+# f.subplots_adjust(wspace=0.01)
+
+# for ax, img in zip(a, images):
+#     ax.imshow(img)
+#     ax.axis("off")  # Hide axes
+
+# f.savefig(
+#     figure_dir / f"sfigure_{x}.png",
+#     dpi=300,
+# )
+
+# f.savefig(figure_dir / f"sfigure_{x}.pdf", dpi=300, format="pdf")
+
+# f.savefig(figure_dir / f"sfigure_{x}.svg", dpi=300, format="svg")
+
+# %%
+def plot_cca(cca_dict, axes, cluster, ch_names, info, sw_metric, show_ylabels=True):
+    for ii in range(cluster):
+        sw_metric_loadings = cca_dict["rcc.X.loadings"][ii].values
+        patt_distance_loadings = cca_dict["rcc.Y.loadings"][ii].values
+        comp_permutations = cca_dict["rcc.correlations.perms"][ii].values
+        comp_correlation = cca_dict["rcc.correlations"]["rcc.correlations"][ii]
+        comp_significance = cca_dict["rcc.correlations.pvals"]["rcc.correlations.pvals"][ii]
+
+        heatmap = sns.heatmap(
+            patt_distance_loadings.reshape(-1, 1),
+            cmap="RdBu_r", ax=axes[ii, 0], vmax=1, vmin=-1,
+            cbar_kws={"ticks": [-1, 0, 1], "shrink": 0.7},
+            rasterized=True,  # keeps the heatmap cells from bloating the vector file
+        )
+        heatmap.collections[0].colorbar.ax.tick_params(labelsize=14)
+        axes[ii, 0].set_xlabel("")
+        axes[ii, 0].set_xticks([])
+        axes[ii, 0].set_yticklabels(
+            [f"P{int(y)+1}" for y in axes[ii, 0].get_yticks()], rotation=0, fontsize=16
+        )
+
+        mne.viz.plot_topomap(
+            sw_metric_loadings, info, axes=axes[ii, 1],
+            show=False, vlim=(-1, 1), cmap="RdBu_r",
+        )
+
+        sns.histplot(x=comp_permutations, color="grey", ax=axes[ii, 2])
+        color = "red" if comp_significance < 0.05 else "black"
+        axes[ii, 2].axvline(x=comp_correlation, color=color, linestyle="--", linewidth=2)
+        axes[ii, 2].set_ylabel("")
+        axes[ii, 2].set_yticks([])
+        axes[ii, 2].tick_params(axis="x", labelsize=12)
+        axes[ii, 2].xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.2f}"))
+
+        if ii == 0:
+            axes[ii, 0].set_title("Pattern CC", fontsize=15)
+            axes[ii, 1].set_title("SW CC", fontsize=15)
+            axes[ii, 2].set_title("Empirical Distribution", fontsize=15)
+        if ii == cluster - 1:
+            axes[ii, 2].set_xlabel(r"Corr(CC$_{\text{SW}}$, CC$_{\text{Distance}}$)", fontsize=15)
+
+# %%
+
+plt.rcParams["pdf.fonttype"] = 42   # embed editable TrueType fonts
+plt.rcParams["svg.fonttype"] = "none"  # keep text as text in SVG
+
 gs = True
 fit = True
-parcel = 100
 metric = "manhattan"
 cluster = 5
+lag = 0
 x = 25
 
-img_list = list(
-    figure_dir.glob(
-        f"cca_sw-metric-*_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}.png"
+n = len(sw_metrics)
+f = plt.figure(figsize=(6 * n, 10))
+subfigs = f.subfigures(1, n, wspace=0.005)
+
+info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
+info.set_montage(montage)
+
+for sf, sw_metric in zip(np.atleast_1d(subfigs), sw_metrics):
+    cca_fname = (
+        cca_dir / "results"
+        / f"results-rcc_sw-metric-{sw_metric}_metric-{metric}_cluster-{cluster}_parcel-{parcel}_gs-{gs}_fit-events-{fit}_lag-{lag}_10s.RData"
     )
-)
+    cca_dict = pyreadr.read_r(cca_fname)
+    ch_names = [x.split("_")[1] for x in cca_dict["rcc.X.loadings"].index]
+    ch_names = ["Fp1" if n_ == "FP1" else "Fpz" if n_ == "FPz" else n_ for n_ in ch_names]
+    info = mne.create_info(ch_names=ch_names, sfreq=1000, ch_types="eeg")
+    info.set_montage(montage)
 
-# Load images
-images = [Image.open(path) for path in img_list]
+    axes = sf.subplots(cluster, 3)
+    plot_cca(cca_dict, axes, cluster, ch_names, info, sw_metric)
+    sf.suptitle(f"SW:{sw_metric.capitalize()}, Metric:{metric.capitalize()}, Fit:{fit}, GS:{gs}", fontsize=15, y=0.94)
 
-# Plot images side by side
-f, a = plt.subplots(1, len(images), figsize=(12, 5))
-f.subplots_adjust(wspace=0.01)
-
-for ax, img in zip(a, images):
-    ax.imshow(img)
-    ax.axis("off")  # Hide axes
-
-f.savefig(
-    figure_dir / f"sfigure_{x}.png",
-    dpi=300,
-)
-
-f.savefig(figure_dir / f"sfigure_{x}.pdf", dpi=300, format="pdf")
-
-f.savefig(figure_dir / f"sfigure_{x}.svg", dpi=300, format="svg")
-
+f.savefig(figure_dir / f"sfigure_{x}.pdf")            # vector, use this for the paper
+f.savefig(figure_dir / f"sfigure_{x}.svg")            # vector, editable
+f.savefig(figure_dir / f"sfigure_{x}.png", dpi=600)   # high-res raster backup
 # %%
