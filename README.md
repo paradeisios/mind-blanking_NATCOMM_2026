@@ -3,6 +3,7 @@
 ## Highlights
 
 - Replication code for "Distinct cortical profiles underlie the reportability of thought-free experiences"
+- Publication: [https://www.nature.com/articles/s41467-026-79783-0](https://www.nature.com/articles/s41467-026-79783-0)
 - Preprint: [https://www.biorxiv.org/content/10.1101/2025.10.14.681984v2](https://www.biorxiv.org/content/10.1101/2025.10.14.681984v2)
 - Data and results: [https://doi.org/10.58119/ULG/4LEK9M](https://doi.org/10.58119/ULG/4LEK9M)
 - Optimized for parallel + single file execution.
